@@ -25,7 +25,11 @@ const SPEED_TOOLS = ['Driver', 'Light stick', 'Medium stick', 'Heavy stick', 'We
 const isStick = tool => tool !== 'Driver';
 const SPD_TIMED_SWING_MS = 8000; // gap between counted (unrecorded) swings
 
-let spdSettings = { audio: true, voice: false, recordSticks: false, program: 'foundation', flexLen: 15, flexFocus: 'mixed', ...loadData(KEYS.speedSettings, {}) };
+const SPD_DEFAULTS = { audio: true, voice: false, recordSticks: false, program: 'foundation', flexLen: 15, flexFocus: 'mixed' };
+let spdSettings = { ...SPD_DEFAULTS };
+// Called at start-up once saved data has loaded (main.js); reading it here, as the script
+// loads, would always see the defaults
+function spdLoadSettings() { spdSettings = { ...SPD_DEFAULTS, ...loadData(KEYS.speedSettings, {}) }; }
 function spdSaveSettings() { saveData(KEYS.speedSettings, spdSettings); }
 
 function spdSet(drill, tool, reps, rest) {
@@ -85,11 +89,102 @@ let spdAudioCtx = null;
 function spdAlive(tok) { return !!spd && spd.token === tok; }
 function spdVoiceSupported() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
 // Driver max-effort swings are what the speed stats and personal best track
-const spdScored = s => !s.warmup && (s.tool || 'Driver') === 'Driver' && s.mph !== null && s.mph !== undefined;
+const spdOff = w => !!(w.warmup || w.misread); // warm-ups and set-aside misreads don't count
+const spdScored = s => !spdOff(s) && (s.tool || 'Driver') === 'Driver' && s.mph !== null && s.mph !== undefined;
+
+// ── Misreads ───────────────────────────────────────────────────
+// With no ball, the R10 sometimes catches the shaft or your hands and reads
+// high. A swing is set aside (not counted for bests, averages or targets) when
+// it's well above both this session's other swings with that tool and drill
+// (more than 6% over their median) and the best you've ever done (2.5%+), or
+// when a heavier stick out-reads a lighter one, which doesn't happen. One tap
+// keeps it if it was real.
+const SPD_LIGHTER = { 'Medium stick': 'Light stick', 'Heavy stick': 'Medium stick' };
+function spdSuspect(sw, before, toolPB) {
+  if (sw.warmup || !sw.mph) return null;
+  const like = before.filter(w => !spdOff(w) && w.tool === sw.tool && (w.drill || 'normal') === (sw.drill || 'normal')).map(w => w.mph);
+  const best = Math.max(toolPB || 0, ...like);
+  if (like.length >= 2) {
+    const med = like.slice().sort((a, b) => a - b)[like.length >> 1];
+    if (sw.mph > med * 1.06 && sw.mph > best * 1.025) return `well above your other ${sw.tool.toLowerCase()} swings`;
+  } else if (toolPB && sw.mph > toolPB * 1.07) return `far above your ${sw.tool.toLowerCase()} best`;
+  const lighter = SPD_LIGHTER[sw.tool], lb = lighter && Math.max(0, ...before.filter(w => !spdOff(w) && w.tool === lighter && (w.drill || 'normal') === (sw.drill || 'normal')).map(w => w.mph));
+  if (lb && sw.mph > lb * 1.03) return `faster than your ${lighter.toLowerCase()}, which isn't possible`;
+  return null;
+}
+// Re-total a saved session after a swing is kept or set aside
+function spdRetotal(s) {
+  const scored = (s.swings || []).filter(spdScored), maxByTool = {};
+  (s.swings || []).filter(w => !spdOff(w)).forEach(w => { maxByTool[w.tool] = Math.max(maxByTool[w.tool] || 0, w.mph); });
+  s.maxByTool = maxByTool;
+  s.max = scored.length ? Math.max(...scored.map(w => w.mph)) : null;
+  s.avg = scored.length ? Math.round(scored.reduce((a, w) => a + w.mph, 0) / scored.length * 10) / 10 : null;
+}
+// Keep or set aside a swing: live (sessionId null) or in a saved session
+function spdToggleMisread(sessionId, i) {
+  if (sessionId === null && spd && spd.result) { // the results screen: the session is saved already
+    sessionId = spd.result.id;
+    const w = spd.swings[i]; if (w) { w.misread = !w.misread; w.kept = !w.misread; }
+  } else if (sessionId === null) {
+    const w = spd && spd.swings[i]; if (!w) return;
+    w.misread = !w.misread; w.kept = !w.misread; renderSpeed(); return;
+  }
+  const all = getSpeedSessions(), s = all.find(x => x.id === sessionId), w = s && s.swings[i];
+  if (!w) return;
+  w.misread = !w.misread; w.kept = !w.misread;
+  spdRetotal(s); saveSpeedSessions(all);
+  // a baseline or progress check: its profile follows
+  if (SPD_SPECIAL[s.programId] && ['baseline', 'check'].includes(s.programId)) {
+    const profiles = getSpeedProfiles(), p = profiles.find(x => x.date === s.date && x.kind === s.programId);
+    if (p) { p.best = spdProfileFrom(s.swings); saveSpeedProfiles(profiles); }
+    if (spd && spd.profile && spd.result && spd.result.id === sessionId) spd.profile.prof.best = spdProfileFrom(s.swings);
+  }
+  if (spd && spd.result && spd.result.id === sessionId) Object.assign(spd.result, { max: s.max, avg: s.avg, maxByTool: s.maxByTool });
+  showToast(w.misread ? 'Set aside — it no longer counts' : 'Kept — it counts again');
+  renderSpeed();
+}
+// Once, for history recorded before this check existed
+function spdScanMisreads() {
+  if (spdSettings.misreadScan) return;
+  const all = getSpeedSessions().slice().reverse(), pb = {}; // oldest first, so each is judged on what came before
+  let changed = 0;
+  all.forEach(s => {
+    (s.swings || []).forEach((w, i) => {
+      const why = !w.kept && !w.misread && spdSuspect(w, s.swings.slice(0, i), pb[w.tool]);
+      if (why) { w.misread = true; w.why = why; changed++; }
+    });
+    if (changed) spdRetotal(s);
+    (s.swings || []).forEach(w => { if (!spdOff(w) && w.mph && !['opposite', 'lead', 'trail'].includes(w.drill)) pb[w.tool] = Math.max(pb[w.tool] || 0, w.mph); });
+  });
+  if (changed) {
+    saveSpeedSessions(all.reverse());
+    const profiles = getSpeedProfiles();
+    profiles.forEach(p => { const s = getSpeedSessions().find(x => x.date === p.date && x.programId === p.kind); if (s) p.best = spdProfileFrom(s.swings); });
+    saveSpeedProfiles(profiles);
+  }
+  spdSettings.misreadScan = 1; spdSaveSettings();
+}
 function spdPBRaw() {
   let pb = 0;
   getSpeedSessions().forEach(s => { if (s.max && s.max > pb) pb = s.max; });
   return pb || null;
+}
+// Readings set aside in the last 60 days, to keep any that were real
+function spdMisreadCardHTML(sessions) {
+  const cutoff = isoOf(Date.now() - 60 * 864e5), rows = [];
+  sessions.filter(s => s.date >= cutoff).forEach(s => (s.swings || []).forEach((w, i) => { if (w.misread) rows.push({ s, w, i }); }));
+  if (!rows.length) return '';
+  return `<div class="card"><div class="card-title">⚠ Readings set aside</div>
+    <div class="apex-hole-meta" style="margin-bottom:6px;">These looked like R10 misreads, so they don't count toward bests, averages or targets. Keep any that were real.</div>
+    ${rows.map(({ s, w, i }) => `<div class="spd-misread-row"><span><b>${toUnit(w.mph)} ${unitLabel()}</b> · ${esc(w.tool)}${w.drill && w.drill !== 'normal' ? ` (${esc((SPEED_DRILLS[w.drill] || {}).name || w.drill)})` : ''} · ${s.date}${w.why ? `<span class="apex-hole-meta"> — reads ${esc(w.why)}</span>` : ''}</span>
+      <button class="spd-misread-btn" onclick="spdToggleMisread(${s.id}, ${i})">Keep</button></div>`).join('')}</div>`;
+}
+function spdMisreadBtn(w, sessionId, i) {
+  if (!w.misread && !w.kept) return '';
+  const id = sessionId === null ? 'null' : sessionId;
+  return w.misread
+    ? ` <span class="spd-misread-tag" title="${esc(w.why ? 'Reads ' + w.why : 'Likely misread')}">⚠ misread?</span> <button class="spd-misread-btn" onclick="spdToggleMisread(${id}, ${i})">Keep</button>`
+    : ` <button class="spd-misread-btn" onclick="spdToggleMisread(${id}, ${i})" title="Set this reading aside">Set aside</button>`;
 }
 function spdFmt(sec) { sec = Math.max(0, sec); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
 function spdMinutes(sets) {
@@ -212,9 +307,14 @@ function startSpeedSession(kind) {
   if (special === 'distance' && !R10.isConnected()) { showToast('📡 The distance check needs the R10 connected (and real balls)'); return; }
   const sets = special === 'priming' ? spdPrimingSets() : special === 'distance' ? spdDistanceSets() : special ? spdBaselineSets() : spdBuildToday(programId);
   if (!sets.length) { showToast('Add at least one set to your custom session'); return; }
+  // A baseline or check and a training session on one day: the second reads low
+  const today = getSpeedSessions().filter(s => s.date === todayISO() && (s.swings || []).some(w => !spdOff(w)));
+  const tested = today.some(s => ['baseline', 'check'].includes(s.programId)), trained = today.some(s => !SPD_SPECIAL[s.programId]);
+  if (!special && tested && !confirm('You did a speed test today. Your speed is already down from those all-out swings, so this session will read low and its targets won’t fit.\n\nBest to train tomorrow. Train anyway?')) return;
+  if ((special === 'baseline' || special === 'check') && (tested || trained) && !confirm(`You already ${tested ? 'did a speed test' : 'trained speed'} today. A test on tired legs under-reads, and every target after it is set from it.\n\nBest to test tomorrow, fresh. Test anyway?`)) return;
   if (!special) {
     const sch = spdSchedule(programId);
-    if (sch && !sch.due && !confirm(sch.sameDay
+    if (sch && !sch.due && !tested && !confirm(sch.sameDay
       ? 'You already trained today. Speed gains come from recovering between sessions. Train again anyway?'
       : `Rest day: your next session is due ${sch.dueAt.toLocaleDateString('en-US', { weekday: 'long' })}. Training on tired legs usually means slower swings. Train anyway?`)) return;
     spdMarkProgramStart(programId);
@@ -287,11 +387,13 @@ async function spdRecord(value, src = 'manual', inMph = false) {
   spdStopListening();
   const warmup = set.drill === 'warmup';
   const prevPB = spdPB();
-  const sameTool = spd.swings.filter(s => !s.warmup && s.tool === set.tool);
+  const sameTool = spd.swings.filter(s => !spdOff(s) && s.tool === set.tool);
   const prevSessionBest = sameTool.length ? Math.max(...sameTool.map(s => s.mph)) : 0;
 
   const toolPB = spdToolPBs()[set.tool] || 0;
   const sw = { set: spd.setIdx, tool: set.tool, drill: set.drill, rep: spd.rep + 1, mph, warmup, src };
+  const suspect = src === 'r10' ? spdSuspect(sw, spd.swings, toolPB) : null; // typed speeds are taken as given
+  if (suspect) { sw.misread = true; sw.why = suspect; }
   if (spd.pendingShot && src === 'r10') spdAttachBall(sw, spd.pendingShot);
   spd.pendingShot = null;
   spd.swings.push(sw);
@@ -299,14 +401,15 @@ async function spdRecord(value, src = 'manual', inMph = false) {
   spd.phase = 'feedback'; renderSpeed();
 
   let msg = `${toUnit(mph)}.`;
-  if (!warmup) {
+  if (suspect) msg += ` That reads ${suspect}, so it's probably a misread. I've set it aside. Tap keep if it was real.`;
+  else if (!warmup) {
     if (set.tool === 'Driver' && prevPB && mph > prevPB) { msg += ' New personal best!'; spdBeep(1318, 250); spd.anyPB = true; }
     else if (set.tool !== 'Driver' && toolPB && mph > toolPB && ['normal', 'step', 'test'].includes(set.drill)) { msg += ` ${set.tool} personal best!`; spdBeep(1318, 250); spd.anyPB = true; }
     else if (prevSessionBest && mph > prevSessionBest) msg += ' Session best.';
     // Fatigue: quality over quantity. Two swings in a row more than 3% under this
     // session's best with the same tool earn extra rest; a third ends the set.
     // (compared within the same tool and drill: opposite-side swings are naturally slower)
-    const like = spd.swings.filter(s => !s.warmup && s.tool === set.tool && s.drill === set.drill).slice(0, -1);
+    const like = spd.swings.filter(s => !spdOff(s) && s.tool === set.tool && s.drill === set.drill).slice(0, -1);
     const likeBest = like.length ? Math.max(...like.map(s => s.mph)) : 0;
     if (likeBest && like.length >= 2 && mph < likeBest * 0.97) spd.drops++; else spd.drops = 0;
     if (spd.drops === 2) { spd.extraRest = 30; msg += ' Speed is dipping. Take an extra thirty seconds.'; }
@@ -383,7 +486,7 @@ async function spdFinish(tok) {
   const scored = spd.swings.filter(spdScored);
   const prevPB = spdPB();
   const maxByTool = {};
-  spd.swings.filter(s => !s.warmup).forEach(s => { maxByTool[s.tool] = Math.max(maxByTool[s.tool] || 0, s.mph); });
+  spd.swings.filter(s => !spdOff(s)).forEach(s => { maxByTool[s.tool] = Math.max(maxByTool[s.tool] || 0, s.mph); });
   const special = SPD_SPECIAL[spd.programId] ? spd.programId : null;
   const session = {
     id: Date.now(), date: spd.date, programId: spd.programId, week: spd.week, completed: spd.completed,
@@ -397,13 +500,13 @@ async function spdFinish(tok) {
     avg: scored.length ? Math.round(scored.reduce((a, s) => a + s.mph, 0) / scored.length * 10) / 10 : null,
   };
   const recent = getSpeedSessions().filter(s => s.max && !SPD_SPECIAL[s.programId]).slice(0, 3);
-  if (spd.completed || spd.swings.some(s => !s.warmup)) {
+  if (spd.completed || spd.swings.some(s => !spdOff(s))) {
     const all = getSpeedSessions(); all.unshift(session); saveSpeedSessions(all);
     awardXP(special === 'priming' ? 15 : special === 'distance' ? 40 : 60, 'speed');
   }
   // Baseline / progress check: save the profile (compared with the previous one)
   spd.profile = null;
-  if ((special === 'baseline' || special === 'check') && spd.swings.some(s => !s.warmup)) {
+  if ((special === 'baseline' || special === 'check') && spd.swings.some(s => !spdOff(s))) {
     const prev = spdLatestProfile();
     const prof = { date: spd.date, kind: special, best: spdProfileFrom(spd.swings) };
     const profiles = getSpeedProfiles(); profiles.unshift(prof); saveSpeedProfiles(profiles.slice(0, 40));
@@ -428,7 +531,7 @@ async function spdFinish(tok) {
     spd.planText = (spd.planText ? spd.planText + ' ' : '') + 'Today was below your recent sessions — give yourself an extra rest day before the next one.';
   spd.phase = 'done'; spd.result = session; spd.newPB = !!(scored.length && prevPB && session.max > prevPB);
   renderSpeed();
-  if (session.swings.some(s => !s.warmup)) {
+  if (session.swings.some(s => !spdOff(s))) {
     if (spd.newPB) celebrate(`⚡ New driver PB: ${toUnit(session.max)} ${unitLabel()}!`);
     else if (/Program complete/.test(spd.planText || '')) celebrate('🎓 Program complete!');
     onActivity('speed', { pb: !!spd.anyPB });
@@ -447,7 +550,7 @@ function spdStopAll() { clearInterval(spdTimer); clearTimeout(spdSwingTimer); sp
 
 function spdEnd() {
   if (!spd) return;
-  const work = spd.swings.filter(s => !s.warmup);
+  const work = spd.swings.filter(s => !spdOff(s));
   if (!confirm(work.length ? 'End the session now and save the swings recorded so far?\n\nAn unfinished session doesn\'t count toward your program.' : 'End this session? Nothing has been recorded yet.')) return;
   spdStopAll();
   spd.token = Date.now() + 1; // invalidate any pending steps
@@ -559,10 +662,10 @@ function renderSpeed() {
     </div>`;
   }
 
-  const log = spd.swings.map(s => `<tr>
+  const log = spd.swings.map((s, i) => `<tr${s.misread ? ' class="spd-misread"' : ''}>
       <td style="text-align:left;">${spdSetName(spd.sets[s.set])}</td>
       <td>${s.rep}</td>
-      <td style="font-weight:800;${spdScored(s) && s.mph === best ? 'color:var(--green-mid);' : ''}">${toUnit(s.mph)}${spdScored(s) && s.mph === best ? ' ★' : ''}${s.src === 'r10' ? ' <span title="Recorded by the R10">📡</span>' : ''}</td>
+      <td style="font-weight:800;${spdScored(s) && s.mph === best ? 'color:var(--green-mid);' : ''}">${toUnit(s.mph)}${spdScored(s) && s.mph === best ? ' ★' : ''}${s.src === 'r10' ? ' <span title="Recorded by the R10">📡</span>' : ''}${spdMisreadBtn(s, null, i)}</td>
       <td style="color:var(--gray-mid);">${s.tool === 'Driver' || s.warmup ? '' : (e => e ? toUnit(e) : '—')(spdESpeed(s.mph, s.tool))}</td>
     </tr>`).join('');
 
@@ -719,6 +822,7 @@ function spdHomeHTML() {
       <div class="spd-profile-tools">${SPEED_TOOLS.filter(t => toolPB[t]).map(t => `<div class="range-tile"><div class="range-tile-value">${toUnit(toolPB[t])}</div><div class="range-tile-label">${t}${t !== 'Driver' && spdESpeed(toolPB[t], t) ? ` <span>≈ ${toUnit(spdESpeed(toolPB[t], t))} driver</span>` : ''}</div></div>`).join('')}</div></div>` : ''}
     ${spdInsightsHTML()}
     ${sessions.length ? `
+      ${spdMisreadCardHTML(sessions)}
       ${sessions.some(s => s.max) ? `<div class="card">
         <div class="card-title">Top Driver Speed Trend (${unit})</div>
         <canvas id="spd-chart" class="chart-canvas" height="150"></canvas>

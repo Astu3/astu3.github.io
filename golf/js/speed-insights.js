@@ -42,7 +42,7 @@ function spdInsights() {
   // 2. fatigue: each swing as a share of its set's best, by swing number; and by session thirds
   const byRep = {}, thirds = [[], [], []];
   sessions.forEach(s => {
-    const sw = (s.swings || []).filter(w => !w.warmup && w.mph);
+    const sw = (s.swings || []).filter(w => !spdOff(w) && w.mph);
     const sets = {}; sw.forEach(w => (sets[w.set] = sets[w.set] || []).push(w));
     Object.values(sets).forEach(list => { if (list.length < 3) return; const best = Math.max(...list.map(w => w.mph));
       list.forEach((w, i) => (byRep[i + 1] = byRep[i + 1] || []).push(w.mph / best)); });

@@ -1060,3 +1060,10 @@ input:focus, select:focus { outline: none; border-color: var(--green-light); }
 .plan-step { flex: 1; max-width: 46px; height: 6px; border-radius: 3px; background: var(--gray-light); }
 .plan-step.past { background: var(--green-light); }
 .plan-step.now { background: var(--gold); }
+
+/* Speed: likely misreads */
+.spd-misread td { opacity: 0.55; text-decoration: line-through; }
+.spd-misread td:nth-child(3) { opacity: 1; text-decoration: none; }
+.spd-misread-tag { font-size: 0.7rem; font-weight: 800; color: var(--gold-dark); }
+.spd-misread-btn { font-size: 0.7rem; font-weight: 700; border: 1px solid var(--border); background: white; border-radius: 6px; padding: 1px 6px; cursor: pointer; }
+.spd-misread-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--border); font-size: 0.86rem; }

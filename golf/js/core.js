@@ -173,7 +173,7 @@ function storageCompact() {
   const ss = loadData(KEYS.speed, null);
   if (Array.isArray(ss) && ss.length > 40) { // keep each old session's bests, drop its swing-by-swing detail
     let slim = false;
-    ss.slice(40).forEach(s => { if (s.swings && s.swings.length) { const best = {}; s.swings.forEach(w => { if (w.warmup) return; const k = `${w.tool}|${w.drill || 'normal'}`; if (!best[k] || w.mph > best[k].mph) best[k] = { ...w, rep: 1 }; }); if (Object.keys(best).length < s.swings.length) slim = true; s.swings = Object.values(best); } });
+    ss.slice(40).forEach(s => { if (s.swings && s.swings.length) { const best = {}; s.swings.forEach(w => { if (w.warmup || w.misread) return; const k = `${w.tool}|${w.drill || 'normal'}`; if (!best[k] || w.mph > best[k].mph) best[k] = { ...w, rep: 1 }; }); if (Object.keys(best).length < s.swings.length) slim = true; s.swings = Object.values(best); } });
     if (slim && put(KEYS.speed, ss)) freed = true;
   }
   if (freed) { dataChanged(); showToast('🧹 Storage nearly full — trimmed the oldest range and practice detail'); }

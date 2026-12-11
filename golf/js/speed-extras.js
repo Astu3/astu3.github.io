@@ -22,7 +22,7 @@ function spdAttachBall(sw, shot) {
 }
 // Summary of a distance check's ball swings
 function spdDistanceSummary(swings) {
-  const b = swings.filter(w => !w.warmup && w.ballMph);
+  const b = swings.filter(w => !spdOff(w) && w.ballMph);
   if (!b.length) return null;
   const avg = k => { const v = b.map(w => w[k]).filter(x => x !== null && x !== undefined); return v.length ? v.reduce((a, x) => a + x, 0) / v.length : null; };
   return { n: b.length, club: avg('mph'), ball: avg('ballMph'), smash: avg('smash'), launch: avg('launch'), spin: avg('spin'), carry: avg('carry'), total: avg('total'),
@@ -148,7 +148,7 @@ function spdGuideLibraryHTML() {
 // set with the same tool and drill, in order; swing n races swing n.
 // ════════════════════════════════════════════════════════════
 function spdPickGhost() {
-  const all = getSpeedSessions().filter(s => s.swings && s.swings.some(w => !w.warmup && w.mph));
+  const all = getSpeedSessions().filter(s => s.swings && s.swings.some(w => !spdOff(w) && w.mph));
   return all.find(s => s.programId === spd.programId) || all[0] || null;
 }
 function spdGhostSet(setIdx) {
@@ -159,7 +159,7 @@ function spdGhostSet(setIdx) {
   let res = null;
   if (g && set.record && set.drill !== 'warmup') {
     const k = spdKey(set), nth = spd.sets.slice(0, setIdx).filter(s => s.record && spdKey(s) === k).length; // which occurrence of this tool+drill
-    const gSets = {}; g.swings.filter(w => !w.warmup && w.mph && spdKey(w) === k).forEach(w => (gSets[w.set] = gSets[w.set] || []).push(w.mph));
+    const gSets = {}; g.swings.filter(w => !spdOff(w) && w.mph && spdKey(w) === k).forEach(w => (gSets[w.set] = gSets[w.set] || []).push(w.mph));
     const ordered = Object.keys(gSets).map(Number).sort((a, b) => a - b).map(i => gSets[i]);
     res = ordered[nth] || ordered[ordered.length - 1] || null;
   }
@@ -183,7 +183,7 @@ function spdGhostLineHTML() {
   const gs = spdGhostSet(spd.setIdx);
   if (!gs || !spd.ghost) return '';
   const mine = spd.swings.filter(w => w.ghost), lead = mine.length ? mine.reduce((a, w) => a + w.mph - w.ghost, 0) / mine.length : null; // mph
-  const next = gs[Math.min(gs.length - 1, spd.swings.filter(w => w.set === spd.setIdx && !w.warmup).length)];
+  const next = gs[Math.min(gs.length - 1, spd.swings.filter(w => w.set === spd.setIdx && !spdOff(w)).length)];
   const fmt = d => `${d >= 0 ? '+' : '−'}${toUnit(Math.abs(d)).toFixed(1)}`; // a difference, in the unit you train in
   return `<div class="spd-ghost">👻 Ghost (${formatDate(spd.ghost.date)}) this swing: ${toUnit(next)}${lead !== null ? ` · you’re <b>${fmt(lead)}</b> per swing so far` : ''}</div>`;
 }

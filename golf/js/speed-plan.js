@@ -127,7 +127,7 @@ function spdProgramAvailable(id) { const p = SPEED_PROGRAMS[id]; return !!p && (
 // Best speed for each tool + drill from a measuring session's swings
 function spdProfileFrom(swings) {
   const best = {};
-  swings.filter(s => !s.warmup && s.mph).forEach(s => { const k = `${s.tool}|${s.drill || 'normal'}`; best[k] = Math.max(best[k] || 0, s.mph); });
+  swings.filter(s => !spdOff(s) && s.mph).forEach(s => { const k = `${s.tool}|${s.drill || 'normal'}`; best[k] = Math.max(best[k] || 0, s.mph); });
   return best;
 }
 // What the numbers say (rules of thumb)
@@ -185,7 +185,7 @@ function spdDistance(mph) {
 function spdToolPBsRaw() {
   const pb = {};
   getSpeedSessions().forEach(s => (s.swings || []).forEach(w => {
-    if (w.warmup || !w.mph || ['opposite', 'lead', 'trail'].includes(w.drill)) return;
+    if (spdOff(w) || !w.mph || ['opposite', 'lead', 'trail'].includes(w.drill)) return;
     pb[w.tool] = Math.max(pb[w.tool] || 0, w.mph);
   }));
   return pb;

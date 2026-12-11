@@ -86,6 +86,18 @@ function planMenu(area, a) {
 function getPlan()   { return loadData(KEYS.plan, null); }
 function savePlan(p) { saveData(KEYS.plan, p); }
 
+// Speed sessions for the week: when you're in a program, or have trained speed in the last two
+// weeks, its sessions go in at the program's rate. They're on top of the plan's time (the
+// program sets its own load), and each one done in the app ticks one off.
+function planSpeedLane() {
+  const prog = spdCurrentProgram(), pos = spdPlanPosition(prog), P = SPEED_PROGRAMS[prog];
+  const recent = getSpeedSessions().some(s => !SPD_SPECIAL[s.programId] && (Date.now() - new Date(s.date)) / 864e5 <= 14);
+  if (!P || (pos && pos.complete) || !(recent || (pos && pos.done > 0))) return [];
+  const n = Math.min(3, P.perWeek || 3), labels = ['', ' · rest a day after the last one', ' · rest a day between'];
+  return Array.from({ length: n }, (_, i) => ({ title: 'Speed session', detail: `${spdProgramName(prog)}${pos ? ` · week ${pos.week}` : ''}${labels[Math.min(i, 2)]}`,
+    min: 20, place: 'home', auto: { speed: true }, js: "navTo('speed')", lane: true }));
+}
+
 // Build this week's blocks to fit `minutes`
 function planBuild(minutes) {
   const an = coachAnalysis(), blocks = [];
@@ -94,44 +106,42 @@ function planBuild(minutes) {
   const add = (b, area) => blocks.push({ ...b, area, id: `${area}-${blocks.length}` });
   // Assessment steps still to do: until the coach has evidence, the week is about getting it
   const place = { putting: 'green', short: 'short', combine: 'range', fairway: 'range', speed: 'home' };
-  const auto = { putting: { test: 'putting' }, short: { test: 'short' }, combine: { drill: 'combine' }, fairway: { drill: 'fairway' }, speed: { speed: true } };
+  const auto = { putting: { test: 'putting' }, short: { test: 'short' }, combine: { drill: 'combine' }, fairway: { drill: 'fairway' }, speed: { speed: 'test' } };
   const todo = coachAssessment().filter(s => !s.done && place[s.id]).map(s => ({ title: s.name, detail: s.desc, min: 20, place: place[s.id], auto: auto[s.id], js: s.js }));
+  // speed training is a habit of its own: its sessions sit in the plan alongside the rest
+  const lane = planSpeedLane();
+  lane.forEach(b => add(b, 'speed'));
   if (!focus.length) {
     let t = 0;
     for (const b of todo) { if (blocks.length && t + b.min > minutes + 5) break; add(b, 'assess'); t += b.min; }
     return blocks;
   }
-  // an active speed program keeps its sessions, whatever the priorities
-  const prog = spdCurrentProgram(), pos = spdPlanPosition(prog), inProgram = pos && pos.done > 0 && !pos.complete;
+  const inProgram = lane.length > 0;
   let left = minutes;
-  if (inProgram) { // (fewer sessions while the habit is new)
-    const n = Math.max(1, Math.min(3, SPEED_PROGRAMS[prog].perWeek || 2, Math.floor(minutes / 30)));
-    planMenu('speed').slice(0, n).forEach(b => add({ ...b, detail: `${spdProgramName(prog)} · week ${pos.week}` }, 'speed'));
-    left -= n * 20;
-  }
   // gapping: if the bag has holes in its data, one session fills them
   const stats = bagStats(), shaky = bagInsights(stats).some(x => x.icon === '📋') || stats.length < 4;
   if (shaky && left > 60) { add({ title: 'Gapping session', detail: '10 balls with each club you haven\'t measured (record on the range)', min: 25, place: 'range', auto: { range: 30 }, js: "navTo('clubs')" }, 'bag'); left -= 25; }
   // share the rest by how many strokes each area costs
   const weight = a => Math.max(0.05, a.priority);
   const W = focus.filter(a => !(a.area === 'speed' && inProgram)).reduce((s, a) => s + weight(a), 0);
-  const menus = {}, used = {};
+  const menus = {}, usedMenu = {};
   focus.forEach(a => {
     if (a.area === 'speed' && inProgram) return;
     let budget = Math.max(15, left * weight(a) / (W || 1)), i = 0;
     // early weeks: short blocks only (20 min or less), so each one is easy to start
     const menu = menus[a.area] = planMenu(a.area, a).filter(b => minutes >= 90 || b.min <= 20);
     while (budget >= 10 && i < menu.length) { add(menu[i], a.area); budget -= menu[i].min; i++; }
-    used[a.area] = i;
+    usedMenu[a.area] = i;
   });
   // time to spare: first the assessment steps not done (they sharpen the coach), then more of the top priority
-  let spare = minutes - blocks.reduce((t, x) => t + x.min, 0);
+  const used = () => blocks.reduce((t, x) => t + (x.area === 'speed' && x.lane ? 0 : x.min), 0);
+  let spare = minutes - used();
   for (const b of todo) { if (spare < b.min) break; add(b, 'assess'); spare -= b.min; }
   const times = t => blocks.filter(x => x.title === t).length; // no routine more than twice a week
   for (let k = 0; spare >= 10 && k < 12; k++) {
     const a = focus[k % focus.length], menu = menus[a.area];
     if (!menu || !menu.length) continue;
-    const b = menu[(used[a.area]++) % menu.length];
+    const b = menu[(usedMenu[a.area]++) % menu.length];
     if (b.min > spare + 5 || times(b.title) >= 2) continue;
     add(b, a.area); spare -= b.min;
   }
@@ -144,7 +154,7 @@ function planBuild(minutes) {
     add({ ...b, detail: `Maintenance · ${b.detail}` }, k); spare -= b.min;
   }
   // never more than the week's size (a little over is fine)
-  while (blocks.length > 1 && blocks.reduce((t, x) => t + x.min, 0) > minutes + 5) blocks.pop();
+  while (blocks.length > lane.length + 1 && used() > minutes + 5) blocks.pop();
   return blocks;
 }
 
@@ -154,7 +164,8 @@ function planAutoDone(blocks, week) {
   const dh = getDrillData().history || {}, ch = getApexChallengeBest(), T = getCoachTests();
   const count = auto => {
     if (auto.drill) return (dh[auto.drill] || []).filter(h => !h.test && h.at >= since).length;
-    if (auto.speed) return getSpeedSessions().filter(s => s.date >= week).length;
+    if (auto.speed === 'test') return getSpeedSessions().filter(s => s.date >= week && ['baseline', 'check'].includes(s.programId)).length;
+    if (auto.speed) return getSpeedSessions().filter(s => s.date >= week && !SPD_SPECIAL[s.programId]).length; // training sessions
     if (auto.test) return (T[auto.test] || []).filter(t => t.date >= week).length;
     if (auto.challenge) return (ch[auto.challenge] || {}).lastPlayed >= week ? 1 : 0;
     if (auto.apex) return getApexRounds().filter(r => r.date >= week && r.holeCount >= auto.apex).length;
@@ -188,6 +199,9 @@ function planCurrent() {
     p = { week, stage, note, blocks: planBuild(planBudget(stage)), ticked: {}, rewarded: [], history, hours: getCoach().hours || 2 };
     savePlan(p);
     if (note === 'up') setTimeout(() => showToast(`📈 Last week's plan done — this week steps up to ${planBudget(stage)} min`), 1500);
+  } else if (!p.blocks.some(b => b.lane)) {
+    const lane = planSpeedLane();
+    if (lane.length) { p.blocks.push(...lane.map((b, i) => ({ ...b, area: 'speed', id: `speed-lane-${i}` }))); savePlan(p); }
   }
   return p;
 }

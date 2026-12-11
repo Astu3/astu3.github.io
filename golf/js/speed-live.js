@@ -21,7 +21,7 @@ const spdKey = s => `${s.tool || 'Driver'}|${s.drill || 'normal'}`;
 function spdSessionBestsRaw() {
   return getSpeedSessions().map(s => {
     const best = {};
-    (s.swings || []).forEach(w => { if (w.warmup || !w.mph) return; const k = spdKey(w); best[k] = Math.max(best[k] || 0, w.mph); });
+    (s.swings || []).forEach(w => { if (spdOff(w) || !w.mph) return; const k = spdKey(w); best[k] = Math.max(best[k] || 0, w.mph); });
     return { date: s.date, programId: s.programId, best };
   });
 }
@@ -48,7 +48,7 @@ function spdPrepareSet() {
 function spdAfterSwing(swing) {
   const t = spd.targets && spd.targets[swing.set];
   let say = '';
-  if (t && !swing.warmup) {
+  if (t && !spdOff(swing)) {
     swing.target = t; swing.hit = swing.mph >= t;
     const dU = Math.round((toUnit(swing.mph) - toUnit(t)) * 10) / 10; // in the unit you train in
     say = swing.hit ? (dU >= 0.1 ? ` Target hit, ${dU.toFixed(1)} over.` : ' Target hit.') : ` ${(-dU).toFixed(1)} under.`;
@@ -56,8 +56,8 @@ function spdAfterSwing(swing) {
   return say + spdReadiness(swing);
 }
 function spdReadiness(swing) {
-  if (spd.ready || SPD_SPECIAL[spd.programId] || swing.warmup) return '';
-  const first = spd.swings.filter(w => !w.warmup);
+  if (spd.ready || SPD_SPECIAL[spd.programId] || spdOff(swing)) return '';
+  const first = spd.swings.filter(w => !spdOff(w));
   if (first.length < 3) return '';
   const k = spdKey(first[0]), same = first.filter(w => spdKey(w) === k).slice(0, 3);
   if (same.length < 3) return '';
@@ -101,7 +101,7 @@ function spdGaugeSVG(value, target, unit) {
 }
 // The session so far: every measured swing, coloured by tool, with this set's target
 function spdSessionChartSVG() {
-  const pts = spd.swings.filter(w => !w.warmup && w.mph);
+  const pts = spd.swings.filter(w => !spdOff(w) && w.mph);
   if (pts.length < 2) return '';
   const W = 320, H = 90, vals = pts.map(p => p.mph), tgt = spd.targets && spd.targets[spd.setIdx];
   const lo = Math.min(...vals, tgt || Infinity) - 2, hi = Math.max(...vals, tgt || 0) + 2;
@@ -115,7 +115,7 @@ function spdSessionChartSVG() {
 }
 function spdLivePanelHTML(set, phase) {
   const unit = unitLabel(), t = spd.targets && spd.targets[spd.setIdx];
-  const inSet = spd.swings.filter(w => w.set === spd.setIdx && !w.warmup);
+  const inSet = spd.swings.filter(w => w.set === spd.setIdx && !spdOff(w));
   const last = phase === 'feedback' ? spd.swings[spd.swings.length - 1] : null;
   const dots = Array.from({ length: set.reps }, (_, i) => { const w = inSet[i]; return `<span class="spd-dot ${w ? (w.hit ? 'hit' : t ? 'miss' : 'done') : i === inSet.length ? 'now' : ''}"></span>`; }).join('');
   const hits = spd.swings.filter(w => w.hit).length, aimed = spd.swings.filter(w => w.target).length;

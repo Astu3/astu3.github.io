@@ -6,6 +6,8 @@
 // ════════════════════════════════════════════════════════════
 // Data is read from memory, so start once the store has loaded it from disk
 storeReady.then(() => {
+  spdLoadSettings();
+  spdScanMisreads(); // once: flag likely misreads already in your history
   document.getElementById('round-date').value = todayISO();
   buildScorecard();
   // Google login requires an http server — skip for local file testing
