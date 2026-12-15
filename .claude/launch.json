@@ -121,6 +121,17 @@
         "advent"
       ],
       "port": 3023
+    },
+    {
+      "name": "Grade Ladder",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "serve",
+        "-p",
+        "3024",
+        "gradeladder"
+      ],
+      "port": 3024
     }
   ]
 }

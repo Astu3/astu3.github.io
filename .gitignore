@@ -15,6 +15,7 @@
 !/tabletalk/
 !/choreboard/
 !/advent/
+!/gradeladder/
 !/.claude/
 /.claude/*
 !/.claude/launch.json
