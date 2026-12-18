@@ -18,6 +18,18 @@ A Red Rising–inspired fitness game for Adam's Meta Quest 3, played in the Ques
 - Scoring: quota vs 8-week average of full shifts; =avg → 20 pts, +15% → 30. Easy shifts are capped at 70% of the average (Mickey's rule → 0 pts if over). Laurel rank = position among all full shifts.
 - Room scan: in mixed reality the game requests `plane-detection`, picks the wall straight ahead (1.4–7 m), opens the breach on it, and warns if a wall or furniture is inside the 4.5 ft play square (`processPlanes`). Without a scan the breach sits 3 m ahead.
 
+## Physics and graphics (cosmetic only: nothing here changes a score)
+
+- Rigid bodies (`bodyPool`, `stepBodies`): cave-in rocks, chips, ore shards and broken chain links are pooled instanced meshes (one draw call per kind). They tumble, bounce, roll to a stop, collide with each other, can be swatted by your gauntlets, then sink into the floor.
+- Cave-ins: the 7 rocks are held in the ceiling during the warning, then released.
+- Pitvipers: one tapered tube body (`tubeGeo`/`writeTube`) that slithers. A hit hands the snake to `flingSnake`: the head takes the punch's speed and direction (`h.vel`, or `h.peakVel` if the hand has stopped), and the body follows on distance constraints, then bounces and flops on the floor.
+- Chain (`chain`, `stepChain`): a 16-point rope pinned to the wrists during "break the chains". It glows as it pulls taut, snaps in the middle on each counted rep, and re-forges when your hands come back within 0.3 m.
+- Gas: 46 rotating puffs (a patched `PointsMaterial`) that circle in place. Your hands push them aside, and a spring brings them back. They never sink below the duck line.
+- Contact shadows (`shadows`): soft dark discs on the floor under snakes, rocks, ore, chain and hands. One instanced draw. They work in mixed reality too.
+- Ore veins: crystal seams (`crystalSeams`) with a slow pulse, in the mine walls and the breach tunnel.
+- Quest tuning: framebuffer scale 1.15, fixed foveation 1. The game asks for 90 Hz when offered and drops to 72 Hz after two 2-second windows under 82 fps (`perf`, visible at `__hd.fx.perf`).
+- Physics runs in equal sub-steps of at most 1/60 s (`stepFx`). Never let a step be a tiny remainder: position-based velocities divide by the step length, and a microsecond step once blew the chain up to NaN at 40× speed.
+
 ## Act 2 — The Carving
 
 - Baseline/retest (`testPlan`): max push-ups, plank hold, wall-sit, all counted from headset height. A retest that beats any number completes a Carving stage (max 4) and earns a sigil.
