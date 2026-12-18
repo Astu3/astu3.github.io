@@ -151,6 +151,39 @@ Every hit-or-miss decision notes the measured value and its threshold (all "high
 
 Page section "Settings" (saved in options): hazard speed (slower ×1.18 / normal / faster ×0.88 on hazard travel time and the gaps between hazards; recorded as `speed` on the shift and shown in history), play space (small = 0.8× floor square and room-scan warnings), seated shift (Act 1: "SIT TALL" calibration, no squats; ducks and dodges are leans), music volume, and the Jarvis link. In the headset, a touch board appears at your left during the Act 1 warm-up and Act 2's table: music −/+, hazard speed (Act 1), Done. A press needs the gauntlet held on a button for 0.3 s, so warm-up arm circles sweeping through it change nothing. Seated calibration allows an eye height down to 0.85 m (standing: 1.2 m).
 
+## Outside review fixes (Gemini Antigravity, Dec 18, 2026)
+
+Each finding was checked against the code before anything changed.
+
+**Fixed:**
+- Push-ups: counting starts once you're down and still (0.25 s, or after 2.2 s) and forgets the climb down. An implausibly deep rep (more than 0.36 m) still counts after an 11 cm press, so a bad "top" can't lock the set at zero. Standing up resets the counter.
+- Goblet tempo clock starts at 0.96 × H, not 0.92 × H, so a real 3 s descent isn't called too fast.
+- Additive glows: `fixAdditive` switches every additive material to a blend that adds color and leaves alpha alone. Before, glows dimmed the passthrough behind them, and the hologram and beam, which write alpha 1, could black it out. It runs every 30 frames to catch new materials.
+- Settings board: it was redrawn and re-uploaded on every frame. `opt()` now reads from a cache that `saveOpts` clears.
+- HUD stays in front of the scanned wall. When a real ceiling is too low for it, it comes closer and smaller, between the top of the breach (as you see it) and the ceiling.
+- Room scan: waits until the plane count holds for 0.6 s. If no wall is found, it quietly scans again every 2 s through the warm-up (the spatial-data prompt may still be up). Re-centering in mixed reality rescans into the new frame, with no break-in replay.
+- Pause (Meta menu, boundary): audio is suspended, and music and the frame-rate watch stop. On return, head and hands start fresh, so there's no velocity spike.
+- Punches use the hand's path over the last frame (`handDist`), so a fast jab can't pass through a snake or glob between frames.
+- Gas: the crossing fraction comes from the breach's actual distance (`gasFrac`), not the fixed 0.727.
+- Crest hits are graded on a tighter window (`CREST_WIN`, ±0.08 / ±0.15 s): any moment is within half a beat of the nearest beat.
+- Room-scan warnings use the wall's real outline (`nearSquare`), and tall non-wall planes (bookcases, doors) now warn too.
+- Wall-crack decal is a ring (no hole to discard, no square corners). Per-frame arrays were removed from the motes, spark streaks and chain.
+- Smaller fixes: no double session from double taps; a session that fails to start is ended; the desk's delayed exit only applies to its own game; `squatDown` resets each phase; the seated low ore sits at 0.6 × H; the gas motes geometry is disposed; the boss crest goes out on retreat; the HUD shows AFTERSHOCKS after a kill; `unsigned-short` was added to the depth formats.
+- Cave-in warning: three rock tips show through the cracking ceiling and shake.
+
+**Not changed:**
+- Rejected: "depth occlusion never renders". three r170 draws the depth mesh itself on every frame (`projectObject(xr.getDepthSensingMesh())` in `WebGLRenderer.render`).
+- Rejected: "depth texture goes stale". three r180 still binds it once, the same way.
+- `punch` clears depth across the whole hole, so a real hand in front of the breach doesn't hide things in the tunnel. This is a known trade-off, and the gauntlets are drawn over your hands anyway.
+- Waiting for headset data:
+  - floor overlays being eaten by depth noise
+  - plank band
+  - knuckle offset for punch reach
+  - easy-pace projection and round ramp
+  - panner node churn
+  - bake time
+  - headlamp versus breach lighting
+
 ## How it was tested
 
 Playwright + headless Chrome (SwiftShader): bot runs through every mode in the screen preview, and Meta's IWER emulator (`iwer` on npm, `metaQuest3`, `installRuntime({ forceInstall:true })`) for the real WebXR path, including a fake room module that feeds wall/table planes. Not yet tested on a physical Quest.
