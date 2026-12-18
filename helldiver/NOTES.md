@@ -8,7 +8,7 @@ A Red Rising–inspired fitness game for Adam's Meta Quest 3, played in the Ques
 
 - Screen preview: the "Helldiver Shift" entry in `.claude/launch.json` serves this folder on port 3025 (`npx serve -p 3025 helldiver`). "Preview on this screen" plays with mouse/keyboard.
 - Headset: WebXR needs https, so push to GitHub Pages and open `https://astu3.github.io/helldiver/` in the Quest browser.
-- Test hooks in the URL: `?autopilot=1` (a bot plays the preview), `?timescale=N` (1–40, speeds up game time), `?preview=1` (short Act 2 plans in the headset). `window.__hd` exposes state for automated checks.
+- Test hooks in the URL: `?autopilot=1` (a bot plays the preview), `?timescale=N` (1–40, speeds up game time), `?preview=1` (short Act 2 plans in the headset), `?mr=1` (the screen preview draws the mixed reality effects against a plain stand-in room). `window.__hd` exposes state for automated checks.
 
 ## Acts and the reading bookmark
 
@@ -94,6 +94,19 @@ Staying on three.js: another web engine runs on the same Quest GPU, and a native
 - Act 2: the carving hologram has fuller anatomy (shoulders, chest, forearms, shins, hands, feet) and a hologram shader (`mat.holo`: glowing edges, scanlines, a band sweeping up, flicker) with a projector beam. The hideout gained ceiling I-beams, wall pipes with clamps, oil drums, and light cones under its lamps and the surgical lamp.
 - Frame-rate fallback ignores the first 6 s of a session (shader compile hitches) and needs three slow 2 s windows before dropping to 72 Hz.
 - Budget seen in the IWER emulator: about 160 draw calls and 164k triangles, 90 Hz held. Page ready in about 0.65 s on a desktop GPU (the bake will take longer on the Quest).
+
+## Mixed reality pass (`mrFx`, Act 1 in mixed reality only)
+
+The mine breaking into your room. All cosmetic; VR and the plain screen preview are unchanged.
+- **Wall cracks and soot.** `crackTex` bakes a crack map once (red = soot, green = cracks with a bright core inside a soft halo). `crackMat` draws it as a 5.4 m decal on the breach wall. Its output is premultiplied: soot and cracks lie over the wall, and glow is added on top. The decal is drawn 8 cm nearer than the wall, so Quest depth sensing's rough wall depth can't hide it. It is clipped to the scanned wall's edges, the floor and the ceiling (`fitWall`).
+- **Crack growth.** The cracks spread from just past the rock ring at the start to their full 1.75 m reach as you finish rounds. `breakIn` restarts the spread, with a thud and sparks, when the room scan moves the breach onto your wall.
+- **Heat.** It follows the phase (vent 0.5, work 0.85, boss 1.15). Each strike that comes out of the breach kicks it up (`kick`).
+- **Floor glow.** The breach's light falls on your floor, brightest at the foot of the wall.
+- **Embers and dust.** 64 embers drift out of the breach across the room and cool as they go. 90 dust motes hang in the air, lit more brightly near the breach.
+- **Cave-ins through the ceiling.** The ceiling height comes from the room scan (`ceilY`, default 2.45 m). During the warning, the ceiling cracks and glows and sheds grit, and the rocks stay hidden above it. When they drop, a dust burst comes down and the rocks fall from just below the ceiling.
+- **Blending.** Added light (`addLight`) leaves the frame's alpha alone, so it brightens your passthrough without darkening it.
+- **Cost.** Render CPU is unchanged in the emulator (about 1.7 ms a frame). Headset GPU cost is unmeasured; the wall decal covers a lot of screen.
+- **Emulator note.** IWER in AR with depth sensing hits a three.js error (`getDepthInformation` of null), because the emulator has no WebXR layers. This predates the pass; test AR in IWER with `?occlusion=0`.
 
 ## Act 2 — The Carving
 

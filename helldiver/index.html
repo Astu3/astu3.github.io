@@ -1208,7 +1208,7 @@ function stepBodies(pool, dt, collide){
 }
 function drawBodies(pool){
   const L = pool.list = pool.list.filter(b => b.fade < 1);
-  for (let i = 0; i < L.length; i++) pool.mesh.setMatrixAt(i, M4.compose(L[i].p, L[i].q, _s.setScalar(L[i].s * (1 - L[i].fade))));
+  for (let i = 0; i < L.length; i++) pool.mesh.setMatrixAt(i, M4.compose(L[i].p, L[i].q, _s.setScalar(L[i].hidden ? 0 : L[i].s * (1 - L[i].fade))));
   pool.mesh.count = L.length;
   pool.mesh.instanceMatrix.needsUpdate = true;
 }
@@ -2034,6 +2034,229 @@ const mine = buildMine(); playRoot.add(mine);
 const hideout = buildHideout(); playRoot.add(hideout);
 const avatar = buildAvatar(); avatar.position.set(1.0, 0, -1.5); avatar.rotation.y = -0.55; playRoot.add(avatar);
 
+/* ================= mixed reality: the mine breaking into your room ================= */
+// Mixed reality only (and the ?mr=1 screen preview, which draws a stand-in room): cracks and soot spreading across
+// your real wall from the breach as the shift goes on, the breach's glow on your floor, embers and dust drifting
+// through the room, and cave-ins that split your ceiling before the rocks come through. All cosmetic.
+const MR_PREVIEW = qs.get('mr') === '1';
+const mrOn = () => currentWorld === 'ar' || (currentWorld === 'desk' && MR_PREVIEW);
+// A crack map baked once. Red = soot, green = cracks (a bright core inside a soft halo). Cracks walk outward from radius r0.
+function crackTex(px, half, r0, starts, len, seed0){
+  let s = seed0; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  const c = document.createElement('canvas'); c.width = c.height = px;
+  const x = c.getContext('2d'), k = px / (2 * half), C = px / 2;
+  x.fillStyle = '#000'; x.fillRect(0, 0, px, px);
+  x.globalCompositeOperation = 'lighter';
+  x.filter = `blur(${Math.round(px / 64)}px)`;
+  // soot: a burnt band right around the start ring, then blotches further out
+  const band = x.createRadialGradient(C, C, r0 * k, C, C, (r0 + len[1] * 0.45) * k);
+  band.addColorStop(0, 'rgba(255,0,0,0.95)'); band.addColorStop(0.35, 'rgba(255,0,0,0.6)'); band.addColorStop(1, 'rgba(255,0,0,0)');
+  x.fillStyle = band; x.fillRect(0, 0, px, px);
+  for (let i = 0; i < 46; i++){
+    const a = rnd() * Math.PI * 2, r = r0 + Math.pow(rnd(), 1.7) * len[1] * 0.8, rr = (0.1 + rnd() * 0.28) * k * (half > 1 ? 1 : 0.5);
+    const gx = C + Math.cos(a) * r * k, gy = C + Math.sin(a) * r * k, gr = x.createRadialGradient(gx, gy, 0, gx, gy, rr);
+    gr.addColorStop(0, `rgba(255,0,0,${0.3 + rnd() * 0.3})`); gr.addColorStop(1, 'rgba(255,0,0,0)');
+    x.fillStyle = gr; x.beginPath(); x.arc(gx, gy, rr, 0, Math.PI * 2); x.fill();
+  }
+  const paths = [], step = 0.045;
+  const walk = (X, Y, A, steps, w) => {
+    const pts = [[X, Y]];
+    for (let i = 0; i < steps; i++){
+      const out = Math.atan2(Y, X), d = Math.atan2(Math.sin(out - A), Math.cos(out - A));
+      A += d * 0.18 + (rnd() - 0.5) * 0.75;
+      X += Math.cos(A) * step; Y += Math.sin(A) * step; pts.push([X, Y]);
+      if (rnd() < 0.1 && steps - i > 6) walk(X, Y, A + (rnd() < 0.5 ? -1 : 1) * (0.5 + rnd() * 0.6), Math.floor((steps - i) * (0.35 + rnd() * 0.3)), w * 0.6);
+    }
+    paths.push({ pts, w });
+  };
+  for (let i = 0; i < starts; i++){ const a = (i + rnd() * 0.6) / starts * Math.PI * 2; walk(Math.cos(a) * r0, Math.sin(a) * r0, a, Math.floor((len[0] + rnd() * (len[1] - len[0])) / step), 1); }
+  x.lineCap = x.lineJoin = 'round';
+  x.filter = `blur(${Math.round(px / 90)}px)`; x.strokeStyle = 'rgba(0,105,0,1)';
+  for (const p of paths){ x.lineWidth = px / 45 * p.w; x.beginPath(); p.pts.forEach(([X, Y], i) => i ? x.lineTo(C + X * k, C + Y * k) : x.moveTo(C + X * k, C + Y * k)); x.stroke(); }
+  x.filter = 'none'; x.strokeStyle = 'rgba(0,255,0,1)';
+  for (const p of paths){
+    const n = p.pts.length;
+    for (let i = 1; i < n; i++){
+      x.lineWidth = Math.max(1.5, px / 170 * p.w * (1 - 0.7 * i / n));
+      x.beginPath(); x.moveTo(C + p.pts[i - 1][0] * k, C + p.pts[i - 1][1] * k); x.lineTo(C + p.pts[i][0] * k, C + p.pts[i][1] * k); x.stroke();
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+  return t;
+}
+// Premultiplied output: soot and cracks lay over your wall, the breach's light adds to it.
+function crackMat(tex, half, r0, rMax){
+  return new THREE.ShaderMaterial({
+    uniforms:{ map:{ value:tex }, grow:{ value:0 }, heat:{ value:0.6 }, time:{ value:0 }, fade:{ value:1 }, halfM:{ value:half }, r0:{ value:r0 }, rMax:{ value:rMax },
+      yOff:{ value:0 }, clip:{ value:new THREE.Vector4(-99, 99, -99, 99) } },
+    transparent:true, depthWrite:false, blending:THREE.CustomBlending, blendSrc:THREE.OneFactor, blendDst:THREE.OneMinusSrcAlphaFactor,
+    vertexShader:`uniform float yOff; varying vec2 vUv; varying vec2 vXY;
+      void main(){ vUv = uv; vXY = vec2(position.x, position.y + yOff);
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        mv.xyz *= max(0.2, 1.0 - 0.08 / length(mv.xyz));   // drawn 8 cm nearer than it is, so the headset's rough depth map of your wall can't eat it
+        gl_Position = projectionMatrix * mv; }`,
+    fragmentShader:`uniform sampler2D map; uniform float grow, heat, time, fade, halfM, r0, rMax; uniform vec4 clip; varying vec2 vUv; varying vec2 vXY;
+      void main(){
+        if (vXY.x < clip.x || vXY.x > clip.y || vXY.y < clip.z || vXY.y > clip.w) discard;   // stay on your wall
+        vec4 t = texture2D(map, vUv);
+        float r = length(vUv - 0.5) * 2.0 * halfM;
+        if (r < r0 * 0.96) discard;
+        float reach = mix(r0, rMax, grow);
+        float g = t.g * (1.0 - smoothstep(reach - 0.22, reach, r));
+        float core = smoothstep(0.6, 0.95, g), halo = smoothstep(0.02, 0.4, g);
+        float fl = 0.84 + 0.16 * sin(time * 8.0 + r * 9.0) * sin(time * 3.1 - r * 4.0);
+        float h = heat * fl * (0.5 + 0.5 * exp(-(r - r0) * 1.3));
+        vec3 hot = vec3(1.0, 0.42, 0.1) * h;
+        float aS = t.r * (0.55 + 0.35 * grow) * (1.0 - smoothstep(reach * 0.85, reach + 0.35, r));
+        vec3 C = vec3(0.025, 0.014, 0.009) * aS; float A = aS;
+        float aH = halo * 0.22 * clamp(h, 0.0, 1.0);   // a little scorched light either side of a crack
+        C = hot * 0.6 * aH + C * (1.0 - aH); A = aH + A * (1.0 - aH);
+        vec3 cc = mix(vec3(0.02, 0.01, 0.005), hot * 2.0 + vec3(0.45, 0.28, 0.05) * h * exp(-(r - r0) * 1.5), clamp(h, 0.0, 1.0));
+        C = cc * core + C * (1.0 - core); A = core + A * (1.0 - core);
+        C += hot * halo * 0.3;                                              // and glow added on top
+        C += vec3(1.0, 0.4, 0.1) * heat * 0.16 * exp(-(r - r0) * 2.2);   // the breach's light spilling onto the wall
+        gl_FragColor = vec4(C, A) * fade;
+      }`
+  });
+}
+// Additive light that leaves the passthrough's alpha alone.
+const addLight = { transparent:true, depthWrite:false, blending:THREE.CustomBlending, blendSrc:THREE.SrcAlphaFactor, blendDst:THREE.OneFactor, blendSrcAlpha:THREE.ZeroFactor, blendDstAlpha:THREE.OneFactor };
+const mrFx = (() => {
+  const st = { heat:0.4, boost:0, reveal:0 };
+  const group = new THREE.Group(); group.visible = false; portal.add(group);
+  const WALL_HALF = 2.7, WALL_R0 = PORTAL_R * 1.0;
+  const wallMat = crackMat(crackTex(1024, WALL_HALF, WALL_R0, 14, [0.9, 1.75], 4242), WALL_HALF, WALL_R0, WALL_R0 + 1.75);
+  wallMat.uniforms.yOff.value = PORTAL_Y;
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(WALL_HALF * 2, WALL_HALF * 2), wallMat);
+  wall.position.set(0, PORTAL_Y, PORTAL_Z + 0.006); wall.renderOrder = 2; group.add(wall);
+  // the breach's glow on your floor, brightest at the foot of the wall
+  const floorMat = new THREE.ShaderMaterial({ ...addLight, uniforms:{ k:{ value:0.3 } },
+    vertexShader:'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader:'uniform float k; varying vec2 vP; void main(){ float dz = 1.1 - vP.y; float a = k * exp(-dz * 1.6) * exp(-vP.x * vP.x * 1.1) * smoothstep(0.0, 0.08, dz); gl_FragColor = vec4(vec3(1.0, 0.45, 0.14), a); }' });
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.2), floorMat);
+  glow.rotation.x = -Math.PI / 2; glow.position.set(0, 0.006, PORTAL_Z + 1.1); group.add(glow);
+  // embers blown out of the breach into your room, and dust hanging in the air
+  const motes = (n, size, color) => {
+    const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
+    const pts = new THREE.Points(g, new THREE.PointsMaterial({ size, map:TX.glow, color, vertexColors:true, ...addLight }));
+    pts.frustumCulled = false; group.add(pts);
+    return { n, pos, col, g, vel:new Float32Array(n * 3), age:new Float32Array(n), life:new Float32Array(n) };
+  };
+  const em = motes(64, 0.03, 0xffffff), dust = motes(90, 0.016, 0xffffff);
+  const emReset = (i, any) => {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 0.8;
+    em.pos.set([Math.cos(a) * r, PORTAL_Y + Math.sin(a) * r, PORTAL_Z - 0.3], i * 3);
+    em.vel.set([(Math.random() - 0.5) * 0.3, 0.05 + Math.random() * 0.15, 0.3 + Math.random() * 0.45], i * 3);
+    em.life[i] = 5 + Math.random() * 5; em.age[i] = any ? Math.random() * em.life[i] : 0;
+  };
+  const duReset = (i, any) => {
+    dust.pos.set([(Math.random() - 0.5) * 3.6, any ? 0.2 + Math.random() * 2.1 : 2.3, PORTAL_Z + 0.3 + Math.random() * 4.2], i * 3);
+    dust.vel.set([(Math.random() - 0.5) * 0.04, -0.01 - Math.random() * 0.02, (Math.random() - 0.5) * 0.04], i * 3);
+  };
+  for (let i = 0; i < em.n; i++) emReset(i, true);
+  for (let i = 0; i < dust.n; i++) duReset(i, true);
+  // ceiling cracks for cave-ins (playRoot coordinates)
+  const ceilTex = crackTex(512, 0.8, 0.03, 7, [0.35, 0.75], 777), ceilPool = [];
+  for (let k = 0; k < 2; k++){
+    const m = crackMat(ceilTex, 0.8, 0.03, 0.75);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6).rotateX(Math.PI / 2), m);
+    mesh.visible = false; mesh.renderOrder = 2; mesh.frustumCulled = false; playRoot.add(mesh);
+    ceilPool.push({ mesh, m, t:0, warn:1, on:false });
+  }
+  const api = {
+    group, st,
+    ceilY: () => clamp(game && game.room && game.room.ceilY || 2.45, 2.0, 3.2),
+    reset(){ st.heat = 0.4; st.boost = 0; st.reveal = 0; ceilPool.forEach(c => { c.on = false; c.mesh.visible = false; }); api.fitWall(null); },
+    // the breach has just opened in your wall: the cracks spread out again from where it landed
+    breakIn(){
+      st.reveal = 0; st.boost = 1.2;
+      const p = portalPt(0, PORTAL_Y, 0.05);
+      sfx.thud(p); emit(smoke, p, 0x6a5a4a, 6, 2.4, 0.3, 1.6);
+      for (let i = 0; i < 14; i++){ const a = Math.random() * Math.PI * 2; emit(sparks, portalPt(Math.cos(a) * PORTAL_R, PORTAL_Y + Math.sin(a) * PORTAL_R, 0.05), 0xffa050, 2, 1.5, 0.8, 0.6); }
+    },
+    kick(v){ st.boost = Math.min(1.4, st.boost + v); },
+    // keep the cracks on the wall the room scan found (its edges, floor and ceiling)
+    fitWall(c){
+      const cl = wallMat.uniforms.clip.value;
+      cl.set(-99, 99, 0.005, api.ceilY() - 0.01);
+      if (!c || !c.hole) return;
+      const sgn = Math.sign(_w.subVectors(portalPt(1, PORTAL_Y, 0), portalPt(0, PORTAL_Y, 0)).dot(c.u)) || 1;
+      const a = sgn * (c.u0 - c.hole.u), b = sgn * (c.u1 - c.hole.u);
+      cl.set(Math.min(a, b), Math.max(a, b), Math.max(0.005, c.y0), Math.min(api.ceilY() - 0.01, c.y1));
+    },
+    ceilCrack(x, z, warn){
+      const c = ceilPool.find(q => !q.on) || ceilPool[0];
+      c.on = true; c.t = 0; c.warn = warn; c.mesh.visible = true;
+      c.mesh.position.set(x, api.ceilY() - 0.008, z);
+      c.mesh.rotation.y = Math.random() * Math.PI * 2;
+      return c;
+    },
+    update(dt, clock){
+      const g = game, on = !!g && mrOn() && breach.visible;
+      group.visible = on;
+      for (const c of ceilPool){
+        if (!c.on) continue;
+        c.t += dt;
+        const u = c.t / c.warn, after = c.t - c.warn;
+        c.m.uniforms.grow.value = Math.min(1, u * u * (3 - 2 * u));
+        c.m.uniforms.heat.value = after < 0 ? 0.35 + 0.5 * u + 0.25 * Math.sin(clock * 30) * u : Math.max(0, 0.9 - after * 0.5);
+        c.m.uniforms.fade.value = after < 1.5 ? 1 : Math.max(0, 1 - (after - 1.5) / 2.5);
+        c.m.uniforms.time.value = clock;
+        if (after > 4 || !on){ c.on = false; c.mesh.visible = false; }
+      }
+      if (!on) return;
+      const ph = g.phase || {}, kind = ph.theme === 'boss' ? 'boss' : ph.kind;
+      const target = g.over ? 0.5 : ({ work:0.85, boss:1.15, vent:0.5, warm:0.6, calib:0.45 }[kind] ?? 0.55);
+      st.heat += (target - st.heat) * Math.min(1, dt / 1.5);
+      st.boost = Math.max(0, st.boost - dt * 1.1);
+      st.reveal = Math.min(1, st.reveal + dt / 2.5);
+      // the cracks reach further with every round you finish
+      const plan = g.plan || [], works = g._mrWorks || (g._mrWorks = plan.filter(p => p.kind === 'work').length || 1);
+      let done = 0; for (let i = 0; i < Math.min(g.pi, plan.length); i++) if (plan[i].kind === 'work') done++;
+      if (ph.kind === 'work') done += clamp(g.t / ph.dur, 0, 1);
+      const prog = g.over ? 1 : clamp(done / works, 0, 1), rv = 1 - (1 - st.reveal) ** 3;
+      const heat = st.heat + st.boost * 0.6;
+      wallMat.uniforms.grow.value = rv * (0.45 + 0.55 * prog);   // starts just past the rock ring
+      wallMat.uniforms.heat.value = heat;
+      wallMat.uniforms.time.value = clock;
+      floorMat.uniforms.k.value = 0.32 * heat * (0.88 + 0.12 * Math.sin(clock * 3.1) + 0.06 * Math.sin(clock * 11.7));
+      for (let i = 0; i < em.n; i++){
+        const j = i * 3; em.age[i] += dt;
+        if (em.age[i] > em.life[i] || em.pos[j + 2] > PORTAL_Z + 5) emReset(i, false);
+        em.vel[j] += Math.sin(clock * 0.9 + i * 1.7) * 0.22 * dt;
+        em.vel[j + 1] += (Math.sin(clock * 1.1 + i * 2.3) * 0.12 + 0.015) * dt;
+        em.vel[j + 2] *= 1 - 0.12 * dt;
+        em.pos[j] += em.vel[j] * dt; em.pos[j + 1] += em.vel[j + 1] * dt; em.pos[j + 2] += em.vel[j + 2] * dt;
+        const a = em.age[i], L = em.life[i], f = Math.min(1, a / 0.5) * Math.min(1, (L - a) / 2) * Math.min(1, heat), cool = a / L;
+        em.col.set([f, f * (0.55 - 0.3 * cool), f * (0.2 - 0.15 * cool)], j);
+      }
+      em.g.attributes.position.needsUpdate = true; em.g.attributes.color.needsUpdate = true;
+      for (let i = 0; i < dust.n; i++){
+        const j = i * 3;
+        dust.pos[j] += (dust.vel[j] + Math.sin(clock * 0.3 + i) * 0.02) * dt; dust.pos[j + 1] += dust.vel[j + 1] * dt; dust.pos[j + 2] += dust.vel[j + 2] * dt;
+        if (dust.pos[j + 1] < 0.1) duReset(i, false);
+        const lit = (0.25 + 0.75 * Math.exp(-(dust.pos[j + 2] - PORTAL_Z) * 0.55)) * (0.55 + 0.45 * Math.sin(clock * 0.7 + i * 3.1) ** 2) * 0.5;
+        dust.col.set([lit, lit * 0.78, lit * 0.6], j);
+      }
+      dust.g.attributes.position.needsUpdate = true; dust.g.attributes.color.needsUpdate = true;
+    }
+  };
+  return api;
+})();
+// ?mr=1 on the screen: a plain stand-in room (floor, ceiling, a wall around the breach) to judge the mixed reality look against
+const fakeRoom = (() => {
+  const g = new THREE.Group(); g.visible = false;
+  const m = new THREE.MeshStandardMaterial({ color:0xb9b2a6, roughness:0.95 });
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(14, 14).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color:0x7d756b, roughness:0.9 }));
+  fl.position.y = -0.002; g.add(fl);
+  const ce = new THREE.Mesh(new THREE.PlaneGeometry(14, 14).rotateX(Math.PI / 2), m); ce.position.y = 2.45; g.add(ce);
+  playRoot.add(g);
+  const wall = new THREE.Mesh(new THREE.RingGeometry(PORTAL_R * 0.97, 8, 64), m); wall.position.set(0, PORTAL_Y, PORTAL_Z + 0.008); wall.visible = false; portal.add(wall);
+  return { set(on){ g.visible = wall.visible = on; } };
+})();
+
 function ambient(dt, clock){
   mat.crystal.emissiveIntensity = 0.85 + 0.3 * Math.sin(clock * 1.7) + 0.1 * Math.sin(clock * 5.3);
   mat.crystalGlow.opacity = 0.4 + 0.14 * Math.sin(clock * 1.7);
@@ -2060,6 +2283,7 @@ function ambient(dt, clock){
     for (let i = 0; i < hn; i++){ hpos[i * 3] += Math.sin(clock * 0.07 + i) * 0.03 * dt; hpos[i * 3 + 2] += 0.04 * dt; if (hpos[i * 3 + 2] > z1) hpos[i * 3 + 2] = z0; }
     hg.attributes.position.needsUpdate = true;
   }
+  mrFx.update(dt, clock);
   if (avatar.visible){ avatar.userData.body.rotation.y = Math.sin(clock * 0.4) * 0.5; mat.holo.uniforms.time.value = clock; }
   // gauntlet knuckles flash on every beat of the shift, so you can feel the grid
   if (game && ACTS[game.act].beatGauntlets && !game.over){ const ph = ((clock % SPB) + SPB) % SPB / SPB; mat.knuckleGlow.opacity = 0.35 + 0.65 * Math.exp(-ph * 7); mat.knuckle.emissiveIntensity = 0.8 + 1.4 * Math.exp(-ph * 7); }
@@ -2661,7 +2885,8 @@ function newGame(src, act = 1, kind = null, preview = false){
   hands.forEach(h => { h.fresh = true; h.speed = 0; });
   $('results').hidden = true;
   // what's visible in each act
-  showAct(act, currentWorld === 'ar');
+  showAct(act, mrOn());
+  mrFx.reset();
   A.enter?.(game);
   shownSigils = -1; refreshSigils();
   audio.on = $('optMusic').checked; applyVolume(); floor.g.scale.set(spaceK(), 1, spaceK());
@@ -2981,6 +3206,7 @@ function spawnStrike(practice){
   const glow = new THREE.Sprite(mat.eyeGlow); glow.scale.setScalar(0.17); glow.position.set(0, 0.026, 0.06); headG.add(glow);
   headG.add(new THREE.Mesh(geo.hood, mat.snakeHood));
   playRoot.add(group);
+  mrFx.kick(0.35);
   const lane = [-0.3, 0, 0.3][Math.floor(Math.random() * 3)];
   const target = new THREE.Vector3(
     clamp(head.local.x + lane + (Math.random() - 0.5) * 0.12, -0.75, 0.75),
@@ -3051,6 +3277,12 @@ function spawnCollapse(){
   }
   playRoot.add(group);
   const warn = z.warn = WARN_T * g.travelMult;
+  if (mrOn()){
+    // mixed reality: your ceiling cracks and sheds grit, then the rocks come through it
+    const cy = z.ceilY = mrFx.ceilY();
+    for (const b of bodies){ b.hidden = true; b.p.y = cy + 0.3; }
+    mrFx.ceilCrack(side * 0.37, 0, warn);
+  }
   z.eventAt = g.clock + warn;
   g.hazards.push(z);
   (g.events = g.events || []).push(['collapse', g.clock + warn]);
@@ -3173,7 +3405,7 @@ function updCollapse(z, dt){
   if (z.t < z.warn){
     for (const b of z.bodies) b.p.x = b.x0 + (Math.random() - 0.5) * 0.012;
     z.drip -= dt;
-    if (z.drip <= 0){ z.drip = 0.07; emit(sparks, PV.set(z.side * (0.1 + Math.random() * 0.55), 2.55, (Math.random() - 0.5) * 1.1), 0x8a5a3a, 1, 0.1, 0, 0.9); }
+    if (z.drip <= 0){ z.drip = 0.07; emit(sparks, PV.set(z.side * (0.1 + Math.random() * 0.55), z.ceilY ? z.ceilY - 0.02 : 2.55, (Math.random() - 0.5) * 1.1), 0x8a5a3a, 1, 0.1, 0, 0.9); }
     return;
   }
   if (!z.resolved){
@@ -3181,7 +3413,9 @@ function updCollapse(z, dt){
     tune.note('dodge', -head.local.x * z.side, 0.18);
     if (head.local.x * z.side < -0.18){ g.stats.dodges++; addPoints(10, 'DODGED'); sfx.good(); }
     else { setMsg('CRUSHED', '#ff3b2f', 0.9); sfx.miss(); buzz(0, 1, 160); buzz(1, 1, 160); }
+    if (z.ceilY){ emit(smoke, PV.set(z.side * 0.37, z.ceilY - 0.1, 0), 0x8a7a6a, 5, 1.2, -0.15, 1.6); mrFx.kick(0.3); }
     for (const b of z.bodies){
+      if (b.hidden){ b.hidden = false; b.p.y = z.ceilY - b.r - 0.02 - Math.random() * 0.12; }
       b.held = false; b.age = 0;
       b.v.set((Math.random() - 0.5) * 0.7, -Math.random() * 0.8, (Math.random() - 0.5) * 0.7);
       b.w.set((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9);
@@ -3638,7 +3872,7 @@ function processPlanes(list){
   playRoot.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(playRoot.matrixWorld).invert();
   const O = new THREE.Vector3(0, PORTAL_Y, 0), warnings = [], colliders = [];
-  let best = null;
+  let best = null, ceilY = null;
   for (const pl of list){
     const m = new THREE.Matrix4().multiplyMatrices(inv, pl.matrix);
     const pos = new THREE.Vector3().setFromMatrixPosition(m);
@@ -3646,6 +3880,7 @@ function processPlanes(list){
     const label = String(pl.label || '').toLowerCase();
     const vertical = pl.orientation ? pl.orientation === 'vertical' : Math.abs(n.y) < 0.3;
     const pts = (pl.polygon || []).map(p => new THREE.Vector3(p.x, 0, p.z).applyMatrix4(m));
+    if (!vertical && (label.includes('ceiling') || !label) && pos.y > 1.9 && pos.y < 3.5) ceilY = ceilY == null ? pos.y : Math.min(ceilY, pos.y);
     // physics colliders for the cosmetic bodies (rocks, flung snakes, shards)
     let col = null;
     if (vertical){
@@ -3683,7 +3918,7 @@ function processPlanes(list){
       if (closest && closest.d < 0.3) warnings.push({ label:label || 'furniture', ft:closest.d * M_TO_FT, side:sideOf(closest.s.x, closest.s.z) });
     }
   }
-  return { planes:list.length, wall:best, warnings, colliders };
+  return { planes:list.length, wall:best, warnings, colliders, ceilY };
 }
 function pointInPoly(x, z, poly){
   let inside = false;
@@ -3703,6 +3938,8 @@ function roomReport(r){
     c.hole = { u:_w.subVectors(pc, c.c).dot(c.u), y:pc.y, r:PORTAL_R * 0.95 };
   }
   setRoomColliders(r ? r.colliders : []);
+  mrFx.fitWall(r && r.wall ? r.wall.col : null);
+  if (mrOn()) mrFx.breakIn();
   if (r && r.wall){ placeBreach(r.wall.t, r.wall.yaw); setMsg(`BREACH ON YOUR WALL · ${(r.wall.t * M_TO_FT).toFixed(1)} FT`, '#45d3cb', 3); }
   else { placeBreach(3.0, 0); if (g.world === 'ar') setMsg(r && r.planes ? 'NO WALL AHEAD · BREACH AT 9.8 FT' : 'NO ROOM SCAN · BREACH AT 9.8 FT', '#c9b0a2', 3); }
   if (r && r.warnings.length){
@@ -4308,9 +4545,10 @@ $('btnExit').addEventListener('click', () => exitPlay());
 /* ================= world modes + starting ================= */
 function setWorld(kind){
   currentWorld = kind;
-  const ar = kind === 'ar';
+  const ar = kind === 'ar' || (kind === 'desk' && MR_PREVIEW);
   hemi.intensity = ar ? 0.95 : 0.22;
-  scene.background = ar ? null : new THREE.Color(0x120604);
+  scene.background = kind === 'ar' ? null : ar ? new THREE.Color(0x2c2824) : new THREE.Color(0x120604);
+  fakeRoom.set(kind === 'desk' && MR_PREVIEW);
   scene.fog = ar ? null : new THREE.FogExp2(0x120604, 0.045);
   renderer.setClearColor(0x000000, ar ? 0 : 1);
   if (game){ showAct(game.act, ar); game.world = kind; }
@@ -4490,7 +4728,7 @@ checkXR();
 // Offline support (installable app). Only over https, so the local preview never caches.
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // Test hooks (read-only use by the automated checks).
-window.__hd = { tune, ACTS, 
+window.__hd = { tune, ACTS, mrFx, spawnCollapse, 
   get game(){ return game; }, hands, head, playRoot, breach, music, audio, SPB, sim, hud, loadHist, loadCarv, saveCarv, computeRank, toCSV, THREE, scene, camera, setWorld, renderer,
   setTimescale(v){ TIMESCALE = clamp(v, 1, 40); },
   testPlanes(list){ return processPlanes(list.map(p => ({ ...p, matrix:new THREE.Matrix4().fromArray(p.matrix) }))); },
