@@ -2,7 +2,7 @@
 
 A Red Rising–inspired fitness game for Adam's Meta Quest 3, played in the Quest browser (WebXR, three.js r170 from jsDelivr). Everything lives in `index.html`: the page (HTML/CSS) and one `<script type="module">` with the game. No build step.
 
-**Spoilers:** Adam is reading *Red Rising* for the first time (as of Dec 18, 2026 he has finished chapter 16). Never add story content, names, places or reveals from later in the book. Ask how far he's read before adding anything new from the story. The page's reading bookmark (below) is the running record; it starts at book 1, chapter 16 (the default for a device that hasn't set one).
+**Spoilers:** Adam is reading *Red Rising* for the first time (as of Dec 18, 2026, through chapter 20). Never add story content, names, places or reveals from later in the book. Ask how far Adam has read before adding anything new from the story. The page's reading bookmark (below) is the running record; it starts at book 1, chapter 20 (the default for a device that hasn't set one).
 
 ## Run it
 
@@ -20,7 +20,7 @@ The plan is to add acts as Adam reads, not to plan the whole series up front (th
 
 ### Adding an act
 
-1. Ask Adam where his bookmark is and what stuck with him. Use only chapters up to it, and set `at` to the furthest chapter used.
+1. Ask Adam where the bookmark is and what stuck with them. Use only chapters up to it, and set `at` to the furthest chapter used.
 2. Pick a slot from the training map below.
 3. Write its world builder (hidden by default, added to `playRoot`), its plan, and its hooks; add the `ACTS[n]` entry.
 4. Add a page `<section>` with its start buttons: `enterXR('ar' | 'vr', n, kind)` and `enterDesk(n, kind)`.
@@ -41,6 +41,37 @@ Each act leans on one kind of training, so the week stays varied as acts pile up
 | Endurance | long steady effort: marching, step-ups, low-intensity rounds | open |
 | Mobility and recovery | stretching flows, breathing, long holds; the easy-day act | open |
 | Power | fast, explosive upper-body throws and pushes (no jumping blind in the headset) | open |
+
+### Act map across the series (training only, no story)
+
+This is a plan for training types, not story. Each act's story comes from what Adam has read and what stuck with them, asked for when the bookmark gets there. Act numbers and acts per book are estimates and will shift with the pacing.
+
+Book 1 (bookmark at chapter 20 as of Dec 18, 2026):
+
+| Act | Slot | Story source | Status |
+| --- | --- | --- | --- |
+| 1 | Intervals | Lykos mine (ch. 1+) | built |
+| 2 | Strength benchmarks | the Carving (ch. 13) | built |
+| 3 | Agility and footwork | ch. 14–20, from what stuck with Adam | next |
+| 4 | Core | not read yet | later |
+| 5 | Finale: boss shift mixing everything so far | the book's ending | later |
+
+Books 2–7, about 3–4 acts each, rotating through the open slots:
+
+| Book | Acts | Rotation |
+| --- | --- | --- |
+| 2 | 6–9 | Balance, Endurance, Power, finale |
+| 3 | 10–13 | Mobility and recovery (easy-day act), Agility II, Core II, finale |
+| 4 | 14–17 | Strength II (new benchmarks), Intervals II, Balance II, finale |
+| 5 | 18–21 | Endurance II, Power II, Mobility II, finale |
+| 6 | 22–25 | Agility III, Core III, Strength III, finale |
+| 7 | 26–29 | final rotation, series finale |
+
+Rules:
+- Every book ends with a boss act, a harder mixed shift in the Pit Queen style.
+- II and III raise the difficulty of an earlier slot (new moves, tighter windows, longer rounds).
+- No two acts in a row use the same slot.
+- Every book has at least one easy-day act.
 
 Headset rules for every act: stay inside the 6.5 × 6.5 ft square, no jumping, no movement that turns the player's back to the room for long, and a calibration first.
 
@@ -149,7 +180,7 @@ Every hit-or-miss decision notes the measured value and its threshold (all "high
 
 ## Comfort settings
 
-Page section "Settings" (saved in options): hazard speed (slower ×1.18 / normal / faster ×0.88 on hazard travel time and the gaps between hazards; recorded as `speed` on the shift and shown in history), play space (small = 0.8× floor square and room-scan warnings), seated shift (Act 1: "SIT TALL" calibration, no squats; ducks and dodges are leans), music volume, and the Jarvis link. In the headset, a touch board appears at your left during the Act 1 warm-up and Act 2's table: music −/+, hazard speed (Act 1), Done. A press needs the gauntlet held on a button for 0.3 s, so warm-up arm circles sweeping through it change nothing. Seated calibration allows an eye height down to 0.85 m (standing: 1.2 m).
+Page section "Settings" (saved in options): hazard speed (slower ×1.18 / normal / faster ×0.88 on hazard travel time and the gaps between hazards; recorded as `speed` on the shift and shown in history), play space (small = 0.8× floor square and room-scan warnings), seated shift (Act 1: "SIT TALL" calibration, no squats; ducks and dodges are leans), music volume, and the Jarvis link. In the headset there are no touch controls (Adam's rule): settings are on the thumbsticks (`padStep`). Push either stick up or down to change music by 10% (outside rounds: warm-up, table, vents, rests). Push left or right to change hazard speed during the Act 1 warm-up. Each push changes one step, a push has to pass 0.75 and come back under 0.3, and the HUD names the change. A hint shows when the warm-up or table starts. Seated calibration allows an eye height down to 0.85 m (standing: 1.2 m).
 
 ## Outside review fixes (Gemini Antigravity, Dec 18, 2026)
 
@@ -159,7 +190,7 @@ Each finding was checked against the code before anything changed.
 - Push-ups: counting starts once you're down and still (0.25 s, or after 2.2 s) and forgets the climb down. An implausibly deep rep (more than 0.36 m) still counts after an 11 cm press, so a bad "top" can't lock the set at zero. Standing up resets the counter.
 - Goblet tempo clock starts at 0.96 × H, not 0.92 × H, so a real 3 s descent isn't called too fast.
 - Additive glows: `fixAdditive` switches every additive material to a blend that adds color and leaves alpha alone. Before, glows dimmed the passthrough behind them, and the hologram and beam, which write alpha 1, could black it out. It runs every 30 frames to catch new materials.
-- Settings board: it was redrawn and re-uploaded on every frame. `opt()` now reads from a cache that `saveOpts` clears.
+- Settings board: it was redrawn and re-uploaded on every frame (since replaced by thumbstick settings). `opt()` now reads from a cache that `saveOpts` clears.
 - HUD stays in front of the scanned wall. When a real ceiling is too low for it, it comes closer and smaller, between the top of the breach (as you see it) and the ceiling.
 - Room scan: waits until the plane count holds for 0.6 s. If no wall is found, it quietly scans again every 2 s through the warm-up (the spatial-data prompt may still be up). Re-centering in mixed reality rescans into the new frame, with no break-in replay.
 - Pause (Meta menu, boundary): audio is suspended, and music and the frame-rate watch stop. On return, head and hands start fresh, so there's no velocity spike.
