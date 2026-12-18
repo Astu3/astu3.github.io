@@ -2,13 +2,47 @@
 
 A Red Rising–inspired fitness game for Adam's Meta Quest 3, played in the Quest browser (WebXR, three.js r170 from jsDelivr). Everything lives in `index.html`: the page (HTML/CSS) and one `<script type="module">` with the game. No build step.
 
-**Spoilers:** Adam is reading *Red Rising* for the first time (as of Dec 18, 2026 he had just reached chapter 13, right after Darrow is carved). Never add story content, names, places or reveals from later in the book. Ask how far he's read before adding anything new from the story.
+**Spoilers:** Adam is reading *Red Rising* for the first time (as of Dec 18, 2026 he had just reached chapter 13, right after Darrow is carved). Never add story content, names, places or reveals from later in the book. Ask how far he's read before adding anything new from the story. The page's reading bookmark (below) is the running record; it starts at book 1, chapter 13.
 
 ## Run it
 
 - Screen preview: the "Helldiver Shift" entry in `.claude/launch.json` serves this folder on port 3025 (`npx serve -p 3025 helldiver`). "Preview on this screen" plays with mouse/keyboard.
 - Headset: WebXR needs https, so push to GitHub Pages and open `https://astu3.github.io/helldiver/` in the Quest browser.
 - Test hooks in the URL: `?autopilot=1` (a bot plays the preview), `?timescale=N` (1–40, speeds up game time), `?preview=1` (short Act 2 plans in the headset). `window.__hd` exposes state for automated checks.
+
+## Acts and the reading bookmark
+
+The plan is to add acts as Adam reads, not to plan the whole series up front (that would mean deciding the story from the books, which spoils them). Expect a new act whenever the story moves somewhere new, every handful of chapters, not one per book.
+
+- **Registry:** `ACTS` in `index.html` (just above `newGame`) has one entry per act. The shared engine (headset, hands, physics, beat, board, results, history) only reaches an act through its hooks: `plan`, `setup`, `show`, `enter`, `calibrated`, `step`, `hud`, `done`, `finish`, `results`, `trigger`, `pose`, `autopilot`, plus the flags `hazards`, `beatGauntlets`, `copyRow`, `deskPreview`. The comment above `ACTS` documents each one. No other code checks which act is running.
+- **Bookmark:** a Book / Chapter picker at the top of the page, saved in options (`helldiver.v1.options` → `bookmark`). Each act has `at: { book, ch }`, the furthest point in the books it draws on. An act past the bookmark is hidden completely: no section, no link, no title. The page only says how many more acts unlock. Act 1 is `{1, 1}`, Act 2 is `{1, 13}`.
+- **Storage for new acts:** `loadAct(n, empty)` / `saveAct(n, data)` use the key `helldiver.v1.act<n>`. Acts 1 and 2 keep their original keys.
+
+### Adding an act
+
+1. Ask Adam where his bookmark is and what stuck with him. Use only chapters up to it, and set `at` to the furthest chapter used.
+2. Pick a slot from the training map below.
+3. Write its world builder (hidden by default, added to `playRoot`), its plan, and its hooks; add the `ACTS[n]` entry.
+4. Add a page `<section>` with its start buttons: `enterXR('ar' | 'vr', n, kind)` and `enterDesk(n, kind)`.
+5. Write an autopilot so `?autopilot=1` can play it, then run it at `?timescale=20` with no console errors.
+6. Update these notes.
+
+### Training map (no story in it)
+
+Each act leans on one kind of training, so the week stays varied as acts pile up. When a new part of the book arrives, pair it with whichever open slot fits.
+
+| Slot | Training | In use |
+| --- | --- | --- |
+| Intervals | punching on the beat, ducking, dodging, squats, shuffles, band pull-aparts | Act 1 |
+| Strength benchmarks | push-ups, goblet squats, lunges, Marcy, swings, 2-week retests | Act 2 |
+| Agility and footwork | quick steps, lateral moves, reaction cues inside the play square | open |
+| Balance and coordination | single-leg holds, slow controlled reaches, mirrored sequences | open |
+| Core | planks, standing anti-rotation, twists with the controllers | open |
+| Endurance | long steady effort: marching, step-ups, low-intensity rounds | open |
+| Mobility and recovery | stretching flows, breathing, long holds; the easy-day act | open |
+| Power | fast, explosive upper-body throws and pushes (no jumping blind in the headset) | open |
+
+Headset rules for every act: stay inside the 6.5 × 6.5 ft square, no jumping, no movement that turns the player's back to the room for long, and a calibration first.
 
 ## Act 1 — Helldiver Shift (mixed reality or VR)
 
@@ -76,7 +110,32 @@ Gray (5K: continuous with all splits <10:29 / 9:45 per mile / 9:01 per mile), Ob
 
 - `helldiver.v1.history`: Act 1 shift records (also exported as CSV).
 - `helldiver.v1.carving`: `{ tests:[], sessions:[], logs:[] }`. Log types: run_easy, run_hard, tt, kb, marcy, swing_test, weight.
-- `helldiver.v1.options`: `{ music }`.
+- `helldiver.v1.options`: `{ music, bookmark:{ book, ch }, week:[7], speed, space, seated, volume, jarvis }`.
+- `helldiver.v1.tuning`: the last 6 headset tuning reports `{ ts, text }`.
+- `helldiver.v1.act<n>`: one key per act added from Act 3 on (`loadAct` / `saveAct`).
+- Only headset runs save. Screen previews of any act show their results but never write history (Act 1 used to save desk full and easy shifts by mistake).
+
+## Tuning recorder (`tune`)
+
+Every hit-or-miss decision notes the measured value and its threshold (all "higher is better"): punch speed and reach per strike (misses classed `wide` = fast but >0.17 m, `slow` = close but under 0.9 m/s, `no-hand-near`), duck depth as a fraction of H, dodge offset, boss ducks/dodges, crest hits, chain separations (including pulls that came back short), squat dips (shallow ones too, outside gas), push-up depth below the rolling top, goblet depth and lowering time, lunge depth, and each time a plank or wall-sit left its height band. Also: H, fps and slow-frame share, controller drop-outs, re-centers, texture bake time (`BAKE_MS`), and the comfort settings.
+- `tune.report(g)` builds a short text block (p10/p50/p90 per kind, near-misses = failures within 70% of the threshold). It shows under "Tuning report" on the results page with "Copy tuning report". Headset sessions keep the last 6 in `helldiver.v1.tuning` ("Copy saved tuning reports" in Your shifts).
+- Desk previews show a report too, but their numbers are bot numbers (and fps is inflated by `?timescale`).
+
+## Weekly plan (`renderWeek`)
+
+"This week" at the top: one planned activity per weekday (default Mon full shift, Tue easy run, Wed Carving, Thu easy shift, Fri rest, Sat kettlebell, Sun rest; editable, saved as `options.week`, Monday first). Days tick from the saved records (shifts, Carving sessions/tests, logs). "Today" names one thing with a button that jumps to it (and preselects the shift mode or log type). A retest that's due replaces a Carving or free day; no baseline yet turns Carving into the baseline test; a hard day when both hard days are used becomes an easy shift. Shows sessions (of 3), hard days (of 2) and the Yellow streak.
+
+## Jarvis export
+
+"Send to Jarvis" (results page, completed headset sessions only) copies one line: `HELLDIVER v1 {id, date, act, what, line, hard, min, tuning}` as single-line JSON (Jarvis's message box is a one-line input). Each act's `jarvis(rec)` hook writes `what`, `line` and `hard`. If Settings has a Jarvis link, it also opens Jarvis in a new tab. Jarvis (`importHelldiver` in jarvis/index.html, a private claude.ai artifact) logs it without an AI call: moving minutes and points (today only), a win, `days/{date}.hd` to ignore repeats, and the whole thing in its db at `helldiver/{id}`, where Claude can read the tuning report.
+
+## Offline and install
+
+`manifest.json`, `icons/` (rendered from icon.svg) and `sw.js`: the page network-first (updates show when online), three.js and Google Fonts cache-first (pinned URLs). Registered only over https. The baked textures aren't cached (about 40 MB for a ~0.5 s bake on desktop); the tuning report's `bake` figure will show the Quest's real bake time.
+
+## Comfort settings
+
+Page section "Settings" (saved in options): hazard speed (slower ×1.18 / normal / faster ×0.88 on hazard travel time and the gaps between hazards; recorded as `speed` on the shift and shown in history), play space (small = 0.8× floor square and room-scan warnings), seated shift (Act 1: "SIT TALL" calibration, no squats; ducks and dodges are leans), music volume, and the Jarvis link. In the headset, a touch board appears at your left during the Act 1 warm-up and Act 2's table: music −/+, hazard speed (Act 1), Done.
 
 ## How it was tested
 
@@ -84,4 +143,4 @@ Playwright + headless Chrome (SwiftShader): bot runs through every mode in the s
 
 ## Next ideas
 
-Settings panel for thresholds; per-player profiles; sending results to Adam's Weekly Habit & Fitness Tracker; adaptive difficulty; offline/installable like his other apps; depth occlusion in mixed reality.
+Tune thresholds from the first tuning reports; per-player profiles; adaptive difficulty; cache the baked textures if the Quest's bake time is long.

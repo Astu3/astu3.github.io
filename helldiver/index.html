@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#140907">
 <title>Helldiver Shift</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="description" content="Act 1 of a Red Rising–inspired fitness game for Meta Quest 3: a mixed-reality mining shift with punches, squats, shuffles and woodchops.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -73,7 +76,7 @@ h1{font-size:clamp(44px,8vw,76px)}
 .chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
 .chk input{width:20px;height:20px;accent-color:var(--amber)}
 </style>
-<nav class="jump" aria-label="Sections"><a href="#play">Act 1</a><a href="#act2">Act 2</a><a href="#log">Log</a><a href="#rank">Color Rank</a><a href="#history">Shifts</a><a href="#how">How it works</a></nav>
+<nav class="jump" aria-label="Sections"><a href="#week">Week</a><span id="actLinks" style="display:contents"><a href="#play">Act 1</a><a href="#act2">Act 2</a></span><a href="#log">Log</a><a href="#rank">Color Rank</a><a href="#history">Shifts</a><a href="#how">How it works</a><a href="#settings">Settings</a></nav>
 <style>
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
 .mode{display:block;cursor:pointer}
@@ -85,6 +88,44 @@ h1{font-size:clamp(44px,8vw,76px)}
 .prep{margin:6px 0 0;padding-left:20px;color:var(--mute)}
 .prep li{margin:4px 0}
 </style>
+<style>
+.bm{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding-top:18px;padding-bottom:4px}
+.bm b{font:800 20px "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em}
+.bm label{display:inline-flex;align-items:center;gap:8px;color:var(--mute)}
+.bm select,.bm input{font:16px Barlow,system-ui,sans-serif;min-height:44px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg2);color:var(--ink)}
+.bm input{width:5.5em}
+.bm select:focus-visible,.bm input:focus-visible{outline:3px solid var(--amber)}
+.bm small{flex-basis:100%;color:var(--mute);font-size:15px}
+</style>
+<section class="bm" id="bookmark" aria-label="Reading bookmark">
+  <b>Reading bookmark</b>
+  <label>Book <select id="bmBook"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+  <label>Chapter <input id="bmCh" type="number" min="1" max="99" inputmode="numeric"></label>
+  <small id="bmNote"></small>
+</section>
+<style>
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:8px 0 12px}
+.wk div{background:var(--bg2);border:2px solid transparent;border-radius:10px;padding:8px 4px;text-align:center;min-height:74px}
+.wk b{display:block;font:800 17px "Barlow Condensed",Impact,sans-serif;color:var(--mute)}
+.wk span{display:block;font-size:13px;line-height:1.2;margin-top:3px}
+.wk i{display:block;font-style:normal;font-size:18px;margin-top:2px}
+.wk .today{border-color:var(--amber)} .wk .today b{color:var(--amber)}
+.wk .done i{color:#45d3cb} .wk .past{opacity:.55}
+.today-card{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:var(--bg2);border-radius:12px;padding:14px 16px}
+.today-card p{margin:0;flex:1 1 260px;font-size:18px}
+.today-card small{display:block;color:var(--mute);font-size:15px}
+.wkedit{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:10px 0}
+.wkedit label{display:flex;flex-direction:column;gap:4px;color:var(--mute);font-size:14px}
+.wkedit select{font:16px Barlow,system-ui,sans-serif;min-height:44px;padding:6px 8px;border-radius:10px;border:2px solid var(--line);background:var(--bg2);color:var(--ink)}
+</style>
+<section id="week">
+  <h2>This week</h2>
+  <div class="wk" id="wkStrip"></div>
+  <div class="today-card"><p id="wkToday"></p><button id="wkGo" class="primary">Start</button></div>
+  <p id="wkStats" class="note"></p>
+  <details id="wkEditBox"><summary class="note" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Change the weekly plan</summary><div class="wkedit" id="wkEdit"></div>
+    <p class="note">A disciplined week (Yellow rank) is 3 or more sessions with no more than 2 hard days. Hard days: full shift, Carving session or test, hard run, time trial.</p></details>
+</section>
 <section id="play">
   <h2>Start a shift</h2>
   <div class="modes" role="radiogroup" aria-label="Shift type">
@@ -118,6 +159,9 @@ h1{font-size:clamp(44px,8vw,76px)}
 .stats div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .stats dt{color:var(--mute)}
 .stats dd{margin:0;font-weight:600;text-align:right}
+.tune{margin:14px 0 4px}
+.tune summary{cursor:pointer;color:var(--mute);min-height:44px;display:flex;align-items:center}
+.tune pre{white-space:pre-wrap;font:13px/1.45 ui-monospace,Consolas,monospace;background:var(--bg2);border-radius:10px;padding:12px 14px;margin:6px 0;overflow-x:auto}
 </style>
 <section id="results" class="results" hidden>
   <h2 id="rTitle">Shift complete</h2>
@@ -129,7 +173,10 @@ h1{font-size:clamp(44px,8vw,76px)}
   </div>
   <p id="rVerdict" class="verdict"></p>
   <dl id="rStats" class="stats"></dl>
-  <div class="btns"><button id="copyRow">Copy this shift (CSV)</button><button id="again" class="ghost">Start another</button></div>
+  <details id="tuneBox" class="tune"><summary>Tuning report</summary><pre id="tuneText"></pre>
+    <p class="note">Numbers for tuning the rep and hazard thresholds. Headset sessions keep their last 6 reports on this device.</p></details>
+  <div class="btns"><button id="toJarvis" class="primary">Send to Jarvis</button><button id="copyTune">Copy tuning report</button><button id="copyRow">Copy this shift (CSV)</button><button id="again" class="ghost">Start another</button></div>
+  <p id="jarvisNote" class="note" hidden></p>
 </section>
 
 <style>
@@ -169,6 +216,18 @@ h3{font-size:24px;margin:22px 0 8px}
 .logf input:not([type=checkbox]),.logf select{font:16px Barlow,system-ui,sans-serif;min-height:46px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg2);color:var(--ink)}
 .logf input:focus-visible,.logf select:focus-visible{outline:3px solid var(--amber)}
 </style>
+<section id="settings">
+  <h2>Settings</h2>
+  <form class="logf" id="setForm" onsubmit="return false">
+    <label>Hazard speed <select id="sSpeed"><option value="slower">Slower</option><option value="normal">Normal</option><option value="faster">Faster</option></select></label>
+    <label>Play space <select id="sSpace"><option value="standard">Standard · 4.5 ft square</option><option value="small">Small · 3.6 ft square</option></select></label>
+    <label>Music volume <input type="range" id="sVol" min="0" max="1" step="0.1"></label>
+    <label class="chk"><input type="checkbox" id="sSeated"> Seated shift</label>
+    <label style="grid-column:1/-1">Jarvis link (optional, opens Jarvis after "Send to Jarvis") <input id="sJarvis" type="url" placeholder="https://claude.ai/artifact/…" autocomplete="off"></label>
+  </form>
+  <p class="note">Seated shift: calibrate sitting tall; lean forward to duck the gas and lean sideways for cave-ins; squats aren't counted. Act 1 only. Hazard speed and music volume can also be changed in the headset on the board at your left during the warm-up (Act 1) or at Mickey's table (Act 2). Slower and faster shifts are marked in your history.</p>
+</section>
+
 <section id="log">
   <h2>Log off-headset work</h2>
   <form id="logForm" class="logf">
@@ -225,7 +284,7 @@ textarea{width:100%;min-height:120px;background:var(--bg2);color:var(--ink);bord
   </div>
   <div class="scroll"><table id="hTable"><thead><tr><th>Date</th><th>Mode</th><th class="r">Quota</th><th class="r">% avg</th><th class="r">Pts</th><th class="r">Accuracy</th><th class="r">Squats</th><th class="r">Chops</th></tr></thead><tbody></tbody></table></div>
   <p id="hEmpty" class="note">No shifts saved yet. Your first full shift sets the baseline.</p>
-  <div class="btns"><button id="copyAll">Copy all shifts (CSV)</button><button id="clearHist" class="ghost">Clear history</button></div>
+  <div class="btns"><button id="copyAll">Copy all shifts (CSV)</button><button id="copyTunes">Copy saved tuning reports</button><button id="clearHist" class="ghost">Clear history</button></div>
   <textarea id="csvOut" hidden readonly aria-label="CSV to copy"></textarea>
   <p id="copyNote" class="note">Shifts are saved in this browser only; the Quest browser keeps its own list. Copy the CSV into your tracker.</p>
 </section>
@@ -642,6 +701,7 @@ vec3 albedo(vec2 uv){
 vec3 orm(vec2 uv){ vec4 c = scl(uv); float dome = smoothstep(.0, .3, c.x); return vec3(mix(.35, 1., dome), .74 + .16 * c.w, 0.); }
 vec3 emis(vec2 uv){ vec4 c = scl(uv); float e = 1. - smoothstep(.0, .012, c.x); return vec3(1., .32, .07) * e * e * (.5 + .5 * c.w); }`
 };
+const BAKE_T0 = performance.now();
 const PBR = (() => {
   const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; sc.add(quad);
@@ -681,6 +741,7 @@ const PBR = (() => {
     scales:bake('scales', 512, { seed:13, bump:0.22, emissive:true })
   };
 })();
+const BAKE_MS = Math.round(performance.now() - BAKE_T0);   // texture bake time, shown in the tuning report
 // A material's maps from a baked set, each with its own repeat.
 function pbrMaps(set, rx = 1, ry = 1, normalK = 1){
   const r = (t) => { if (!t) return null; const c = t.clone(); c.repeat.set(rx, ry); c.needsUpdate = true; return c; };
@@ -1391,7 +1452,7 @@ function drawFx(dt){
   for (const f of flung) writeTube(f.z.tube.geometry, f.P, f.k, f.rf);
   drawChain();
   shadows.begin();
-  if (game && game.act === 1){
+  if (game && ACTS[game.act].hazards){
     for (const z of game.hazards){
       if (z.type === 'strike'){ shadows.add(z.headG.position, 0.07); shadows.add(z.P[9], 0.05, 0.7); shadows.add(z.P[20], 0.035, 0.6); }
     }
@@ -2001,7 +2062,7 @@ function ambient(dt, clock){
   }
   if (avatar.visible){ avatar.userData.body.rotation.y = Math.sin(clock * 0.4) * 0.5; mat.holo.uniforms.time.value = clock; }
   // gauntlet knuckles flash on every beat of the shift, so you can feel the grid
-  if (game && game.act === 1 && !game.over){ const ph = ((clock % SPB) + SPB) % SPB / SPB; mat.knuckleGlow.opacity = 0.35 + 0.65 * Math.exp(-ph * 7); mat.knuckle.emissiveIntensity = 0.8 + 1.4 * Math.exp(-ph * 7); }
+  if (game && ACTS[game.act].beatGauntlets && !game.over){ const ph = ((clock % SPB) + SPB) % SPB / SPB; mat.knuckleGlow.opacity = 0.35 + 0.65 * Math.exp(-ph * 7); mat.knuckle.emissiveIntensity = 0.8 + 1.4 * Math.exp(-ph * 7); }
   else { mat.knuckleGlow.opacity = 0.7; mat.knuckle.emissiveIntensity = 1.1; }
 }
 
@@ -2143,6 +2204,9 @@ function loadCarv(){
 function saveCarv(c){ try { localStorage.setItem(CARV_KEY, JSON.stringify(c)); return true; } catch (e) { return false; } }
 function loadOpts(){ try { return JSON.parse(localStorage.getItem(OPT_KEY) || '{}'); } catch (e) { return {}; } }
 function saveOpts(o){ try { localStorage.setItem(OPT_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
+// Comfort settings (page and in-headset board). speed: hazard speed; space: play-square size; seated: no ducks, dodges or squats.
+const OPT_DEFAULT = { speed:'normal', space:'standard', seated:false, volume:0.8 };
+const opt = (k) => ({ ...OPT_DEFAULT, ...loadOpts() })[k];
 function avg8(hist){
   const cut = Date.now() - 56 * 864e5;
   const f = hist.filter(r => r.mode === 'full' && r.completed !== false && r.ts >= cut);
@@ -2213,40 +2277,390 @@ function computeRank(){
 const sim = { head:new THREE.Vector3(0, 1.7, 0), headT:new THREE.Vector3(0, 1.7, 0), hand:[new THREE.Vector3(-0.2, 1.35, -0.3), new THREE.Vector3(0.2, 1.35, -0.3)], handT:[new THREE.Vector3(), new THREE.Vector3()], keys:{}, ndc:new THREE.Vector2(0, -0.2), lunge:0, which:0, duck:false, pull:false };
 
 // act 1: mode = full | easy | test.  act 2: kind = carving | test.
+function hud1(g, ph, T){
+  let { title, time, main, sub, bar, barColor, left, right } = T;
+  if (ph.kind === 'warm'){ main = WARM_TIPS[Math.floor(g.t / 30) % WARM_TIPS.length]; sub = g.t > ph.dur / 2 ? 'Practice strikes: punch through' : ''; bar = g.t / ph.dur; barColor = '#a0583a'; }
+  if (ph.kind === 'work'){ title = `${ph.name} · ${THEME_NAME[ph.theme]}`; main = THEME_CUE[ph.theme]; bar = g.t / ph.dur; barColor = bar > 0.75 ? '#ff3b2f' : '#ffb84d'; sub = 'Heat'; }
+  if (ph.kind === 'work' && ph.theme === 'boss'){
+    const s = g.stats, hpLeft = g.boss ? g.boss.hp : s.bossDefeated ? 0 : Math.max(0, s.bossHp - s.bossHits);
+    bar = s.bossHp ? hpLeft / s.bossHp : 1; barColor = '#ff3b2f';
+    sub = s.bossDefeated ? `Queen down in ${s.bossTime} s` : `Pit Queen ${hpLeft}/${s.bossHp}`;
+  }
+  if (ph.kind === 'vent'){ main = 'VENT · BREATHE'; sub = `Next: ${ph.nextName}`; bar = 1 - g.t / ph.dur; barColor = '#45d3cb'; }
+  if (ph.kind === 'laurel'){ main = 'ALL OUT · 1.5× POINTS'; bar = g.t / ph.dur; sub = `Laurel ${fmt(g.laurelPts)}`; }
+  if (ph.kind === 'chains'){
+    const c = g.chains;
+    title = `Break the chains · Set ${c.set}/${ph.sets}`;
+    if (c.rest > 0){ time = mmss(c.rest); main = 'REST'; bar = 1 - c.rest / ph.rest; barColor = '#45d3cb'; }
+    else { time = `${c.reps}/${ph.reps}`; main = c.armed ? 'PULL APART ◀ ▶' : 'HANDS TOGETHER'; bar = c.reps / ph.reps; }
+  }
+  if (ph.kind === 'cool'){ main = COOL_TIPS[Math.floor(g.t / 30) % COOL_TIPS.length]; bar = g.t / ph.dur; barColor = '#8a7a74'; }
+  left = `Quota|${fmt(g.quota)}`;
+  if (g.mode === 'easy' && g.cap){ const pace = easyPace(); right = [pace ? `Pace ${fmt(pace)} · Cap ${fmt(g.cap)}` : `Easy cap ${fmt(g.cap)}`, g.overCap ? '#ff3b2f' : pace && pace > g.cap ? '#ffb84d' : '#45d3cb']; }
+  else if (g.mode === 'test') right = ['Test run', '#c9b0a2'];
+  else if (g.ghost && ph.kind !== 'calib' && ph.kind !== 'done'){
+    const d = Math.round(g.quota - ghostAt(g.ghost, g.clock));
+    right = [`vs best ${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))}`, d >= 0 ? '#45d3cb' : '#ff9a3a'];
+  }
+  else if (g.avg8) right = [`8-wk avg ${fmt(g.avg8)}`, '#c9b0a2'];
+  return { title, time, main, sub, bar, barColor, left, right };
+}
+
+function hud2(g, ph, T){
+  let { title, time, main, sub, bar, barColor, left, right } = T;
+  if (ph.kind === 'table'){ main = TABLE_TIPS[Math.floor(g.t / 40) % TABLE_TIPS.length]; sub = g.kind === 'test' ? 'Baseline and retest: push-ups, plank, wall-sit' : "Mickey's table: loosen up"; bar = g.t / ph.dur; barColor = '#a0583a'; }
+  if (ph.kind === 'set' || ph.kind === 'test'){
+    const r = g.rep, mv = MOVES[ph.move];
+    title = `${ph.name} · ${mv.name}`;
+    if (r.t < ph.setup){ main = mv.setup; time = mmss(ph.setup - r.t); bar = r.t / ph.setup; barColor = '#45d3cb'; sub = ph.target && !mv.confirm ? `Target ${ph.target} reps` : mv.confirm ? `${ph.target} reps on the machine` : ''; }
+    else if (ph.move === 'plank' || ph.move === 'wallsit'){ main = r.started ? mmss(r.held) : mv.cue; time = mmss(r.t - ph.setup); bar = (r.held % 60) / 60; sub = r.started ? mv.cue : 'Get into position'; }
+    else if (mv.confirm){ main = r.confirmed ? 'SET DONE' : `${ph.target} REPS`; time = mmss(r.t - ph.setup); bar = (r.t - ph.setup) / ph.max; sub = mv.cue; }
+    else {
+      main = ph.target ? `${r.reps} / ${ph.target}` : `${r.reps}`; time = mmss(r.t - ph.setup); bar = ph.target ? r.reps / ph.target : (r.t - ph.setup) / ph.max;
+      if (ph.move === 'goblet'){ sub = r.descStart != null && r.state === 'up' ? `Lowering… ${Math.min(3, Math.floor(r.t - r.descStart) + 1)}` : `Good tempo ${r.good}`; }
+      else sub = mv.cue;
+    }
+  }
+  if (ph.kind === 'rest'){ const nx = g.plan[g.pi + 1]; main = 'REST'; sub = nx && nx.move ? `Next: ${MOVES[nx.move].name}` : ''; bar = 1 - g.t / ph.dur; barColor = '#45d3cb'; }
+  if (ph.kind === 'sigil'){ main = g.kind === 'test' ? testSummary() : `${g.sigils} SIGILS`; sub = g.kind === 'test' ? 'Log your 100-swing test and 1-mile run on the page' : 'Benchmarks beaten show on your gauntlets'; bar = g.t / ph.dur; barColor = '#ffcf5a'; }
+  if (ph.kind === 'unwrap'){ main = 'HEADSET OFF · SWINGS'; sub = g.cs.rx.swings; bar = g.t / ph.dur; }
+  left = `Sigils|${g.sigils}`;
+  right = [g.cs.started ? `Week ${Math.min(8, g.cs.week)} · Block ${g.cs.block}` : 'Before the baseline', '#c9b0a2'];
+  return { title, time, main, sub, bar, barColor, left, right };
+}
+
+function step1(g, dt, ph){
+  ghostStep();
+  if (ph.kind === 'warm') warmStep();
+  if (ph.kind === 'work' || ph.kind === 'laurel'){
+    g.workT += dt;
+    workStep(dt);
+    const pace = easyPace();
+    if (pace && !g.overCap && pace > g.cap && g.clock - g.paceWarnAt > 20){ g.paceWarnAt = g.clock; setMsg('EASY DAY · SOFTER PUNCHES', '#ffb84d', 2.5, 2); }
+  }
+  if (ph.kind === 'chains') chainsStep(dt);
+  updateHazards(dt);
+  bossFloor();
+}
+function step2(g, dt, ph){
+  if (ph.kind === 'set' || ph.kind === 'test') setStep(dt);
+  followHud(dt);
+}
+
+function finish1(g, completed){
+  g.result = buildRecord(completed);
+  if (g.noSave) g.result.preview = true;   // screen previews never save (not a CSV column)
+  else if (completed && g.mode !== 'test'){ const h = loadHist(); h.push(g.result); g.saved = saveHist(h); }
+}
+function finish2(g, completed){
+  g.result = buildCarvRecord(completed && (g.kind === 'test' ? !!g.act2.testRec : true));
+  if (g.kind === 'carving' && g.result.completed && !g.noSave){ const c = loadCarv(); const { test, prev, ...rest } = g.result; c.sessions.push(rest); g.saved = saveCarv(c); }
+  if (g.kind === 'test' && !g.act2.testRec) g.result.completed = false;
+}
+
+function results1(rec, saved){
+  let v, rows;
+  $('rTitle').textContent = !rec.completed ? 'Shift ended early' : rec.mode === 'test' ? 'Test run complete' : 'Shift complete';
+  setResultCells([[fmt(rec.quota), 'Quota'], [rec.pct == null ? (rec.mode === 'full' && rec.completed ? 'Baseline' : '–') : `${rec.pct}%`, 'Of your 8-week average'], [rec.quotaPts == null ? '–' : rec.quotaPts, 'Quota points (of 30)'], [rec.rank ? `#${rec.rank} of ${rec.of}` : '–', 'Laurel rank, full shifts']]);
+  if (!rec.completed) v = 'Not saved. A shift counts once you finish the cool-down.';
+  else if (rec.mode === 'test') v = 'Test runs aren’t saved. Pick Full shift when you’re ready for a scored one.';
+  else if (rec.preview) v = 'Previews on this screen aren’t saved. Play in the headset for a scored shift.';
+  else if (!saved) v = 'This browser blocked saving, so the shift isn’t in your history. Copy the CSV below before leaving the page.';
+  else if (rec.mode === 'full' && rec.avg8 == null) v = 'Baseline set. Your next full shift is scored against this one.';
+  else if (rec.mode === 'full') v = rec.rank <= 10 ? `Laurel contender: this shift ranks #${rec.rank} of ${rec.of} full shifts.` : `Ranks #${rec.rank} of ${rec.of} full shifts.`;
+  else if (rec.overCap) v = `Mickey’s rule: ${fmt(rec.quota)} is over the ${fmt(rec.cap)} easy-day cap, so this shift earns no quota points. You’ll tear the carving.`;
+  else if (rec.cap) v = `Easy day held: ${fmt(rec.quota)} against a ${fmt(rec.cap)} cap.`;
+  else v = 'No easy-day cap yet. Do a full shift to set your average.';
+  const of = (a, b) => `${a} of ${b}`;
+  rows = [
+    ['Time', `${rec.minutes} min`], ['Strikes hit', of(rec.strikesHit, rec.strikesTotal)], ['Accuracy', rec.accuracy == null ? '–' : `${rec.accuracy}%`],
+    ['Avg punch speed', rec.avgPunchMph == null ? '–' : `${rec.avgPunchMph} mph`], ['Peak punch speed', rec.peakPunchMph == null ? '–' : `${rec.peakPunchMph} mph`],
+    ['Gas ducked', of(rec.ducks, rec.ducksTotal)], ['Cave-ins dodged', of(rec.dodges, rec.dodgesTotal)], ['Chops', of(rec.chops, rec.chopsTotal)],
+    ['Squats', rec.squats], ['Shuffle distance', `${rec.shuffleFt} ft`], ['High-output time', `${rec.highOutputMin} min`],
+    ['Chain reps', rec.chainReps], ['Laurel push points', fmt(rec.laurelPts)]
+  ];
+  if (rec.beatOffsetMs != null) rows.splice(3, 0, ['On the beat', `${rec.perfectHits} perfect · ${rec.goodHits} good`], ['Beat timing', `${Math.abs(rec.beatOffsetMs)} ms ${rec.beatOffsetMs < 0 ? 'early' : 'late'} on average`]);
+  if (rec.vsBest != null) rows.splice(1, 0, ['Vs your best shift', `${rec.vsBest >= 0 ? '+' : '−'}${fmt(Math.abs(rec.vsBest))} (best ${fmt(rec.bestQuota)})`]);
+  if (rec.bossHp) rows.splice(1, 0, ['Pit Queen', rec.bossDefeated ? `Down in ${rec.bossTimeSec} s` : `Escaped · ${of(rec.bossHits, rec.bossHp)} hits`]);
+  if (rec.room) rows.push(['Room scan', rec.room]);
+  return { v, rows };
+}
+function results2(rec, saved){
+  let v, rows;
+  if (rec.kind === 'test'){
+    const t = rec.test, p = rec.prev;
+    $('rTitle').textContent = !rec.completed ? 'Test ended early' : rec.preview ? 'Test preview complete' : t.kind === 'baseline' ? 'Baseline set' : 'Retest complete';
+    setResultCells([[t ? t.pushups : '–', 'Max push-ups'], [t ? mmss(t.plankSec) : '–', 'Plank hold'], [t ? mmss(t.wallSec) : '–', 'Wall-sit'], [`${carvStatus().stage}/4`, 'Carving stage']]);
+    if (!rec.completed) v = 'Not saved. Finish all three tests for it to count.';
+    else if (rec.preview) v = 'Previews aren’t saved. Run the test in the headset to set your numbers.';
+    else if (!p) v = 'Week 1 starts today. Your push-up sets are 50% of this max. Log a 100-swing test and a 1-mile run below to finish the baseline.';
+    else if (t.improved) v = `New best on ${t.beat.map(k => ({ pushups:'push-ups', plankSec:'plank', wallSec:'wall-sit' })[k]).join(', ')}. A Carving stage is complete and a sigil is etched into your gauntlets.`;
+    else v = 'No new best this time, so the stage holds. Retest again in 2 weeks.';
+    rows = t ? [['Push-ups', p ? `${t.pushups} (was ${p.pushups})` : t.pushups], ['Plank', p ? `${mmss(t.plankSec)} (was ${mmss(p.plankSec)})` : mmss(t.plankSec)], ['Wall-sit', p ? `${mmss(t.wallSec)} (was ${mmss(p.wallSec)})` : mmss(t.wallSec)], ['Time', `${rec.minutes} min`]] : [['Time', `${rec.minutes} min`]];
+  } else {
+    $('rTitle').textContent = !rec.completed ? 'Carving session ended early' : rec.preview ? 'Carving preview complete' : 'Carving session complete';
+    setResultCells([[rec.pushupSets.join(' · ') || '–', `Push-up sets (target ${rec.pushupTarget})`], [rec.goblet ? `${rec.gobletGood}/${rec.goblet}` : '–', 'Goblet squats at 3-second tempo'], [rec.lunges, 'Reverse lunges'], [rec.marcySets, 'Marcy sets confirmed']]);
+    v = !rec.completed ? 'Not saved. A session counts once you reach the unwrapping.' : rec.preview ? 'Previews aren’t saved.' : `Saved. Now the swings, headset off: ${carvStatus().rx.swings}. Log them below.`;
+    rows = [['Week', rec.week ?? '–'], ['Block', rec.block ?? '–'], ['Time in headset', `${rec.minutes} min`]];
+  }
+  return { v, rows };
+}
+
+function trigger2(g){
+  const ph = g.phase, r = g.rep;
+  if (r && (ph.kind === 'set' || ph.kind === 'test') && r.t >= ph.setup){
+    if (MOVES[ph.move].confirm || ph.move === 'plank') r.confirmed = true;
+  }
+}
+
+// desk preview: where the simulated head goes during an Act 2 set (true when handled)
+function pose2(ph, H, down){
+  if (ph.kind !== 'set' && ph.kind !== 'test') return false;
+  const mv = ph.move;
+  if (MOVES[mv].floor) sim.headT.y = down ? 0.3 : 0.55;
+  else if (mv === 'wallsit') sim.headT.y = down ? 0.62 * H : H;
+  else sim.headT.y = down ? (mv === 'lunge' ? 0.78 : 0.7) * H : H;
+  if (mv === 'goblet') sim.vy = 0.25;
+  return true;
+}
+
+/* ================= comfort settings ================= */
+const SPEED = { slower:1.18, normal:1, faster:0.88 };      // multiplies hazard travel time and the gap between hazards
+const spaceK = () => opt('space') === 'small' ? 0.8 : 1;   // the floor square (ZONE) scales with the play space
+const zoneHalf = () => ZONE * spaceK();
+function setOpt(k, v){
+  const o = loadOpts(); o[k] = v; saveOpts(o); opts[k] = v;
+  if (k === 'volume') applyVolume();
+  if (k === 'speed' && game) applySpeed(game);
+  if (k === 'space') floor.g.scale.set(spaceK(), 1, spaceK());
+  renderSettings();
+}
+function applyVolume(){ if (audio.music) audio.music.gain.value = 0.4 * opt('volume'); }
+function applySpeed(g){ const m = SPEED[opt('speed')] || 1; g.travelMult = g.baseTravel * m; g.rateMult = g.baseRate * m; }
+function renderSettings(){
+  $('sSpeed').value = opt('speed'); $('sSpace').value = opt('space'); $('sVol').value = String(opt('volume'));
+  $('sSeated').checked = !!opt('seated'); if (document.activeElement !== $('sJarvis')) $('sJarvis').value = opt('jarvis') || '';
+}
+$('sSpeed').addEventListener('change', (e) => setOpt('speed', e.target.value));
+$('sSpace').addEventListener('change', (e) => setOpt('space', e.target.value));
+$('sVol').addEventListener('input', (e) => setOpt('volume', +e.target.value));
+$('sSeated').addEventListener('change', (e) => setOpt('seated', e.target.checked));
+$('sJarvis').addEventListener('change', (e) => {
+  const v = e.target.value.trim();
+  if (v && !/^https:\/\/claude\.ai\//.test(v)){ e.target.setCustomValidity('Paste the Jarvis link from claude.ai'); e.target.reportValidity(); return; }
+  e.target.setCustomValidity(''); setOpt('jarvis', v);
+});
+
+/* In-headset settings board: at your left, within reach, during the warm-up (Act 1) or Mickey's table (Act 2).
+   Touch a button with either gauntlet. */
+const board = panel(0.52, 0.34, 640, 420); board.mesh.visible = false; playRoot.add(board.mesh);
+const BOARD_BTN = [
+  { id:'vol-', x:210, y:118, w:90, h:74, label:'−' }, { id:'vol+', x:520, y:118, w:90, h:74, label:'+' },
+  { id:'slower', x:36, y:236, w:180, h:74, label:'Slower' }, { id:'normal', x:230, y:236, w:180, h:74, label:'Normal' }, { id:'faster', x:424, y:236, w:180, h:74, label:'Faster' },
+  { id:'hide', x:220, y:330, w:200, h:66, label:'Done' }
+];
+function boardShown(g){ return !g.over && !g.boardHidden && (g.phase.kind === 'warm' || g.phase.kind === 'table'); }
+function boardStep(g){
+  const on = boardShown(g);
+  if (on && !board.mesh.visible){
+    // place it once: left of where you face, a forearm's reach away, tilted toward you
+    const yaw = headYaw(), side = new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw)), fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+    board.mesh.position.copy(head.local).addScaledVector(side, 0.42).addScaledVector(fwd, 0.38); board.mesh.position.y = head.local.y - 0.38;
+    board.mesh.rotation.set(-0.5, Math.atan2(head.local.x - board.mesh.position.x, head.local.z - board.mesh.position.z), 0, 'YXZ');
+    board.mesh.updateMatrixWorld(true); board.acc = 1; board.armed = {};
+  }
+  board.mesh.visible = on;
+  if (!on) return;
+  board.acc += 1;
+  for (const h of hands){
+    if (!h.valid) continue;
+    const p = board.mesh.worldToLocal(h.world.clone());
+    const hit = Math.abs(p.z) < 0.07 && BOARD_BTN.find(b => { const x0 = (b.x / 640 - 0.5) * 0.52, x1 = ((b.x + b.w) / 640 - 0.5) * 0.52, y0 = (0.5 - (b.y + b.h) / 420) * 0.34, y1 = (0.5 - b.y / 420) * 0.34; return p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1; });
+    const was = board.armed[h.i];
+    board.armed[h.i] = hit ? hit.id : null;
+    if (!hit || was === hit.id) continue;      // one press per touch
+    const v = opt('volume');
+    if (hit.id === 'vol-') setOpt('volume', Math.max(0, +(v - 0.1).toFixed(1)));
+    else if (hit.id === 'vol+') setOpt('volume', Math.min(1, +(v + 0.1).toFixed(1)));
+    else if (hit.id === 'hide') g.boardHidden = true;
+    else if (g.act === 1) setOpt('speed', hit.id);
+    sfx.beep(true); buzz(h.i, 0.5, 30); board.acc = 1;
+  }
+  if (board.acc >= 1) drawBoard(g);
+}
+function drawBoard(g){
+  const ctx = board.ctx; board.acc = 0;
+  panelBg(ctx, 640, 420);
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = '#f6eadf'; ctx.font = `800 40px ${FONT}`; ctx.fillText('SETTINGS · touch to change', 36, 62);
+  ctx.font = `800 34px ${FONT}`; ctx.fillStyle = '#c9b0a2'; ctx.fillText('Music', 36, 155);
+  const v = opt('volume');
+  for (let i = 0; i < 10; i++){ ctx.fillStyle = i < Math.round(v * 10) ? '#ffb84d' : 'rgba(255,255,255,0.12)'; rrect(ctx, 312 + i * 20, 130, 14, 50, 4); ctx.fill(); }
+  for (const b of BOARD_BTN){
+    if (g.act !== 1 && (b.id === 'slower' || b.id === 'normal' || b.id === 'faster')) continue;
+    const sel = b.id === opt('speed');
+    rrect(ctx, b.x, b.y, b.w, b.h, 14); ctx.fillStyle = sel ? '#ffb84d' : 'rgba(255,255,255,0.1)'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = sel ? '#ffe3a0' : 'rgba(255,184,77,0.5)'; ctx.stroke();
+    ctx.fillStyle = sel ? '#2a120a' : '#f6eadf'; ctx.textAlign = 'center'; ctx.font = `800 ${b.label.length > 1 ? 32 : 52}px ${FONT}`;
+    ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 2);
+  }
+  ctx.textAlign = 'left'; ctx.fillStyle = '#c9b0a2'; ctx.font = `800 34px ${FONT}`;
+  if (g.act === 1) ctx.fillText('Hazard speed', 36, 214);
+  board.tex.needsUpdate = true;
+}
+
+/* ================= tuning recorder =================
+   Every hit-or-miss decision is noted with the measured value and the threshold it was judged against, so the
+   thresholds can be tuned from real headset numbers. Each value is "higher is better": ok = value >= threshold.
+   The report is a short text block (results page, "Copy tuning report", and the Jarvis export). */
+const TUNE_KEY = 'helldiver.v1.tuning';
+const tune = {
+  d:null,
+  start(g){ this.d = { ev:{}, dips:{}, frames:0, slow:0, frameMs:0, lastNow:0, lost:0, wasValid:[true, true], recenters:0, outBand:{} }; },
+  note(kind, v, thr, extra){
+    if (!this.d) return;
+    const e = this.d.ev[kind] || (this.d.ev[kind] = { thr, vals:[], ok:0, n:0, why:{} });
+    e.thr = thr; e.n++; if (v >= thr) e.ok++;
+    if (e.vals.length < 600) e.vals.push(+v.toFixed(3));
+    if (extra && extra.why) e.why[extra.why] = (e.why[extra.why] || 0) + 1;
+    if (extra && extra.d != null){ (e.ds || (e.ds = [])).length < 600 && e.ds.push(+extra.d.toFixed(3)); }
+  },
+  // A dip is one down-and-up movement. depth rises as you go down; it starts past `begin` and ends back under it.
+  // Its deepest point is noted against thr, which also catches the shallow ones that never counted.
+  dip(kind, depth, begin, thr){
+    if (!this.d) return;
+    const s = this.d.dips[kind] || (this.d.dips[kind] = { on:false, max:0 });
+    if (!s.on){ if (depth > begin){ s.on = true; s.max = depth; } return; }
+    s.max = Math.max(s.max, depth);
+    if (depth < begin * 0.8){ s.on = false; this.note(kind, s.max, thr); }
+  },
+  frame(g){
+    if (!this.d) return;
+    const now = performance.now(), d = this.d;
+    if (d.lastNow){ const ms = now - d.lastNow; if (ms < 500){ d.frames++; d.frameMs += ms; if (ms > 1000 / (perf.target || 72) * 1.5) d.slow++; } }
+    d.lastNow = now;
+    if (g.phase && g.phase.kind !== 'calib') hands.forEach((h, i) => { if (d.wasValid[i] && !h.valid) d.lost++; d.wasValid[i] = h.valid; });
+  },
+  report(g){
+    const d = this.d; if (!d) return '';
+    const q = (a, f) => { if (!a || !a.length) return '–'; const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(f * b.length))]; };
+    const n2 = (x) => typeof x === 'number' ? (Math.abs(x) >= 10 ? x.toFixed(0) : x.toFixed(2)) : x;
+    const r = g.result || {}, lines = [];
+    const what = g.act === 1 ? `act 1 ${g.mode}` : `act 2 ${g.kind}`;
+    lines.push(`HELLDIVER TUNING v1 · ${localDate(new Date())} · ${what} · ${g.world || g.src} · ${(g.clock / 60).toFixed(1)} min${r.completed === false ? ' · ended early' : ''}`);
+    const fps = d.frames ? 1000 / (d.frameMs / d.frames) : 0;
+    lines.push(`H ${g.H.toFixed(2)} m · fps ${fps.toFixed(0)} · target ${perf.target || '–'} · slow frames ${d.frames ? (100 * d.slow / d.frames).toFixed(1) : 0}% · hand lost ${d.lost}× · re-centers ${d.recenters} · bake ${BAKE_MS} ms · speed ${opt('speed')} · space ${opt('space')}${opt('seated') ? ' · seated' : ''}`);
+    const UNIT = { punch:'m/s', crest:'m/s', venom:'m/s', duck:'of H', bossDuck:'of H', dodge:'m', bossDodge:'m', squat:'of H', chain:'m', pushup:'m', goblet:'of H', gobletTempo:'s', lunge:'of H', plank:'s', wallsit:'s' };
+    for (const [k, e] of Object.entries(d.ev)){
+      const near = e.vals.filter(v => v < e.thr && v >= 0.7 * e.thr).length;
+      let t = `${k.padEnd(11)} ${e.ok}/${e.n} · p10 ${n2(q(e.vals, 0.1))} p50 ${n2(q(e.vals, 0.5))} p90 ${n2(q(e.vals, 0.9))} ${UNIT[k] || ''} (thr ${n2(e.thr)}) · near-miss ${near}`;
+      if (e.ds) t += ` · reach p50 ${n2(q(e.ds, 0.5))} m`;
+      const w = Object.entries(e.why).map(([a, b]) => `${b} ${a}`).join(', ');
+      if (w) t += ` · misses: ${w}`;
+      lines.push(t);
+    }
+    for (const [k, o] of Object.entries(d.outBand)) lines.push(`${k.padEnd(11)} left the band ${o.n}× · at ${o.vals.map(n2).join(', ')}`);
+    if (r.beatOffsetMs != null) lines.push(`beat       ${r.perfectHits} perfect · ${r.goodHits} good · mean ${r.beatOffsetMs} ms (window ${BEAT_WIN.perfect.map(x => Math.round(x * 1000)).join('…')} ms)`);
+    return lines.join('\n');
+  },
+  save(g, text){
+    if (g.src !== 'xr' || !text) return;
+    try { const a = JSON.parse(localStorage.getItem(TUNE_KEY) || '[]'); a.push({ ts:Date.now(), text }); localStorage.setItem(TUNE_KEY, JSON.stringify(a.slice(-6))); } catch (e) { /* ignore */ }
+  }
+};
+
+/* ================= acts =================
+   Each act is one entry here. The shared engine (headset, hands, physics, beat, board, results page) only talks to an
+   act through these hooks, so adding an act never means editing the others. NOTES.md "Adding an act" has the recipe.
+     name, nav     title, and its link in the page's top bar
+     at            the furthest point in the books it draws on ({ book, ch }); hidden until the reading bookmark gets there
+     section       id of its <section> on the page
+     bpm           music tempo
+     mode()        reads the page's mode picker (optional; else the kind passed to enterXR / enterDesk)
+     plan(g)       the session's phases
+     setup(g)      extra fields on the game object (optional)
+     show(on, ar)  show or hide its world; ar = mixed reality, so no walls of its own
+     enter(g)      place things at the start (optional)   calibrated(g)  after the 5 s calibration (optional)
+     step(g,dt,ph) per-frame logic                         hud(g,ph,T)    board text: returns T with changes
+     done(r)       board text once finished                finish(g,ok)   build and save g.result
+     results(rec,saved)  { v: verdict line, rows: [label, value] } for the page; it also fills the four top cells
+     trigger(g), pose(ph,H,down), autopilot(dt)   trigger press, desk-preview posture, test bot
+     jarvis(rec)   { what, line, hard } for the one-line export Jarvis logs
+     flags         hazards (strikes, gas, cave-ins and the punch physics are live), beatGauntlets, copyRow, deskPreview */
+const ACTS = {
+  1: {
+    name:'Helldiver Shift', nav:'Act 1', at:{ book:1, ch:1 }, section:'play', bpm:SHIFT_BPM,
+    hazards:true, beatGauntlets:true, copyRow:true,
+    mode:() => document.querySelector('input[name=mode]:checked').value,
+    plan:(g) => buildPlan(g.mode),
+    setup(g){ const a = avg8(loadHist()); g.avg8 = a; g.cap = a ? 0.7 * a : null; g.trace = [0]; g.ghost = g.mode === 'full' ? bestGhost() : null; },
+    show(on, ar){ breach.visible = floor.g.visible = on; mine.visible = on && !ar; },
+    enter(){ placeBreach(3.0, 0); },
+    calibrated(g){ placeBreach(3.0, 0); if (g.src === 'xr' && g.world === 'ar') g.planeWait = 0; else roomReport(null); },
+    step:step1, hud:hud1, finish:finish1, results:results1, autopilot:(dt) => autopilot(dt),
+    jarvis:(r) => { const what = { full:'Full shift', easy:'Easy shift', test:'Test run' }[r.mode];
+      return { what, hard:r.mode === 'full', line:`${what} · quota ${fmt(r.quota)}${r.accuracy != null ? ` · ${r.accuracy}% accuracy` : ''}${r.bossDefeated ? ' · Pit Queen down' : ''} · ${r.minutes} min` }; },
+    done:(r) => ({ main:`QUOTA ${fmt(r.quota)}`, sub:r.pct != null ? `${r.pct}% of your 8-week average` : (r.mode === 'test' ? 'Test run · not saved' : 'Baseline set') })
+  },
+  2: {
+    name:'The Carving', nav:'Act 2', at:{ book:1, ch:13 }, section:'act2', bpm:CARV_BPM,
+    deskPreview:true,
+    plan:(g) => g.kind === 'test' ? testPlan(g.preview) : carvingPlan(g.cs.rx, g.preview),
+    show(on, ar){ avatar.visible = on; hideout.visible = on && !ar; },
+    enter(g){ shapeAvatar(g.cs.stage, computeRank().frame.tier); hud.mesh.position.set(0, 1.75, -1.9); hud.mesh.rotation.set(0, 0, 0); },
+    step:step2, hud:hud2, finish:finish2, results:results2, trigger:trigger2, pose:pose2, autopilot:(dt) => autopilot2(dt),
+    jarvis:(r) => r.kind === 'test'
+      ? { what:'Carving test', hard:true, line:r.test ? `Carving test · ${r.test.pushups} push-ups · plank ${mmss(r.test.plankSec)} · wall-sit ${mmss(r.test.wallSec)}` : 'Carving test' }
+      : { what:'Carving session', hard:true, line:`Carving session · push-ups ${r.pushupSets.join('/') || '–'} · ${r.minutes} min` },
+    done:() => ({ main:'SESSION SAVED', sub:'' })
+  }
+};
+// Only the running act's world is shown.
+function showAct(act, ar){ for (const [n, a] of Object.entries(ACTS)) a.show(+n === act, ar); }
+
+/* ---- reading bookmark: how far into the books the player has read. Acts past it stay hidden. ---- */
+const BOOKMARK_DEFAULT = { book:1, ch:13 };
+const getBookmark = () => Object.assign({}, BOOKMARK_DEFAULT, loadOpts().bookmark);
+const reached = (at, bm = getBookmark()) => bm.book > at.book || (bm.book === at.book && bm.ch >= at.ch);
+const actsUnlocked = () => Object.keys(ACTS).map(Number).filter(n => reached(ACTS[n].at));
+
+// Storage for acts added from now on, one key per act (Acts 1 and 2 keep their original keys).
+function loadAct(n, empty = {}){ try { return Object.assign({}, empty, JSON.parse(localStorage.getItem(`helldiver.v1.act${n}`) || '{}')); } catch (e) { return { ...empty }; } }
+function saveAct(n, d){ try { localStorage.setItem(`helldiver.v1.act${n}`, JSON.stringify(d)); return true; } catch (e) { return false; } }
+
 function newGame(src, act = 1, kind = null, preview = false){
   // preview: short plan. Screen previews never save; headset runs always do.
-  const mode = act === 1 ? document.querySelector('input[name=mode]:checked').value : kind;
-  const a = act === 1 ? avg8(loadHist()) : null, cs = carvStatus();
+  const A = ACTS[act], mode = A.mode ? A.mode() : kind, cs = carvStatus();
   game = {
     src, act, mode, kind, preview, noSave:src !== 'xr', world:currentWorld, sigils:computeRank().sigils,
-    plan:act === 1 ? buildPlan(mode) : kind === 'test' ? testPlan(preview) : carvingPlan(cs.rx, preview),
+    plan:null,
     pi:0, phase:null, t:0, clock:0, H:1.7, rootSet:false,
     quota:0, laurelPts:0, hazards:[], next:{}, nextChop:0, chop:null, chopSide:1, nextPractice:0,
     msg:{ text:'', color:'#f6eadf', t:0, prio:0 }, act2:{ sets:[], test:{} }, rep:null, cs,
     act_:0, squatDown:false, squeezeT:0, paused:false, over:false,
-    avg8:a, cap:a ? 0.7 * a : null, overCap:false,
-    rateMult:mode === 'easy' ? 1.5 : 1, travelMult:mode === 'easy' ? 1.2 : 1,
-    trace:act === 1 ? [0] : null, ghost:act === 1 && mode === 'full' ? bestGhost() : null, ghostLead:null, ghostMsgAt:-99,
+    avg8:null, cap:null, overCap:false,
+    rateMult:mode === 'easy' ? 1.5 : 1, travelMult:mode === 'easy' ? 1.2 : 1, baseRate:mode === 'easy' ? 1.5 : 1, baseTravel:mode === 'easy' ? 1.2 : 1,
+    seated:act === 1 && !!opt('seated'), boardHidden:false,
+    trace:null, ghost:null, ghostLead:null, ghostMsgAt:-99,
     lastBeep:-1, calib:[], workT:0, paceWarnAt:-99, room:null, planeWait:null,
     stats:{ strikesHit:0, strikesTotal:0, punchSum:0, punchPeak:0, ducks:0, ducksTotal:0, dodges:0, dodgesTotal:0, chops:0, chopsTotal:0, squats:0, shuffle:0, highSec:0, chainReps:0,
       bossHp:0, bossHits:0, bossAttacks:0, bossDodges:0, bossDefeated:false, bossTime:null, globs:0, globsTotal:0,
       perfect:0, good:0, graded:0, offsetSum:0 }
   };
+  game.plan = A.plan(game);
+  A.setup?.(game);
+  applySpeed(game);
+  tune.start(game);
   setRoomColliders([]);
   game.workTotal = game.plan.filter(p => p.kind === 'work' || p.kind === 'laurel').reduce((t, p) => t + p.dur, 0);
   head.fresh = true;
   hands.forEach(h => { h.fresh = true; h.speed = 0; });
   $('results').hidden = true;
   // what's visible in each act
-  breach.visible = floor.g.visible = act === 1;
-  avatar.visible = act === 2;
-  mine.visible = act === 1 && currentWorld !== 'ar';
-  hideout.visible = act === 2 && currentWorld !== 'ar';
-  if (act === 1){ placeBreach(3.0, 0); }
-  else { shapeAvatar(cs.stage, computeRank().frame.tier); hud.mesh.position.set(0, 1.75, -1.9); hud.mesh.rotation.set(0, 0, 0); }
+  showAct(act, currentWorld === 'ar');
+  A.enter?.(game);
   shownSigils = -1; refreshSigils();
-  audio.on = $('optMusic').checked;
-  music.start(act === 1 ? SHIFT_BPM : CARV_BPM);
+  audio.on = $('optMusic').checked; applyVolume(); floor.g.scale.set(spaceK(), 1, spaceK());
+  music.start(A.bpm);
   startPhase();
 }
 
@@ -2260,7 +2674,7 @@ function setRoot(){
   head.fresh = true; hands.forEach(h => { h.fresh = true; });
 }
 
-const isActive = () => game && !game.over && game.act === 1 && (game.phase.kind === 'work' || game.phase.kind === 'laurel');
+const isActive = () => game && !game.over && ACTS[game.act].hazards && (game.phase.kind === 'work' || game.phase.kind === 'laurel');
 
 // prio: 0 points, 1 misses and banners, 2 movement cues, 3 safety and easy-day cap. A lower-priority message never hides a live higher one.
 function setMsg(text, color = '#f6eadf', t = 1, prio = 1){
@@ -2284,7 +2698,7 @@ function startPhase(){
   const g = game, ph = g.phase = g.plan[g.pi];
   g.t = 0; g.lastBeep = -1; g.next = {};
   if (g.boss) removeBoss();
-  if (ph.kind === 'calib'){ g.calib = []; setMsg('STAND TALL · HOLD STILL', '#45d3cb', 5); }
+  if (ph.kind === 'calib'){ g.calib = []; setMsg(g.seated ? 'SIT TALL · HOLD STILL' : 'STAND TALL · HOLD STILL', '#45d3cb', 5); }
   if (ph.kind === 'warm'){ g.nextPractice = ph.dur / 2; }
   if (ph.kind === 'work' || ph.kind === 'laurel'){
     const r = RATES[ph.theme];
@@ -2317,10 +2731,7 @@ function nextPhase(){
     g.H = s.length ? clamp(s[Math.floor(s.length / 2)], 1.2, 2.1) : 1.7;
     if (g.src === 'xr') setRoot();
     setMsg('CALIBRATED', '#45d3cb', 1.2);
-    if (g.act === 1){
-      placeBreach(3.0, 0);
-      if (g.src === 'xr' && g.world === 'ar') g.planeWait = 0; else roomReport(null);
-    }
+    ACTS[g.act].calibrated?.(g);
   }
   if (g.chop) endChop();
   g.pi++;
@@ -2381,13 +2792,16 @@ function derive(dt){
   if (isActive()){
     if (g.act_ > 1.0) g.stats.highSec += dt;
     const y = head.local.y;
-    if (g.squatDown){ if (y > 0.93 * g.H){ g.squatDown = false; g.stats.squats++; } }
-    else if (y < 0.82 * g.H) g.squatDown = true;
+    if (!g.seated){   // seated shifts count no squats
+      if (!g.hazards.some(z => z.type === 'gas' && !z.crossed)) tune.dip('squat', 1 - y / g.H, 0.07, 0.18);
+      if (g.squatDown){ if (y > 0.93 * g.H){ g.squatDown = false; g.stats.squats++; } }
+      else if (y < 0.82 * g.H) g.squatDown = true;
+    }
   }
   // squeeze both grips for 1 s to re-center
   if (g.src === 'xr' && hands[0].squeeze && hands[1].squeeze){
     g.squeezeT += dt;
-    if (g.squeezeT > 1){ setRoot(); g.squeezeT = -2; setMsg('RE-CENTERED', '#45d3cb', 1); sfx.beep(true); }
+    if (g.squeezeT > 1){ setRoot(); g.squeezeT = -2; if (tune.d) tune.d.recenters++; setMsg('RE-CENTERED', '#45d3cb', 1); sfx.beep(true); }
   } else if (g.squeezeT > 0) g.squeezeT = 0;
   else g.squeezeT = Math.min(0, g.squeezeT + dt);
 }
@@ -2399,22 +2813,9 @@ function step(dt){
   g.t += dt; g.clock += dt;
   if (g.msg.t > 0) g.msg.t -= dt;
   const ph = g.phase;
-  if (g.act === 1){
-    ghostStep();
-    if (ph.kind === 'warm') warmStep();
-    if (ph.kind === 'work' || ph.kind === 'laurel'){
-      g.workT += dt;
-      workStep(dt);
-      const pace = easyPace();
-      if (pace && !g.overCap && pace > g.cap && g.clock - g.paceWarnAt > 20){ g.paceWarnAt = g.clock; setMsg('EASY DAY · SOFTER PUNCHES', '#ffb84d', 2.5, 2); }
-    }
-    if (ph.kind === 'chains') chainsStep(dt);
-    updateHazards(dt);
-    bossFloor();
-  } else {
-    if (ph.kind === 'set' || ph.kind === 'test') setStep(dt);
-    followHud(dt);
-  }
+  tune.frame(g);
+  boardStep(g);
+  ACTS[g.act].step(g, dt, ph);
   if (ph.dur && (ph.kind === 'vent' || ph.kind === 'warm' || ph.kind === 'rest')){
     const sec = Math.ceil(ph.dur - g.t);
     if (sec <= 3 && sec >= 1 && sec !== g.lastBeep){ g.lastBeep = sec; sfx.beep(false); }
@@ -2507,8 +2908,10 @@ function chainsStep(dt){
   const [a, b] = hands;
   if (a.valid && b.valid){
     const d = a.local.distanceTo(b.local);
-    if (d < 0.3) c.armed = true;
-    else if (c.armed && d > chainThr()){
+    if (d < 0.3){ if (c.armed && c.maxD > 0.5) tune.note('chain', c.maxD, chainThr()); c.armed = true; c.maxD = 0; }
+    else if (c.armed) c.maxD = Math.max(c.maxD || 0, d);
+    if (c.armed && d > chainThr()){
+      tune.note('chain', d, chainThr());
       c.armed = false; c.reps++; g.stats.chainReps++; addPoints(3, null);
       chainSnap();
       tone(500 + c.reps * 25, 0.09, 'triangle', 0.15, 0, audio.sfx); buzz(0, 0.4, 40); buzz(1, 0.4, 40);
@@ -2697,7 +3100,12 @@ function updStrike(z){
   writeTube(z.tube.geometry, z.P);
   if (u > 0.5){
     for (const h of hands){
-      if (!h.valid || h.speed < 0.9 || h.local.distanceTo(hp) > 0.17) continue;
+      if (!h.valid) continue;
+      const dd = h.local.distanceTo(hp);
+      if (dd < (z.nearD ?? 9)){ z.nearD = dd; z.nearS = h.speed; }
+      if (h.speed >= 0.9 && dd < (z.fastD ?? 9)) z.fastD = dd;
+      if (h.speed < 0.9 || dd > 0.17) continue;
+      if (!z.practice) tune.note('punch', h.speed, 0.9, { d:dd });
       z.dead = true; z.handoff = true; flingSnake(z, h);
       burst(hp, 0xff6a2a, 16); emit(smoke, hp, 0x3a1a10, 2, 0.4, 0.3, 0.8);
       sfx.hit(h.speed, hp); buzz(h.i, Math.min(1, 0.3 + h.speed / 6), 50);
@@ -2710,7 +3118,12 @@ function updStrike(z){
   }
   if (z.t > z.T + z.win){
     z.dead = true;
-    if (!z.practice){ setMsg('BITTEN', '#ff3b2f', 0.7); sfx.miss(); buzz(0, 0.25, 80); buzz(1, 0.25, 80); }
+    if (!z.practice){
+      setMsg('BITTEN', '#ff3b2f', 0.7); sfx.miss(); buzz(0, 0.25, 80); buzz(1, 0.25, 80);
+      // why it missed: fast but wide, close but slow, or no hand near it
+      const why = (z.fastD ?? 9) <= 0.3 ? 'wide' : (z.nearD ?? 9) <= 0.17 ? 'slow' : 'no-hand-near';
+      tune.note('punch', why === 'slow' ? z.nearS : why === 'wide' ? 0.9 : 0, 0.9, { why, d:why === 'wide' ? z.fastD : z.nearD ?? 0 });
+    }
   }
 }
 
@@ -2743,6 +3156,7 @@ function updGas(z, dt){
   if (z.snd) setPanner(z.snd.pn, PV.set(0, z.bottom + 0.3, z.group.position.z));
   if (!z.crossed && z.group.position.z >= head.local.z){
     z.crossed = true;
+    tune.note('duck', 1 - head.local.y / g.H, 1 - z.bottom / g.H);
     if (head.local.y < z.bottom){ g.stats.ducks++; addPoints(10, 'DUCKED'); sfx.good(); }
     else { setMsg('GASSED', '#b8d94a', 0.9); sfx.miss(); buzz(0, 0.5, 120); buzz(1, 0.5, 120); }
   }
@@ -2759,6 +3173,7 @@ function updCollapse(z, dt){
   }
   if (!z.resolved){
     z.resolved = true;
+    tune.note('dodge', -head.local.x * z.side, 0.18);
     if (head.local.x * z.side < -0.18){ g.stats.dodges++; addPoints(10, 'DODGED'); sfx.good(); }
     else { setMsg('CRUSHED', '#ff3b2f', 0.9); sfx.miss(); buzz(0, 1, 160); buzz(1, 1, 160); }
     for (const b of z.bodies){
@@ -3010,6 +3425,7 @@ function bossStep(dt){
       if (g.clock >= b.eventAt && !b.resolved){
         b.resolved = true; b.sweep.visible = false;
         const ok = b.attack === 'lunge' ? head.local.x * b.side < -0.18 : head.local.y < 0.82 * g.H;
+        if (b.attack === 'lunge') tune.note('bossDodge', -head.local.x * b.side, 0.18); else tune.note('bossDuck', 1 - head.local.y / g.H, 0.18);
         g.stats.bossAttacks++;
         noiseHit(0.35, 0.22, 1500, 'bandpass', audio.at(b.pos));
         if (ok){ g.stats.bossDodges++; addPoints(10, b.attack === 'lunge' ? 'DODGED' : 'DUCKED'); sfx.good(); b.dazed = true; }
@@ -3033,7 +3449,7 @@ function bossStep(dt){
       const cp = crestPos(b, CP);
       for (const h of hands){
         if (!h.valid || h.speed < 0.9 || b.hitCool[h.i] > 0 || h.local.distanceTo(cp) > B_HIT_R) continue;
-        b.hitCool[h.i] = 0.25; b.hp--; b.hits++; g.stats.bossHits++;
+        b.hitCool[h.i] = 0.25; b.hp--; b.hits++; g.stats.bossHits++; tune.note('crest', h.speed, 0.9, { d:h.local.distanceTo(cp) });
         g.stats.punchPeak = Math.max(g.stats.punchPeak, h.speed);   // average punch speed stays strikes-only
         gradedHit(8 + Math.min(12, h.speed * 2.5), 'CREST', g.clock - nearestBeat(g.clock), cp);
         burst(cp, 0xffd36b, 22); emit(smoke, cp, 0x8a3a1a, 2, 0.5, 0.3, 0.7); oreShards(cp, 2);
@@ -3249,14 +3665,14 @@ function processPlanes(list){
       }
       // a wall too close to the play square
       const nn = n.clone().setY(0).normalize(), dd = pos.clone().setY(0).dot(nn), d = Math.abs(dd);
-      if (d < ZONE + 0.3){ const foot = nn.multiplyScalar(dd); warnings.push({ label:'wall', ft:Math.max(0, (d - ZONE) * M_TO_FT), side:sideOf(foot.x, foot.z) }); }
+      if (d < zoneHalf() + 0.3){ const foot = nn.multiplyScalar(dd); warnings.push({ label:'wall', ft:Math.max(0, (d - zoneHalf()) * M_TO_FT), side:sideOf(foot.x, foot.z) }); }
     } else if (!vertical && !/floor|ceiling/.test(label) && pos.y > 0.15 && pos.y < 2.0 && pts.length){
       // furniture: sample its outline and centre
       const samples = [pos];
       pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; for (let k = 0; k < 5; k++) samples.push(p.clone().lerp(q, k / 5)); });
       let closest = null;
       for (const s of samples){
-        const ex = Math.max(0, Math.abs(s.x) - ZONE), ez = Math.max(0, Math.abs(s.z) - ZONE), d = Math.hypot(ex, ez);
+        const ex = Math.max(0, Math.abs(s.x) - zoneHalf()), ez = Math.max(0, Math.abs(s.z) - zoneHalf()), d = Math.hypot(ex, ez);
         if (!closest || d < closest.d) closest = { d, s };
       }
       if (closest && closest.d < 0.3) warnings.push({ label:label || 'furniture', ft:closest.d * M_TO_FT, side:sideOf(closest.s.x, closest.s.z) });
@@ -3311,6 +3727,12 @@ function repDone(r){
   sfx.clank(); buzz(0, 0.35, 40); buzz(1, 0.35, 40);
   emit(sparks, floorHud.mesh.visible ? floorHud.mesh.position : PV.set(head.local.x, head.local.y - 0.4, head.local.z - 0.4), 0xffb84d, 8, 1.5, 1.5, 0.4);
 }
+// plank and wall-sit: note each time a hold left its height band, and the height it left at
+function tuneBand(kind, inBand, r, v){
+  if (!tune.d) return;
+  if (r.wasIn && !inBand){ const o = tune.d.outBand[kind] || (tune.d.outBand[kind] = { n:0, vals:[] }); o.n++; if (o.vals.length < 8) o.vals.push(v); }
+  r.wasIn = inBand;
+}
 function setStep(dt){
   const g = game, ph = g.phase, r = g.rep, mv = MOVES[ph.move], y = head.local.y, H = g.H;
   r.t += dt;
@@ -3331,28 +3753,34 @@ function setStep(dt){
       while (r.win.length && r.t - r.win[0][0] > 2.0) r.win.shift();
       if (r.floorT > 1.0){
         const top = Math.max(...r.win.map(w => w[1]));
+        tune.dip('pushup', top - y, 0.05, 0.13);
         if (r.state === 'up' && y < top - 0.13) r.state = 'down';
         else if (r.state === 'down' && y > top - 0.05){ r.state = 'up'; repDone(r); }
       }
     }
   } else if (ph.move === 'goblet'){
     const hi = 0.92 * H, lo = 0.74 * H;
+    tune.dip('goblet', 1 - y / H, 0.08, 0.26);
     if (r.state === 'up'){
       if (y < hi && r.descStart == null) r.descStart = r.t;
       if (y > hi) r.descStart = null;
       if (y < lo){ r.state = 'down'; r.desc = r.t - (r.descStart ?? r.t); }
     } else if (y > hi){
       r.state = 'up'; r.descStart = null; repDone(r);
+      tune.note('gobletTempo', r.desc, 2.4);
       if (r.desc >= 2.4) r.good++; else setMsg('SLOWER · 3 SECONDS DOWN', '#ff9a3a', 1.6, 2);
     }
   } else if (ph.move === 'lunge'){
+    tune.dip('lunge', 1 - y / H, 0.06, 0.16);
     if (r.state === 'up' && y < 0.84 * H) r.state = 'down';
     else if (r.state === 'down' && y > 0.94 * H){ r.state = 'up'; repDone(r); }
   } else if (ph.move === 'plank'){
     const inBand = y > 0.12 && y < 0.95;
+    tuneBand('plank', inBand, r, y);
     if (inBand){ r.started = true; r.held += dt; r.outT = 0; } else if (r.started) r.outT += dt;
   } else if (ph.move === 'wallsit'){
     const inBand = y > 0.45 * H && y < 0.8 * H;
+    tuneBand('wallsit', inBand, r, y / H);
     if (inBand){ r.started = true; r.held += dt; r.outT = 0; } else if (r.started) r.outT += dt;
   }
   // --- end conditions ---
@@ -3419,57 +3847,12 @@ function segBar(ctx, x, y, w, h, frac, color){
 function hudText(){
   const g = game, ph = g.phase;
   let title = ph.name, time = ph.dur ? mmss(ph.dur - g.t) : '', main = '', sub = '', bar = 0, barColor = '#ffb84d', left = '', right = '';
-  if (ph.kind === 'calib'){ main = 'STAND TALL · HOLD STILL'; bar = g.t / ph.dur; barColor = '#45d3cb'; }
-  if (g.act === 1){
-    if (ph.kind === 'warm'){ main = WARM_TIPS[Math.floor(g.t / 30) % WARM_TIPS.length]; sub = g.t > ph.dur / 2 ? 'Practice strikes: punch through' : ''; bar = g.t / ph.dur; barColor = '#a0583a'; }
-    if (ph.kind === 'work'){ title = `${ph.name} · ${THEME_NAME[ph.theme]}`; main = THEME_CUE[ph.theme]; bar = g.t / ph.dur; barColor = bar > 0.75 ? '#ff3b2f' : '#ffb84d'; sub = 'Heat'; }
-    if (ph.kind === 'work' && ph.theme === 'boss'){
-      const s = g.stats, hpLeft = g.boss ? g.boss.hp : s.bossDefeated ? 0 : Math.max(0, s.bossHp - s.bossHits);
-      bar = s.bossHp ? hpLeft / s.bossHp : 1; barColor = '#ff3b2f';
-      sub = s.bossDefeated ? `Queen down in ${s.bossTime} s` : `Pit Queen ${hpLeft}/${s.bossHp}`;
-    }
-    if (ph.kind === 'vent'){ main = 'VENT · BREATHE'; sub = `Next: ${ph.nextName}`; bar = 1 - g.t / ph.dur; barColor = '#45d3cb'; }
-    if (ph.kind === 'laurel'){ main = 'ALL OUT · 1.5× POINTS'; bar = g.t / ph.dur; sub = `Laurel ${fmt(g.laurelPts)}`; }
-    if (ph.kind === 'chains'){
-      const c = g.chains;
-      title = `Break the chains · Set ${c.set}/${ph.sets}`;
-      if (c.rest > 0){ time = mmss(c.rest); main = 'REST'; bar = 1 - c.rest / ph.rest; barColor = '#45d3cb'; }
-      else { time = `${c.reps}/${ph.reps}`; main = c.armed ? 'PULL APART ◀ ▶' : 'HANDS TOGETHER'; bar = c.reps / ph.reps; }
-    }
-    if (ph.kind === 'cool'){ main = COOL_TIPS[Math.floor(g.t / 30) % COOL_TIPS.length]; bar = g.t / ph.dur; barColor = '#8a7a74'; }
-    left = `Quota|${fmt(g.quota)}`;
-    if (g.mode === 'easy' && g.cap){ const pace = easyPace(); right = [pace ? `Pace ${fmt(pace)} · Cap ${fmt(g.cap)}` : `Easy cap ${fmt(g.cap)}`, g.overCap ? '#ff3b2f' : pace && pace > g.cap ? '#ffb84d' : '#45d3cb']; }
-    else if (g.mode === 'test') right = ['Test run', '#c9b0a2'];
-    else if (g.ghost && ph.kind !== 'calib' && ph.kind !== 'done'){
-      const d = Math.round(g.quota - ghostAt(g.ghost, g.clock));
-      right = [`vs best ${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))}`, d >= 0 ? '#45d3cb' : '#ff9a3a'];
-    }
-    else if (g.avg8) right = [`8-wk avg ${fmt(g.avg8)}`, '#c9b0a2'];
-  } else {
-    if (ph.kind === 'table'){ main = TABLE_TIPS[Math.floor(g.t / 40) % TABLE_TIPS.length]; sub = g.kind === 'test' ? 'Baseline and retest: push-ups, plank, wall-sit' : "Mickey's table: loosen up"; bar = g.t / ph.dur; barColor = '#a0583a'; }
-    if (ph.kind === 'set' || ph.kind === 'test'){
-      const r = g.rep, mv = MOVES[ph.move];
-      title = `${ph.name} · ${mv.name}`;
-      if (r.t < ph.setup){ main = mv.setup; time = mmss(ph.setup - r.t); bar = r.t / ph.setup; barColor = '#45d3cb'; sub = ph.target && !mv.confirm ? `Target ${ph.target} reps` : mv.confirm ? `${ph.target} reps on the machine` : ''; }
-      else if (ph.move === 'plank' || ph.move === 'wallsit'){ main = r.started ? mmss(r.held) : mv.cue; time = mmss(r.t - ph.setup); bar = (r.held % 60) / 60; sub = r.started ? mv.cue : 'Get into position'; }
-      else if (mv.confirm){ main = r.confirmed ? 'SET DONE' : `${ph.target} REPS`; time = mmss(r.t - ph.setup); bar = (r.t - ph.setup) / ph.max; sub = mv.cue; }
-      else {
-        main = ph.target ? `${r.reps} / ${ph.target}` : `${r.reps}`; time = mmss(r.t - ph.setup); bar = ph.target ? r.reps / ph.target : (r.t - ph.setup) / ph.max;
-        if (ph.move === 'goblet'){ sub = r.descStart != null && r.state === 'up' ? `Lowering… ${Math.min(3, Math.floor(r.t - r.descStart) + 1)}` : `Good tempo ${r.good}`; }
-        else sub = mv.cue;
-      }
-    }
-    if (ph.kind === 'rest'){ const nx = g.plan[g.pi + 1]; main = 'REST'; sub = nx && nx.move ? `Next: ${MOVES[nx.move].name}` : ''; bar = 1 - g.t / ph.dur; barColor = '#45d3cb'; }
-    if (ph.kind === 'sigil'){ main = g.kind === 'test' ? testSummary() : `${g.sigils} SIGILS`; sub = g.kind === 'test' ? 'Log your 100-swing test and 1-mile run on the page' : 'Benchmarks beaten show on your gauntlets'; bar = g.t / ph.dur; barColor = '#ffcf5a'; }
-    if (ph.kind === 'unwrap'){ main = 'HEADSET OFF · SWINGS'; sub = g.cs.rx.swings; bar = g.t / ph.dur; }
-    left = `Sigils|${g.sigils}`;
-    right = [g.cs.started ? `Week ${Math.min(8, g.cs.week)} · Block ${g.cs.block}` : 'Before the baseline', '#c9b0a2'];
-  }
+  if (ph.kind === 'calib'){ main = g.seated ? 'SIT TALL · HOLD STILL' : 'STAND TALL · HOLD STILL'; bar = g.t / ph.dur; barColor = '#45d3cb'; }
+  ({ title, time, main, sub, bar, barColor, left, right } = ACTS[g.act].hud(g, ph, { title, time, main, sub, bar, barColor, left, right }));
   if (ph.kind === 'done'){
     const r = g.result || {};
     title = r.completed ? 'Complete' : 'Ended'; time = '';
-    main = g.act === 1 ? `QUOTA ${fmt(r.quota)}` : 'SESSION SAVED';
-    sub = g.act === 1 ? (r.pct != null ? `${r.pct}% of your 8-week average` : (r.mode === 'test' ? 'Test run · not saved' : 'Baseline set')) : '';
+    ({ main, sub } = ACTS[g.act].done(r));
     bar = 1;
   }
   return { title, time, main, sub, bar, barColor, left, right };
@@ -3539,7 +3922,7 @@ function buildRecord(completed){
     rank = all.indexOf(quota) + 1; of = all.length;
   }
   return {
-    act:1, ts:Date.now(), date:localDate(now), time:`${pad(now.getHours())}:${pad(now.getMinutes())}`, mode:g.mode, completed,
+    act:1, speed:opt('speed'), seated:g.seated || undefined, ts:Date.now(), date:localDate(now), time:`${pad(now.getHours())}:${pad(now.getMinutes())}`, mode:g.mode, completed,
     minutes:+(g.clock / 60).toFixed(1), quota, avg8:a ? Math.round(a) : null, pct:ratio == null ? null : Math.round(ratio * 100),
     quotaPts:pts == null ? null : Math.round(pts), overCap, cap:g.cap ? Math.round(g.cap) : null, rank, of,
     strikesHit:s.strikesHit, strikesTotal:s.strikesTotal, accuracy:s.strikesTotal ? Math.round(s.strikesHit / s.strikesTotal * 100) : null,
@@ -3572,15 +3955,9 @@ function finish(completed){
   clearScene();
   g.over = true;
   g.saved = g.saved || false;
-  if (g.act === 1){
-    g.result = buildRecord(completed);
-    if (completed && g.mode !== 'test'){ const h = loadHist(); h.push(g.result); g.saved = saveHist(h); }
-  } else {
-    g.result = buildCarvRecord(completed && (g.kind === 'test' ? !!g.act2.testRec : true));
-    if (g.kind === 'carving' && g.result.completed && !g.noSave){ const c = loadCarv(); const { test, prev, ...rest } = g.result; c.sessions.push(rest); g.saved = saveCarv(c); }
-    if (g.kind === 'test' && !g.act2.testRec) g.result.completed = false;
-  }
-  lastResult = { rec:g.result, saved:g.saved };
+  ACTS[g.act].finish(g, completed);
+  g.tuning = tune.report(g); tune.save(g, g.tuning);
+  lastResult = { rec:g.result, saved:g.saved, tuning:g.tuning };
   g.phase = { kind:'done', name:'Done' };
   g.doneAt = g.clock;
   if (completed) sfx.horn();
@@ -3591,10 +3968,7 @@ function finish(completed){
 function onTrigger(){
   if (!game) return;
   if (game.over && xrSession){ xrSession.end(); return; }
-  const ph = game.phase, r = game.rep;
-  if (game.act === 2 && r && (ph.kind === 'set' || ph.kind === 'test') && r.t >= ph.setup){
-    if (MOVES[ph.move].confirm || ph.move === 'plank') r.confirmed = true;
-  }
+  ACTS[game.act].trigger?.(game);
 }
 
 function exitPlay(){
@@ -3617,48 +3991,13 @@ function showResults(){
   if (!lastResult) return;
   const { rec, saved } = lastResult;
   $('results').hidden = false;
-  $('copyRow').hidden = rec.act === 2;
+  $('copyRow').hidden = !ACTS[rec.act].copyRow;
   let v, rows;
-  if (rec.act === 1){
-    $('rTitle').textContent = !rec.completed ? 'Shift ended early' : rec.mode === 'test' ? 'Test run complete' : 'Shift complete';
-    setResultCells([[fmt(rec.quota), 'Quota'], [rec.pct == null ? (rec.mode === 'full' && rec.completed ? 'Baseline' : '–') : `${rec.pct}%`, 'Of your 8-week average'], [rec.quotaPts == null ? '–' : rec.quotaPts, 'Quota points (of 30)'], [rec.rank ? `#${rec.rank} of ${rec.of}` : '–', 'Laurel rank, full shifts']]);
-    if (!rec.completed) v = 'Not saved. A shift counts once you finish the cool-down.';
-    else if (rec.mode === 'test') v = 'Test runs aren’t saved. Pick Full shift when you’re ready for a scored one.';
-    else if (!saved) v = 'This browser blocked saving, so the shift isn’t in your history. Copy the CSV below before leaving the page.';
-    else if (rec.mode === 'full' && rec.avg8 == null) v = 'Baseline set. Your next full shift is scored against this one.';
-    else if (rec.mode === 'full') v = rec.rank <= 10 ? `Laurel contender: this shift ranks #${rec.rank} of ${rec.of} full shifts.` : `Ranks #${rec.rank} of ${rec.of} full shifts.`;
-    else if (rec.overCap) v = `Mickey’s rule: ${fmt(rec.quota)} is over the ${fmt(rec.cap)} easy-day cap, so this shift earns no quota points. You’ll tear the carving.`;
-    else if (rec.cap) v = `Easy day held: ${fmt(rec.quota)} against a ${fmt(rec.cap)} cap.`;
-    else v = 'No easy-day cap yet. Do a full shift to set your average.';
-    const of = (a, b) => `${a} of ${b}`;
-    rows = [
-      ['Time', `${rec.minutes} min`], ['Strikes hit', of(rec.strikesHit, rec.strikesTotal)], ['Accuracy', rec.accuracy == null ? '–' : `${rec.accuracy}%`],
-      ['Avg punch speed', rec.avgPunchMph == null ? '–' : `${rec.avgPunchMph} mph`], ['Peak punch speed', rec.peakPunchMph == null ? '–' : `${rec.peakPunchMph} mph`],
-      ['Gas ducked', of(rec.ducks, rec.ducksTotal)], ['Cave-ins dodged', of(rec.dodges, rec.dodgesTotal)], ['Chops', of(rec.chops, rec.chopsTotal)],
-      ['Squats', rec.squats], ['Shuffle distance', `${rec.shuffleFt} ft`], ['High-output time', `${rec.highOutputMin} min`],
-      ['Chain reps', rec.chainReps], ['Laurel push points', fmt(rec.laurelPts)]
-    ];
-    if (rec.beatOffsetMs != null) rows.splice(3, 0, ['On the beat', `${rec.perfectHits} perfect · ${rec.goodHits} good`], ['Beat timing', `${Math.abs(rec.beatOffsetMs)} ms ${rec.beatOffsetMs < 0 ? 'early' : 'late'} on average`]);
-    if (rec.vsBest != null) rows.splice(1, 0, ['Vs your best shift', `${rec.vsBest >= 0 ? '+' : '−'}${fmt(Math.abs(rec.vsBest))} (best ${fmt(rec.bestQuota)})`]);
-    if (rec.bossHp) rows.splice(1, 0, ['Pit Queen', rec.bossDefeated ? `Down in ${rec.bossTimeSec} s` : `Escaped · ${of(rec.bossHits, rec.bossHp)} hits`]);
-    if (rec.room) rows.push(['Room scan', rec.room]);
-  } else if (rec.kind === 'test'){
-    const t = rec.test, p = rec.prev;
-    $('rTitle').textContent = !rec.completed ? 'Test ended early' : rec.preview ? 'Test preview complete' : t.kind === 'baseline' ? 'Baseline set' : 'Retest complete';
-    setResultCells([[t ? t.pushups : '–', 'Max push-ups'], [t ? mmss(t.plankSec) : '–', 'Plank hold'], [t ? mmss(t.wallSec) : '–', 'Wall-sit'], [`${carvStatus().stage}/4`, 'Carving stage']]);
-    if (!rec.completed) v = 'Not saved. Finish all three tests for it to count.';
-    else if (rec.preview) v = 'Previews aren’t saved. Run the test in the headset to set your numbers.';
-    else if (!p) v = 'Week 1 starts today. Your push-up sets are 50% of this max. Log a 100-swing test and a 1-mile run below to finish the baseline.';
-    else if (t.improved) v = `New best on ${t.beat.map(k => ({ pushups:'push-ups', plankSec:'plank', wallSec:'wall-sit' })[k]).join(', ')}. A Carving stage is complete and a sigil is etched into your gauntlets.`;
-    else v = 'No new best this time, so the stage holds. Retest again in 2 weeks.';
-    rows = t ? [['Push-ups', p ? `${t.pushups} (was ${p.pushups})` : t.pushups], ['Plank', p ? `${mmss(t.plankSec)} (was ${mmss(p.plankSec)})` : mmss(t.plankSec)], ['Wall-sit', p ? `${mmss(t.wallSec)} (was ${mmss(p.wallSec)})` : mmss(t.wallSec)], ['Time', `${rec.minutes} min`]] : [['Time', `${rec.minutes} min`]];
-  } else {
-    $('rTitle').textContent = !rec.completed ? 'Carving session ended early' : rec.preview ? 'Carving preview complete' : 'Carving session complete';
-    setResultCells([[rec.pushupSets.join(' · ') || '–', `Push-up sets (target ${rec.pushupTarget})`], [rec.goblet ? `${rec.gobletGood}/${rec.goblet}` : '–', 'Goblet squats at 3-second tempo'], [rec.lunges, 'Reverse lunges'], [rec.marcySets, 'Marcy sets confirmed']]);
-    v = !rec.completed ? 'Not saved. A session counts once you reach the unwrapping.' : rec.preview ? 'Previews aren’t saved.' : `Saved. Now the swings, headset off: ${carvStatus().rx.swings}. Log them below.`;
-    rows = [['Week', rec.week ?? '–'], ['Block', rec.block ?? '–'], ['Time in headset', `${rec.minutes} min`]];
-  }
+  ({ v, rows } = ACTS[rec.act].results(rec, saved));
   $('rVerdict').textContent = v;
+  $('tuneText').textContent = lastResult.tuning || '';
+  $('tuneBox').hidden = $('copyTune').hidden = !lastResult.tuning;
+  $('toJarvis').hidden = !rec.completed || !!rec.preview; $('jarvisNote').hidden = true;
   $('rStats').innerHTML = rows.map(([k, val]) => `<div><dt>${k}</dt><dd>${String(val).replace(/[<>&]/g, '')}</dd></div>`).join('');
   $('results').scrollIntoView({ behavior:'smooth', block:'start' });
 }
@@ -3672,7 +4011,7 @@ function renderHistory(){
   const monday = weekKey(localDate(new Date()));
   $('kWeek').textContent = hist.filter(r => r.date >= monday).length;
   const rows = hist.slice(-12).reverse();
-  $('hTable').tBodies[0].innerHTML = rows.map(r => `<tr><td>${esc(r.date)}</td><td>${esc(r.mode)}</td><td class="r">${esc(fmt(r.quota))}</td><td class="r">${r.pct == null ? '–' : esc(r.pct) + '%'}</td><td class="r">${esc(r.quotaPts)}</td><td class="r">${r.accuracy == null ? '–' : esc(r.accuracy) + '%'}</td><td class="r">${esc(r.squats)}</td><td class="r">${esc(r.chops)}</td></tr>`).join('');
+  $('hTable').tBodies[0].innerHTML = rows.map(r => `<tr><td>${esc(r.date)}</td><td>${esc(r.mode + (r.speed && r.speed !== 'normal' ? ' · ' + r.speed : '') + (r.seated ? ' · seated' : ''))}</td><td class="r">${esc(fmt(r.quota))}</td><td class="r">${r.pct == null ? '–' : esc(r.pct) + '%'}</td><td class="r">${esc(r.quotaPts)}</td><td class="r">${r.accuracy == null ? '–' : esc(r.accuracy) + '%'}</td><td class="r">${esc(r.squats)}</td><td class="r">${esc(r.chops)}</td></tr>`).join('');
   $('hEmpty').hidden = hist.length > 0;
   $('hTable').hidden = hist.length === 0;
 }
@@ -3732,7 +4071,74 @@ function renderRank(){
   $('sigN').textContent = R.sigils;
   drawSigils($('sigCanvas').getContext('2d'), 192, R.sigils);
 }
-function renderAll(){ renderHistory(); renderCarving(); renderLog(); renderRank(); }
+function renderAll(){ renderHistory(); renderCarving(); renderLog(); renderRank(); renderWeek(); }
+
+/* ================= weekly plan =================
+   One planned activity per weekday (editable, saved in options). The page shows the week, ticks what was done
+   from the saved records, and names one thing for today, swapping it for an easy option when both hard days are used. */
+const WK_KINDS = {
+  full:{ name:'Full shift', short:'Full shift', hard:true, act:1 }, easy:{ name:'Easy shift', short:'Easy shift', act:1 },
+  carving:{ name:'Carving session', short:'Carving', hard:true, act:2 }, run_easy:{ name:'Easy run', short:'Easy run', log:true },
+  run_hard:{ name:'Hard run or tempo', short:'Hard run', hard:true, log:true }, kb:{ name:'Kettlebell session', short:'Bells', log:true },
+  marcy:{ name:'Marcy session', short:'Marcy', log:true }, free:{ name:'Your pick', short:'Your pick' }, rest:{ name:'Rest day', short:'Rest' }
+};
+const WK_DEFAULT = ['full', 'run_easy', 'carving', 'easy', 'rest', 'kb', 'rest'];   // Monday first
+const WK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const weekPlan = () => { const w = loadOpts().week; return Array.isArray(w) && w.length === 7 ? w : WK_DEFAULT.slice(); };
+// What was done on each date: [{ kind, hard }]
+function doneByDate(){
+  const c = loadCarv(), out = {}, add = (d, kind, hard) => (out[d] || (out[d] = [])).push({ kind, hard:!!hard });
+  loadHist().forEach(r => { if (r.completed !== false && r.mode !== 'test') add(r.date, r.mode, r.mode === 'full'); });
+  c.sessions.forEach(x => add(x.date, 'carving', true));
+  c.tests.forEach(x => add(x.date, 'test', true));
+  c.logs.forEach(l => { if (l.type !== 'weight') add(l.date, l.type, l.type === 'run_hard' || l.type === 'tt'); });
+  return out;
+}
+let wkAction = null;
+function renderWeek(){
+  const plan = weekPlan(), today = localDate(new Date()), mon = weekKey(today), done = doneByDate();
+  const act2 = actsUnlocked().includes(2), cs = carvStatus();
+  const kindOf = (k) => (k === 'carving' && !act2) ? 'free' : k;
+  let sessions = 0, hard = 0, todayIdx = 0;
+  $('wkStrip').innerHTML = WK_DAYS.map((d, i) => {
+    const date = addDays(mon, i), did = done[date] || [], k = kindOf(plan[i]);
+    sessions += did.length; if (did.some(x => x.hard)) hard++;
+    if (date === today) todayIdx = i;
+    const cls = [date === today ? 'today' : '', did.length ? 'done' : '', date < today ? 'past' : ''].join(' ');
+    const mark = did.length ? '✓' : date < today && k !== 'rest' ? '·' : '';
+    return `<div class="${cls}" title="${esc(WK_KINDS[k].name)}"><b>${d}</b><span>${esc(WK_KINDS[k].short)}</span><i>${mark}</i></div>`;
+  }).join('');
+  // today's one thing
+  let k = kindOf(plan[todayIdx]), note = '';
+  const didToday = done[today] || [];
+  if (act2 && cs.started && cs.due && (k === 'carving' || k === 'free')){ k = 'test'; note = 'Your Carving retest is due.'; }
+  else if (act2 && !cs.started && k === 'carving'){ k = 'test'; note = 'Start Act 2 with the baseline test.'; }
+  const isHard = k === 'test' || (WK_KINDS[k] && WK_KINDS[k].hard);
+  if (isHard && hard >= 2 && !didToday.some(x => x.hard)){ note = `Both hard days are used this week, so go easy instead of a ${(WK_KINDS[k] || { name:'retest' }).name.toLowerCase()}.`; k = 'easy'; }
+  const name = k === 'test' ? (cs.started ? 'Carving retest' : 'Baseline test') : WK_KINDS[k].name;
+  if (didToday.length) $('wkToday').innerHTML = `Done for today. <small>Logged: ${esc(didToday.map(x => (WK_KINDS[x.kind] || { name:x.kind === 'test' ? 'Carving test' : x.kind === 'tt' ? 'Time trial' : x.kind === 'swing_test' ? '100-swing test' : x.kind }).name).join(', '))}. Anything more is a bonus.</small>`;
+  else if (k === 'rest') $('wkToday').innerHTML = `Today: rest. <small>Recovery is part of the plan. A walk counts if you want one.</small>`;
+  else $('wkToday').innerHTML = `Today: <b>${esc(name)}</b>.${note ? ` <small>${esc(note)}</small>` : ''}`;
+  $('wkGo').hidden = !!didToday.length || k === 'rest';
+  $('wkGo').textContent = k === 'free' ? 'Pick one' : WK_KINDS[k] && WK_KINDS[k].log ? 'Log it' : 'Start';
+  wkAction = k;
+  const streak = computeRank().yellow.best;
+  $('wkStats').textContent = `This week: ${sessions} session${sessions === 1 ? '' : 's'} of 3 · ${hard} of 2 hard days · ${streak}.`;
+  // editor
+  if (!$('wkEdit').children.length){
+    $('wkEdit').innerHTML = WK_DAYS.map((d, i) => `<label>${d}<select data-i="${i}">${Object.entries(WK_KINDS).map(([v, o]) => `<option value="${v}">${esc(o.name)}</option>`).join('')}</select></label>`).join('');
+    $('wkEdit').addEventListener('change', (e) => { const o = loadOpts(), w = weekPlan(); w[+e.target.dataset.i] = e.target.value; o.week = w; saveOpts(o); opts.week = w; renderWeek(); });
+  }
+  [...$('wkEdit').querySelectorAll('select')].forEach((sel, i) => { sel.value = plan[i]; });
+}
+$('wkGo').addEventListener('click', () => {
+  const k = wkAction, go = (id) => $(id).scrollIntoView({ behavior:'smooth', block:'start' });
+  if (k === 'full' || k === 'easy'){ $(k === 'full' ? 'mFull' : 'mEasy').checked = true; go('play'); }
+  else if (k === 'carving' || k === 'test') go('act2');
+  else if (WK_KINDS[k] && WK_KINDS[k].log){ $('lType').value = k; $('lDate').value = localDate(new Date()); renderLog(); go('log'); }
+  else go('play');
+});
+
 
 $('lType').addEventListener('change', renderLog);
 $('logForm').addEventListener('submit', (e) => {
@@ -3769,7 +4175,7 @@ async function copyText(text, btn){
     setTimeout(() => { btn.textContent = old; }, 1500);
   } catch (e) {
     const ta = $('csvOut'); ta.hidden = false; ta.value = text; ta.focus(); ta.select();
-    $('copyNote').textContent = 'Copying was blocked here. The CSV is selected in the box above; copy it from there.';
+    $('copyNote').textContent = 'Copying was blocked here. The text is selected in the box above; copy it from there.';
   }
 }
 
@@ -3778,7 +4184,7 @@ const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 
 function moveToward(p, t, maxd){ tv.subVectors(t, p); const d = tv.length(); if (d <= maxd) p.copy(t); else p.addScaledVector(tv, maxd / d); }
 
 function simUpdate(dt){
-  if (AUTOPILOT) (game.act === 1 ? autopilot : autopilot2)(dt); else manual(dt);
+  if (AUTOPILOT) ACTS[game.act].autopilot(dt); else manual(dt);
   sim.head.x += clamp(sim.headT.x - sim.head.x, -1.6 * dt, 1.6 * dt);
   sim.head.y += clamp(sim.headT.y - sim.head.y, -(sim.vy || 1.4) * dt, (sim.vy || 1.4) * dt);
   for (let k = 0; k < 2; k++) moveToward(sim.hand[k], sim.handT[k], 5 * dt);
@@ -3791,13 +4197,7 @@ function manual(dt){
   const H = game.H, k = sim.keys, down = k.KeyS || k.ArrowDown || k.Space || sim.duck;
   sim.vy = 1.4;
   const ph = game.phase;
-  if (game.act === 2 && (ph.kind === 'set' || ph.kind === 'test')){
-    const mv = ph.move;
-    if (MOVES[mv].floor) sim.headT.y = down ? 0.3 : 0.55;
-    else if (mv === 'wallsit') sim.headT.y = down ? 0.62 * H : H;
-    else sim.headT.y = down ? (mv === 'lunge' ? 0.78 : 0.7) * H : H;
-    if (mv === 'goblet') sim.vy = 0.25;
-  } else sim.headT.y = down ? 0.72 * H : H;
+  if (!ACTS[game.act].pose?.(ph, H, down)) sim.headT.y = down ? 0.72 * H : H;
   plane.constant = -(sim.head.z - 0.45);
   camera.updateMatrixWorld();
   ray.setFromCamera(sim.ndc, camera);
@@ -3906,7 +4306,7 @@ function setWorld(kind){
   scene.background = ar ? null : new THREE.Color(0x120604);
   scene.fog = ar ? null : new THREE.FogExp2(0x120604, 0.045);
   renderer.setClearColor(0x000000, ar ? 0 : 1);
-  if (game){ mine.visible = game.act === 1 && !ar; hideout.visible = game.act === 2 && !ar; game.world = kind; }
+  if (game){ showAct(game.act, ar); game.world = kind; }
   portal.userData.face.visible = !ar; portal.userData.mask.visible = ar; portal.userData.punch.visible = ar;
   scene.environment = ar ? ENV.ar : ENV.vr; scene.environmentIntensity = ar ? 0.8 : 0.4;
 }
@@ -3972,7 +4372,7 @@ function enterDesk(act = 1, gkind = null){
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   camera.rotation.set(-0.08, 0, 0);
-  newGame('desk', act, gkind, act === 2);
+  newGame('desk', act, gkind, !!ACTS[act].deskPreview);
 }
 
 let lastT = performance.now();
@@ -4016,9 +4416,27 @@ $('cVR').addEventListener('click', () => enterXR('vr', 2, 'carving'));
 $('cDesk').addEventListener('click', () => enterDesk(2, 'carving'));
 $('tAR').addEventListener('click', () => enterXR('ar', 2, 'test'));
 $('tDesk').addEventListener('click', () => enterDesk(2, 'test'));
-$('again').addEventListener('click', () => $(lastResult && lastResult.rec.act === 2 ? 'act2' : 'play').scrollIntoView({ behavior:'smooth' }));
+$('again').addEventListener('click', () => $(ACTS[lastResult ? lastResult.rec.act : 1].section).scrollIntoView({ behavior:'smooth' }));
 $('copyRow').addEventListener('click', (e) => { if (lastResult) copyText(toCSV([lastResult.rec]), e.currentTarget); });
 $('copyAll').addEventListener('click', (e) => copyText(toCSV(loadHist()), e.currentTarget));
+// One line for Jarvis: the session plus its tuning report, as single-line JSON so a one-line text box keeps it whole.
+function jarvisLine(rec, tuning){
+  const j = ACTS[rec.act].jarvis(rec);
+  return 'HELLDIVER v1 ' + JSON.stringify({ id:`hd-${rec.ts}`, date:rec.date, act:rec.act, what:j.what, line:j.line, hard:j.hard, min:rec.minutes, tuning:tuning || '' });
+}
+$('toJarvis').addEventListener('click', async (e) => {
+  if (!lastResult) return;
+  await copyText(jarvisLine(lastResult.rec, lastResult.tuning), e.currentTarget);
+  const url = opt('jarvis');
+  $('jarvisNote').hidden = false;
+  $('jarvisNote').textContent = url ? 'Copied. Jarvis is opening in a new tab: paste into its message box and send.' : 'Copied. Open Jarvis, paste into its message box and send. (Save your Jarvis link in Settings to open it from here.)';
+  if (url) window.open(url, '_blank', 'noopener');
+});
+$('copyTune').addEventListener('click', (e) => { if (lastResult && lastResult.tuning) copyText(lastResult.tuning, e.currentTarget); });
+$('copyTunes').addEventListener('click', (e) => {
+  let a = []; try { a = JSON.parse(localStorage.getItem(TUNE_KEY) || '[]'); } catch (err) { /* ignore */ }
+  copyText(a.length ? a.map(x => x.text).join('\n\n') : 'No headset tuning reports saved on this device yet.', e.currentTarget);
+});
 let clearArmed = false;
 $('clearHist').addEventListener('click', (e) => {
   const b = e.currentTarget;
@@ -4040,10 +4458,32 @@ async function checkXR(){
     : 'This browser can’t start a headset session. Open the page in the Quest 3 browser to play.';
   renderCarving();
 }
+// Acts past the bookmark are hidden entirely: no section, no link, no title.
+function applyBookmark(){
+  const bm = getBookmark(), open = actsUnlocked();
+  $('bmBook').value = String(bm.book); $('bmCh').value = String(bm.ch);
+  $('actLinks').innerHTML = open.map(n => `<a href="#${ACTS[n].section}">${esc(ACTS[n].nav)}</a>`).join('');
+  for (const n of Object.keys(ACTS).map(Number)) $(ACTS[n].section).hidden = !open.includes(n);
+  if ($('wkStrip').children.length) renderWeek();
+  const ahead = Object.keys(ACTS).length - open.length;
+  $('bmNote').textContent = (ahead ? `${ahead} more act${ahead > 1 ? 's' : ''} unlock${ahead > 1 ? '' : 's'} as you read on. ` : '')
+    + 'Nothing past your bookmark appears in the game. Move it forward as you read.';
+}
+function saveBookmark(){
+  const book = clamp(parseInt($('bmBook').value, 10) || 1, 1, 7), ch = clamp(parseInt($('bmCh').value, 10) || 1, 1, 99);
+  const o = loadOpts(); o.bookmark = { book, ch }; saveOpts(o); opts.bookmark = o.bookmark;
+  applyBookmark();
+}
+$('bmBook').addEventListener('change', saveBookmark);
+$('bmCh').addEventListener('change', saveBookmark);
+applyBookmark();
+renderSettings();
 renderAll();
 checkXR();
+// Offline support (installable app). Only over https, so the local preview never caches.
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // Test hooks (read-only use by the automated checks).
-window.__hd = {
+window.__hd = { tune, ACTS, 
   get game(){ return game; }, hands, head, playRoot, breach, music, audio, SPB, sim, hud, loadHist, loadCarv, saveCarv, computeRank, toCSV, THREE, scene, camera, setWorld, renderer,
   setTimescale(v){ TIMESCALE = clamp(v, 1, 40); },
   testPlanes(list){ return processPlanes(list.map(p => ({ ...p, matrix:new THREE.Matrix4().fromArray(p.matrix) }))); },
