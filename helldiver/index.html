@@ -2475,10 +2475,14 @@ function boardStep(g){
   for (const h of hands){
     if (!h.valid) continue;
     const p = board.mesh.worldToLocal(h.world.clone());
-    const hit = Math.abs(p.z) < 0.07 && BOARD_BTN.find(b => { const x0 = (b.x / 640 - 0.5) * 0.52, x1 = ((b.x + b.w) / 640 - 0.5) * 0.52, y0 = (0.5 - (b.y + b.h) / 420) * 0.34, y1 = (0.5 - b.y / 420) * 0.34; return p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1; });
-    const was = board.armed[h.i];
-    board.armed[h.i] = hit ? hit.id : null;
-    if (!hit || was === hit.id) continue;      // one press per touch
+    const hit = Math.abs(p.z) < 0.07 && BOARD_BTN.find(b => {
+      if (g.act !== 1 && (b.id === 'slower' || b.id === 'normal' || b.id === 'faster')) return false; const x0 = (b.x / 640 - 0.5) * 0.52, x1 = ((b.x + b.w) / 640 - 0.5) * 0.52, y0 = (0.5 - (b.y + b.h) / 420) * 0.34, y1 = (0.5 - b.y / 420) * 0.34; return p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1; });
+    // press = rest a gauntlet on a button for 0.3 s; it fires once per touch
+    const st = board.armed[h.i] || (board.armed[h.i] = { id:null, t:0, fired:false });
+    if (!hit){ st.id = null; continue; }
+    if (st.id !== hit.id){ st.id = hit.id; st.t = performance.now(); st.fired = false; }
+    if (st.fired || performance.now() - st.t < 300) continue;
+    st.fired = true;
     const v = opt('volume');
     if (hit.id === 'vol-') setOpt('volume', Math.max(0, +(v - 0.1).toFixed(1)));
     else if (hit.id === 'vol+') setOpt('volume', Math.min(1, +(v + 0.1).toFixed(1)));
@@ -2519,10 +2523,11 @@ const tune = {
   note(kind, v, thr, extra){
     if (!this.d) return;
     const e = this.d.ev[kind] || (this.d.ev[kind] = { thr, vals:[], ok:0, n:0, why:{} });
-    e.thr = thr; e.n++; if (v >= thr) e.ok++;
-    if (e.vals.length < 600) e.vals.push(+v.toFixed(3));
+    e.thr = thr; e.n++;
+    if (extra && extra.ok != null ? extra.ok : v >= thr) e.ok++;
+    if (v != null && e.vals.length < 600) e.vals.push(+v.toFixed(3));
     if (extra && extra.why) e.why[extra.why] = (e.why[extra.why] || 0) + 1;
-    if (extra && extra.d != null){ (e.ds || (e.ds = [])).length < 600 && e.ds.push(+extra.d.toFixed(3)); }
+    if (extra && extra.d != null && extra.d < 9){ (e.ds || (e.ds = [])).length < 600 && e.ds.push(+extra.d.toFixed(3)); }
   },
   // A dip is one down-and-up movement. depth rises as you go down; it starts past `begin` and ends back under it.
   // Its deepest point is noted against thr, which also catches the shallow ones that never counted.
@@ -2551,7 +2556,7 @@ const tune = {
     lines.push(`H ${g.H.toFixed(2)} m · fps ${fps.toFixed(0)} · target ${perf.target || '–'} · slow frames ${d.frames ? (100 * d.slow / d.frames).toFixed(1) : 0}% · hand lost ${d.lost}× · re-centers ${d.recenters} · bake ${BAKE_MS} ms · speed ${opt('speed')} · space ${opt('space')}${opt('seated') ? ' · seated' : ''}`);
     const UNIT = { punch:'m/s', crest:'m/s', venom:'m/s', duck:'of H', bossDuck:'of H', dodge:'m', bossDodge:'m', squat:'of H', chain:'m', pushup:'m', goblet:'of H', gobletTempo:'s', lunge:'of H', plank:'s', wallsit:'s' };
     for (const [k, e] of Object.entries(d.ev)){
-      const near = e.vals.filter(v => v < e.thr && v >= 0.7 * e.thr).length;
+      const near = k === 'punch' ? (e.why.slow || 0) + (e.why.wide || 0) : e.vals.filter(v => v < e.thr && v >= 0.7 * e.thr).length;
       let t = `${k.padEnd(11)} ${e.ok}/${e.n} · p10 ${n2(q(e.vals, 0.1))} p50 ${n2(q(e.vals, 0.5))} p90 ${n2(q(e.vals, 0.9))} ${UNIT[k] || ''} (thr ${n2(e.thr)}) · near-miss ${near}`;
       if (e.ds) t += ` · reach p50 ${n2(q(e.ds, 0.5))} m`;
       const w = Object.entries(e.why).map(([a, b]) => `${b} ${a}`).join(', ');
@@ -2618,7 +2623,7 @@ const ACTS = {
 function showAct(act, ar){ for (const [n, a] of Object.entries(ACTS)) a.show(+n === act, ar); }
 
 /* ---- reading bookmark: how far into the books the player has read. Acts past it stay hidden. ---- */
-const BOOKMARK_DEFAULT = { book:1, ch:13 };
+const BOOKMARK_DEFAULT = { book:1, ch:16 };
 const getBookmark = () => Object.assign({}, BOOKMARK_DEFAULT, loadOpts().bookmark);
 const reached = (at, bm = getBookmark()) => bm.book > at.book || (bm.book === at.book && bm.ch >= at.ch);
 const actsUnlocked = () => Object.keys(ACTS).map(Number).filter(n => reached(ACTS[n].at));
@@ -2728,7 +2733,7 @@ function nextPhase(){
   const g = game;
   if (g.phase.kind === 'calib'){
     const s = g.calib.slice().sort((a, b) => a - b);
-    g.H = s.length ? clamp(s[Math.floor(s.length / 2)], 1.2, 2.1) : 1.7;
+    g.H = s.length ? clamp(s[Math.floor(s.length / 2)], g.seated ? 0.85 : 1.2, 2.1) : (g.seated ? 1.2 : 1.7);
     if (g.src === 'xr') setRoot();
     setMsg('CALIBRATED', '#45d3cb', 1.2);
     ACTS[g.act].calibrated?.(g);
@@ -3103,7 +3108,7 @@ function updStrike(z){
       if (!h.valid) continue;
       const dd = h.local.distanceTo(hp);
       if (dd < (z.nearD ?? 9)){ z.nearD = dd; z.nearS = h.speed; }
-      if (h.speed >= 0.9 && dd < (z.fastD ?? 9)) z.fastD = dd;
+      if (h.speed >= 0.9 && dd < (z.fastD ?? 9)){ z.fastD = dd; z.fastS = h.speed; }
       if (h.speed < 0.9 || dd > 0.17) continue;
       if (!z.practice) tune.note('punch', h.speed, 0.9, { d:dd });
       z.dead = true; z.handoff = true; flingSnake(z, h);
@@ -3122,7 +3127,7 @@ function updStrike(z){
       setMsg('BITTEN', '#ff3b2f', 0.7); sfx.miss(); buzz(0, 0.25, 80); buzz(1, 0.25, 80);
       // why it missed: fast but wide, close but slow, or no hand near it
       const why = (z.fastD ?? 9) <= 0.3 ? 'wide' : (z.nearD ?? 9) <= 0.17 ? 'slow' : 'no-hand-near';
-      tune.note('punch', why === 'slow' ? z.nearS : why === 'wide' ? 0.9 : 0, 0.9, { why, d:why === 'wide' ? z.fastD : z.nearD ?? 0 });
+      tune.note('punch', why === 'slow' ? z.nearS : why === 'wide' ? z.fastS : null, 0.9, { why, ok:false, d:why === 'wide' ? z.fastD : z.nearD });
     }
   }
 }
@@ -3752,9 +3757,11 @@ function setStep(dt){
       r.floorT += dt; r.win.push([r.t, y]);
       while (r.win.length && r.t - r.win[0][0] > 2.0) r.win.shift();
       if (r.floorT > 1.0){
-        const top = Math.max(...r.win.map(w => w[1]));
+        // "up" is judged against the top you went down from. A rolling top would sink to the bottom
+        // while you grind or rest down there, and count a rep you never pressed.
+        const top = r.state === 'down' ? r.downTop : Math.max(...r.win.map(w => w[1]));
         tune.dip('pushup', top - y, 0.05, 0.13);
-        if (r.state === 'up' && y < top - 0.13) r.state = 'down';
+        if (r.state === 'up' && y < top - 0.13){ r.state = 'down'; r.downTop = top; }
         else if (r.state === 'down' && y > top - 0.05){ r.state = 'up'; repDone(r); }
       }
     }
@@ -3786,7 +3793,7 @@ function setStep(dt){
   // --- end conditions ---
   let done = el >= ph.max || r.confirmed;
   if (ph.target && !MOVES[ph.move].confirm && r.reps >= ph.target) done = true;
-  if (ph.move === 'pushup_max' && r.reps > 0 && (r.t - r.lastRepAt > 6 || y > 1.2)) done = true;
+  if (ph.move === 'pushup_max' && r.reps > 0 && (r.t - r.lastRepAt > (r.state === 'down' ? 12 : 6) || y > 1.2)) done = true;
   if ((ph.move === 'plank' || ph.move === 'wallsit') && r.started && r.outT > 1.2) done = true;
   if (done){
     if (!r.doneAt) r.doneAt = r.t;

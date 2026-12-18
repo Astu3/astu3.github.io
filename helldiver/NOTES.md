@@ -2,7 +2,7 @@
 
 A Red Rising–inspired fitness game for Adam's Meta Quest 3, played in the Quest browser (WebXR, three.js r170 from jsDelivr). Everything lives in `index.html`: the page (HTML/CSS) and one `<script type="module">` with the game. No build step.
 
-**Spoilers:** Adam is reading *Red Rising* for the first time (as of Dec 18, 2026 he had just reached chapter 13, right after Darrow is carved). Never add story content, names, places or reveals from later in the book. Ask how far he's read before adding anything new from the story. The page's reading bookmark (below) is the running record; it starts at book 1, chapter 13.
+**Spoilers:** Adam is reading *Red Rising* for the first time (as of Dec 18, 2026 he has finished chapter 16). Never add story content, names, places or reveals from later in the book. Ask how far he's read before adding anything new from the story. The page's reading bookmark (below) is the running record; it starts at book 1, chapter 16 (the default for a device that hasn't set one).
 
 ## Run it
 
@@ -99,7 +99,7 @@ Staying on three.js: another web engine runs on the same Quest GPU, and a native
 
 - Baseline/retest (`testPlan`): max push-ups, plank hold, wall-sit, all counted from headset height. A retest that beats any number completes a Carving stage (max 4) and earns a sigil.
 - Carving session (`carvingPlan`): 3 rounds of push-ups (50/60/70% of latest max by 2-week block), goblet squats (3-second lowering checked by head descent ≥2.4 s), reverse lunges, Marcy rows and press (confirmed by trigger or pinch), then a sigil check and the "unwrapping" (swings with the headset off).
-- Rep thresholds (in `setStep`): push-up down = 0.13 m below the 2-s rolling top, up = within 0.05 m; goblet 0.92H→0.74H; lunge 0.94H→0.84H; plank band 0.12–0.95 m; wall-sit band 0.45H–0.8H. H = calibrated standing eye height.
+- Rep thresholds (in `setStep`): push-up down = 0.13 m below the 2-s rolling top, up = within 0.05 m of the top you went down from (`r.downTop`; a rolling top used to sink while you held the bottom and count a phantom rep). The max test ends 6 s after the last rep at the top, or 12 s if you're still down mid-grind; goblet 0.92H→0.74H; lunge 0.94H→0.84H; plank band 0.12–0.95 m; wall-sit band 0.45H–0.8H. H = calibrated standing eye height.
 - Body hologram grows and turns gold with each stage; sigil glyphs (original designs) show on the back of the gauntlets.
 
 ## Color Rank (`computeRank`)
@@ -118,6 +118,7 @@ Gray (5K: continuous with all splits <10:29 / 9:45 per mile / 9:01 per mile), Ob
 ## Tuning recorder (`tune`)
 
 Every hit-or-miss decision notes the measured value and its threshold (all "higher is better"): punch speed and reach per strike (misses classed `wide` = fast but >0.17 m, `slow` = close but under 0.9 m/s, `no-hand-near`), duck depth as a fraction of H, dodge offset, boss ducks/dodges, crest hits, chain separations (including pulls that came back short), squat dips (shallow ones too, outside gas), push-up depth below the rolling top, goblet depth and lowering time, lunge depth, and each time a plank or wall-sit left its height band. Also: H, fps and slow-frame share, controller drop-outs, re-centers, texture bake time (`BAKE_MS`), and the comfort settings.
+- Punch misses are noted with `ok:false` (a fast-but-wide miss used to tally as a success); `no-hand-near` misses add no speed value.
 - `tune.report(g)` builds a short text block (p10/p50/p90 per kind, near-misses = failures within 70% of the threshold). It shows under "Tuning report" on the results page with "Copy tuning report". Headset sessions keep the last 6 in `helldiver.v1.tuning` ("Copy saved tuning reports" in Your shifts).
 - Desk previews show a report too, but their numbers are bot numbers (and fps is inflated by `?timescale`).
 
@@ -135,7 +136,7 @@ Every hit-or-miss decision notes the measured value and its threshold (all "high
 
 ## Comfort settings
 
-Page section "Settings" (saved in options): hazard speed (slower ×1.18 / normal / faster ×0.88 on hazard travel time and the gaps between hazards; recorded as `speed` on the shift and shown in history), play space (small = 0.8× floor square and room-scan warnings), seated shift (Act 1: "SIT TALL" calibration, no squats; ducks and dodges are leans), music volume, and the Jarvis link. In the headset, a touch board appears at your left during the Act 1 warm-up and Act 2's table: music −/+, hazard speed (Act 1), Done.
+Page section "Settings" (saved in options): hazard speed (slower ×1.18 / normal / faster ×0.88 on hazard travel time and the gaps between hazards; recorded as `speed` on the shift and shown in history), play space (small = 0.8× floor square and room-scan warnings), seated shift (Act 1: "SIT TALL" calibration, no squats; ducks and dodges are leans), music volume, and the Jarvis link. In the headset, a touch board appears at your left during the Act 1 warm-up and Act 2's table: music −/+, hazard speed (Act 1), Done. A press needs the gauntlet held on a button for 0.3 s, so warm-up arm circles sweeping through it change nothing. Seated calibration allows an eye height down to 0.85 m (standing: 1.2 m).
 
 ## How it was tested
 
