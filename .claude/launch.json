@@ -132,6 +132,17 @@
         "gradeladder"
       ],
       "port": 3024
+    },
+    {
+      "name": "Helldiver Shift",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "serve",
+        "-p",
+        "3025",
+        "helldiver"
+      ],
+      "port": 3025
     }
   ]
 }

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="53%" r="55%"><stop offset="0" stop-color="#ffe3a0"/><stop offset=".16" stop-color="#ff8a35"/><stop offset=".45" stop-color="#8c2a12"/><stop offset="1" stop-color="#1a0a06"/></radialGradient>
+    <clipPath id="c"><rect width="512" height="512" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect width="512" height="512" fill="url(#g)"/>
+    <path fill-rule="evenodd" fill="#5a2213" opacity=".6" d="M0 0H512V512H0ZM350 270 L339 303 L309 326 L279 356 L238 337 L197 333 L161 309 L172 270 L169 235 L195 205 L238 202 L276 195 L319 204 L340 236Z"/>
+    <path fill-rule="evenodd" fill="#3d170c" opacity=".85" d="M0 0H512V512H0ZM414 270 L383 314 L355 353 L308 375 L256 395 L193 397 L148 360 L108 321 L110 270 L109 219 L160 190 L201 160 L256 140 L317 148 L360 183 L381 227Z"/>
+    <path fill-rule="evenodd" fill="#1f0b06" d="M0 0H512V512H0ZM461 270 L446 330 L413 384 L370 440 L291 441 L216 466 L140 442 L106 378 L59 332 L41 270 L73 213 L94 153 L140 97 L222 102 L294 84 L355 122 L423 149 L474 202Z"/>
+    <path d="M250 330c34-30-40-46 12-82s92 8 140-34" fill="none" stroke="#7a1a0c" stroke-width="34" stroke-linecap="round"/>
+    <path d="M250 330c34-30-40-46 12-82s92 8 140-34" fill="none" stroke="#e0461c" stroke-width="12" stroke-linecap="round" opacity=".7"/>
+    <ellipse cx="410" cy="206" rx="40" ry="28" fill="#a3240f"/>
+    <circle cx="424" cy="198" r="7" fill="#ffd36b"/>
+  </g>
+</svg>

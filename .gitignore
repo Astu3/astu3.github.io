@@ -16,6 +16,7 @@
 !/choreboard/
 !/advent/
 !/gradeladder/
+!/helldiver/
 !/.claude/
 /.claude/*
 !/.claude/launch.json
