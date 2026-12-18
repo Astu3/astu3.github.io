@@ -245,21 +245,23 @@ textarea{width:100%;min-height:120px;background:var(--bg2);color:var(--ink);bord
   <h2>How a full shift runs</h2>
   <div class="tl">
     <div><span>Lift down</span><i style="width:11%;background:#7a3a22"></i><b>3:00</b></div>
-    <div><span>The shift</span><i style="width:61%"></i><b>16:40</b></div>
+    <div><span>The shift</span><i style="width:61%"></i><b>17:00</b></div>
     <div><span>Laurel push</span><i style="width:11%;background:var(--amber)"></i><b>3:00</b></div>
     <div><span>Break the chains</span><i style="width:6%;background:#e07a3a"></i><b>~1:30</b></div>
     <div><span>Lift up</span><i style="width:11%;background:#5c4a44"></i><b>3:00</b></div>
   </div>
-  <p class="note">The shift is 16 rounds of 40 seconds work and 20 seconds venting, with a 60-second vent after round 8. Rounds rotate through the four hazards, then mix them.</p>
+  <p class="note">The shift is 16 rounds of 40 seconds work and 20 seconds venting, with a 60-second vent after round 8. Rounds rotate through the four hazards, then mix them. Round 16 is a 60-second fight with the Pit Queen.</p>
   <div class="moves">
     <div style="--c:#e0461c"><h3>Pitvipers</h3><p>Punch through the snake's head before it strikes. Counted by hand speed at contact; faster hits score more.</p></div>
     <div style="--c:var(--gas)"><h3>Gas pockets</h3><p>Squat under the green band as it passes. Your head has to drop below 82% of your standing height.</p></div>
     <div style="--c:var(--teal)"><h3>Cave-ins</h3><p>The floor glows red on one side. Shuffle across to the teal side before the rocks drop.</p></div>
     <div style="--c:var(--amber)"><h3>Drill the vein</h3><p>Both hands to the high ore, then chop diagonally down to the low ore. One rep per chop.</p></div>
+    <div style="--c:#ff3b2f"><h3>The Pit Queen</h3><p>A giant pitviper closes the shift. Shuffle clear of her lunge, duck her sweep, punch away her venom. Each time she misses, she's dazed: punch the glowing crest on her head. At zero, hands high, then smash down.</p></div>
   </div>
   <div class="score">
     <h2 style="margin-top:30px">Scoring</h2>
     <p>Each shift's quota is compared with your average for full shifts over the last 8 weeks. Matching it earns 20 quota points; beating it by 15% earns all 30. Easy shifts are capped at 70% of that average. Go over the cap and the shift earns no quota points (Mickey's rule). Laurel rank is where this shift's quota sits among all your full shifts; top 10 makes it a Laurel contender.</p>
+    <p>Hazards land on the beat. A punch that connects on the beat scores PERFECT (1.5× points); close to it scores GOOD (1.2×). Your gauntlets flash on every beat. During a full shift, the top-right of the board shows how far ahead of or behind your best full shift you are at that moment.</p>
     <p class="note">Squats, shuffle distance, punch speed and time at high output are logged for your tracker; they don't change the quota beyond the moves above.</p>
   </div>
 </section>
@@ -305,13 +307,13 @@ const FONT = '"Barlow Condensed", Impact, sans-serif';
 let game = null, xrSession = null, lastResult = null, currentWorld = 'desk';
 
 /* ================= Act 1 plan ================= */
-const THEMES = ['strike','gas','collapse','drill','strike','gas','collapse','drill','mixed','gas','collapse','drill','strike','mixed','collapse','mixed'];
-const THEME_NAME = { strike:'Pitvipers', gas:'Gas pockets', collapse:'Cave-ins', drill:'Drill the vein', mixed:'Full shift', laurel:'Laurel push' };
-const THEME_CUE = { strike:'PUNCH THROUGH', gas:'DUCK THE GAS', collapse:'SHUFFLE CLEAR', drill:'HIGH TO LOW', mixed:'EVERYTHING', laurel:'ALL OUT' };
+const THEMES = ['strike','gas','collapse','drill','strike','gas','collapse','drill','mixed','gas','collapse','drill','strike','mixed','collapse','boss'];
+const THEME_NAME = { strike:'Pitvipers', gas:'Gas pockets', collapse:'Cave-ins', drill:'Drill the vein', mixed:'Full shift', laurel:'Laurel push', boss:'Pit Queen' };
+const THEME_CUE = { strike:'PUNCH THROUGH', gas:'DUCK THE GAS', collapse:'SHUFFLE CLEAR', drill:'HIGH TO LOW', mixed:'EVERYTHING', laurel:'ALL OUT', boss:'BRING HER DOWN' };
 // seconds between spawns at full intensity (then snapped to the beat)
 const RATES = {
   strike:{ strike:0.85 }, gas:{ gas:2.6, strike:1.6 }, collapse:{ collapse:3.0, strike:1.7 },
-  drill:{ chop:true }, mixed:{ strike:1.3, gas:4.6, collapse:5.2 }, laurel:{ strike:0.9, gas:3.6, collapse:4.2 }
+  drill:{ chop:true }, boss:{}, mixed:{ strike:1.3, gas:4.6, collapse:5.2 }, laurel:{ strike:0.9, gas:3.6, collapse:4.2 }
 };
 const GAS_T = 2.6, WARN_T = 1.7, STRIKE_T = 1.5;
 const SHIFT_BPM = 128, CARV_BPM = 96;
@@ -322,9 +324,9 @@ const TABLE_TIPS = ['Hip openers','Arm circles','Slow bodyweight squats','Should
 function buildPlan(mode){
   const test = mode === 'test';
   const p = [{ kind:'calib', name:'Calibrate', dur:5 }, { kind:'warm', name:'Lift down', dur:test ? 20 : 180 }];
-  const themes = test ? ['strike','gas','collapse','drill'] : THEMES;
+  const themes = test ? ['strike','gas','collapse','drill','boss'] : THEMES;
   themes.forEach((theme, i) => {
-    p.push({ kind:'work', name:`Round ${i + 1}/${themes.length}`, theme, dur:test ? 20 : 40 });
+    p.push({ kind:'work', name:`Round ${i + 1}/${themes.length}`, theme, dur:theme === 'boss' ? (test ? 40 : 60) : test ? 20 : 40 });
     p.push({ kind:'vent', name:'Vent', dur:test ? 8 : (i === 7 ? 60 : 20), nextName:THEME_NAME[themes[i + 1]] || 'Laurel push' });
   });
   p.push({ kind:'laurel', name:'Laurel push', theme:'laurel', dur:test ? 30 : 180 });
@@ -544,6 +546,14 @@ const mat = {
   snake: new THREE.MeshStandardMaterial({ map:TX.skin, emissiveMap:TX.skinGlow, emissive:0xff7a2a, emissiveIntensity:2.2, roughness:0.35, metalness:0.2 }),
   snakeBody: new THREE.MeshStandardMaterial({ map:rep(TX.skin, 1, 1), emissiveMap:rep(TX.skinGlow, 1, 1), emissive:0xff6a20, emissiveIntensity:1.8, roughness:0.4, metalness:0.2 }),
   eye: new THREE.MeshBasicMaterial({ color:0xffe27a }),
+  bossBody: new THREE.MeshStandardMaterial({ map:rep(TX.skin, 4, 2), emissiveMap:rep(TX.skinGlow, 4, 2), emissive:0xff4a10, emissiveIntensity:1.7, roughness:0.4, metalness:0.25 }),
+  bossHead: new THREE.MeshStandardMaterial({ map:rep(TX.skin, 2, 2), emissiveMap:rep(TX.skinGlow, 2, 2), emissive:0xff5a18, emissiveIntensity:2, roughness:0.35, metalness:0.25 }),
+  bossEye: new THREE.MeshBasicMaterial({ color:0xffe27a }),
+  bossEyeGlow: new THREE.SpriteMaterial({ map:TX.glow, color:0xffa020, blending:add, depthWrite:false, transparent:true, opacity:0.8 }),
+  venom: new THREE.MeshBasicMaterial({ color:0xb8f04a }),
+  venomGlow: new THREE.SpriteMaterial({ map:TX.glow, color:0x9ad030, blending:add, depthWrite:false, transparent:true, opacity:0.8 }),
+  sweepEdge: new THREE.MeshBasicMaterial({ color:0xff4a2a, transparent:true, opacity:0.9, blending:add, depthWrite:false, side:THREE.DoubleSide }),
+  sweepGlow: new THREE.MeshBasicMaterial({ color:0xff3a1a, transparent:true, opacity:0.3, blending:add, depthWrite:false, side:THREE.DoubleSide }),
   fang: new THREE.MeshStandardMaterial({ color:0xf2e8d8, roughness:0.3 }),
   eyeGlow: new THREE.SpriteMaterial({ map:TX.glow, color:0xffb030, blending:add, depthWrite:false, transparent:true }),
   ore: new THREE.MeshStandardMaterial({ color:0xffe08a, emissive:0xffb020, emissiveIntensity:1.6, roughness:0.2, metalness:0.3, flatShading:true }),
@@ -629,6 +639,7 @@ const burst = (p, color, n) => emit(sparks, p, color, n, 3, 2.2, 0.5);
 /* ================= physics: tumbling bodies, a flung-snake ragdoll, the chain, contact shadows ================= */
 // Everything here is cosmetic: it runs in playRoot coordinates (floor at y = 0) and never decides a score.
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+const TV2 = new THREE.Vector3(), TV3 = new THREE.Vector3(), CP = new THREE.Vector3();
 const UPY = new THREE.Vector3(0, 1, 0), ROLL90 = new THREE.Quaternion().setFromAxisAngle(UPY, Math.PI / 2);
 
 // Rigid bodies drawn as one instanced mesh per kind (rocks, chain links, ore shards): sphere collisions, floor bounce, rolling.
@@ -643,20 +654,51 @@ function spawnBody(pool, o){
   if (pool.list.length >= pool.N) pool.list.shift();
   const b = { p:o.p.clone(), v:o.v ? o.v.clone() : new THREE.Vector3(), w:o.w ? o.w.clone() : new THREE.Vector3(),
     q:new THREE.Quaternion().setFromEuler(E.set(Math.random() * 6, Math.random() * 6, Math.random() * 6)),
-    s:o.s, r:o.r, life:o.life ?? 4, rest:o.rest ?? 0.35, held:!!o.held, onLand:o.onLand || null, age:0, sink:0, landed:false, touchT:0 };
+    s:o.s, r:o.r, life:o.life ?? 4, rest:o.rest ?? 0.35, held:!!o.held, onLand:o.onLand || null, age:0, fade:0, landed:false, touchT:0 };
   pool.list.push(b);
   return b;
+}
+// Real-room surfaces from the Quest's room scan (mixed reality only): flat tops that things land on,
+// and walls they bounce off. playRoot coordinates. Empty in VR and the screen preview.
+let roomCols = [];
+const _w = new THREE.Vector3();
+function setRoomColliders(list){ roomCols = list || []; }
+// The highest flat surface under (x, z) that a body's underside was above on the previous step, or the floor.
+function groundAt(x, z, prevBottom){
+  let y = 0;
+  for (const c of roomCols) if (c.type === 'h' && c.y > y && c.y <= prevBottom + 0.02 && pointInPoly(x, z, c.poly)) y = c.y;
+  return y;
+}
+// Push a sphere out of any wall it overlaps, reflecting its velocity if one is given.
+// Returns true once the sphere has gone through the breach (behind your real wall), so the caller can fade it out.
+function hitWalls(p, r, v, rest){
+  let through = false;
+  for (const c of roomCols){
+    if (c.type !== 'v') continue;
+    _w.subVectors(p, c.c);
+    const d = _w.dot(c.n);
+    const u = _w.dot(c.u);
+    if (c.hole && Math.hypot(u - c.hole.u, p.y - c.hole.y) < c.hole.r){ if (d < -0.1) through = true; continue; }   // the breach itself is open
+    if (d >= r || d < -0.25) continue;
+    if (u < c.u0 - r || u > c.u1 + r || p.y < c.y0 - r || p.y > c.y1 + r) continue;
+    p.addScaledVector(c.n, r - d);
+    if (v){ const vn = v.dot(c.n); if (vn < 0){ v.addScaledVector(c.n, -(1 + rest) * vn); v.multiplyScalar(0.85); } }
+  }
+  return through;
 }
 function stepBodies(pool, dt, collide){
   const L = pool.list;
   for (const b of L){
     b.age += dt; b.touchT -= dt;
     if (b.held) continue;
-    if (b.age > b.life){ b.sink += dt * 0.3; b.v.set(0, 0, 0); b.w.multiplyScalar(0.9); b.p.y = b.r - b.sink; continue; }  // settle into the floor
+    if (b.age > b.life) b.fade = Math.min(1, b.fade + dt / 0.6);   // shrink away once its time is up
+    const prevBottom = b.p.y - b.r;
     b.v.y -= 9.8 * dt;
     b.p.addScaledVector(b.v, dt);
-    if (b.p.y < b.r){
-      b.p.y = b.r;
+    if (roomCols.length && hitWalls(b.p, b.r, b.v, b.rest) && b.age < b.life) b.life = b.age;
+    const gy = roomCols.length ? groundAt(b.p.x, b.p.z, prevBottom) : 0;
+    if (b.p.y < gy + b.r){
+      b.p.y = gy + b.r;
       const vy = b.v.y;
       if (!b.landed){ b.landed = true; if (b.onLand) b.onLand(b, vy); }
       if (vy < -0.5) b.v.y = -vy * b.rest;        // bounce
@@ -673,10 +715,10 @@ function stepBodies(pool, dt, collide){
   if (!collide) return;
   for (let i = 0; i < L.length; i++){
     const A = L[i];
-    if (A.sink > 0) continue;
+    if (A.fade > 0) continue;
     for (let j = i + 1; j < L.length; j++){
       const B = L[j];
-      if (B.sink > 0 || (A.held && B.held)) continue;
+      if (B.fade > 0 || (A.held && B.held)) continue;
       _a.subVectors(B.p, A.p);
       const d2 = _a.lengthSq(), m = A.r + B.r;
       if (d2 >= m * m || d2 < 1e-10) continue;
@@ -691,7 +733,7 @@ function stepBodies(pool, dt, collide){
   for (const h of hands){
     if (!h.valid) continue;
     for (const B of L){
-      if (B.held || B.sink > 0) continue;
+      if (B.held || B.fade > 0) continue;
       _a.subVectors(B.p, h.local);
       const m = B.r + 0.07, d2 = _a.lengthSq();
       if (d2 >= m * m || d2 < 1e-10) continue;
@@ -704,8 +746,8 @@ function stepBodies(pool, dt, collide){
   }
 }
 function drawBodies(pool){
-  const L = pool.list = pool.list.filter(b => b.sink < b.r * 2.2);
-  for (let i = 0; i < L.length; i++) pool.mesh.setMatrixAt(i, M4.compose(L[i].p, L[i].q, _s.setScalar(L[i].s)));
+  const L = pool.list = pool.list.filter(b => b.fade < 1);
+  for (let i = 0; i < L.length; i++) pool.mesh.setMatrixAt(i, M4.compose(L[i].p, L[i].q, _s.setScalar(L[i].s * (1 - L[i].fade))));
   pool.mesh.count = L.length;
   pool.mesh.instanceMatrix.needsUpdate = true;
 }
@@ -729,11 +771,12 @@ const shadows = (() => {
     mesh,
     begin(){ n = 0; },
     add(p, r, k = 1){
-      if (n >= N || !p) return;
-      const h = Math.max(0, p.y - r);
+      if (n >= N || !p || r <= 0) return;
+      const gy = roomCols.length ? groundAt(p.x, p.z, p.y - r) : 0;   // falls on a tabletop if there's one underneath
+      const h = Math.max(0, p.y - r - gy);
       if (h > 2.8) return;
       const size = r * 2.6 * (1 + h * 0.55), a = 0.62 * k * (1 - h / 2.8);
-      mesh.setMatrixAt(n, M4.compose(_c.set(p.x, 0.004, p.z), Q.identity(), _s.set(size, 1, size)));
+      mesh.setMatrixAt(n, M4.compose(_c.set(p.x, gy + 0.004, p.z), Q.identity(), _s.set(size, 1, size)));
       op.array[n++] = a;
     },
     end(){ mesh.count = n; mesh.instanceMatrix.needsUpdate = true; op.needsUpdate = true; }
@@ -755,7 +798,7 @@ function tubeGeo(){
   return g;
 }
 const TD = new THREE.Vector3(), TN = new THREE.Vector3(), TB = new THREE.Vector3();
-function writeTube(g, P, k = 1){
+function writeTube(g, P, k = 1, rf = snakeR){
   const pos = g.attributes.position.array, nor = g.attributes.normal.array, C = TUBE_RAD + 1;
   TD.set(0, 0, 1); TN.set(0, 1, 0);
   for (let i = 0; i <= SEGS; i++){
@@ -764,7 +807,7 @@ function writeTube(g, P, k = 1){
     TN.addScaledVector(TD, -TN.dot(TD));                 // carry the ring's "up" along the spine so it doesn't twist
     if (TN.lengthSq() < 1e-6) TN.set(1, 0, 0).addScaledVector(TD, -TD.x);
     TN.normalize(); TB.crossVectors(TD, TN);
-    const r = snakeR(i) * k, c = P[i];
+    const r = rf(i) * k, c = P[i];
     for (let j = 0; j <= TUBE_RAD; j++){
       const th = j / TUBE_RAD * Math.PI * 2, cs = Math.cos(th), sn = Math.sin(th), o = (i * C + j) * 3;
       const nx = TN.x * cs + TB.x * sn, ny = TN.y * cs + TB.y * sn, nz = TN.z * cs + TB.z * sn;
@@ -788,7 +831,7 @@ function flingSnake(z, h){
   const V = X.map((_, i) => { const f = Math.max(0.08, 1 - i / 7); return _a.clone().multiplyScalar(spd * f).add(_b.set(0, 1.6 * f, 0)); });
   const L = []; for (let i = 0; i < n - 1; i++) L.push(Math.max(0.004, X[i].distanceTo(X[i + 1])));
   z.jaw.rotation.x = 0.7;
-  flung.push({ z, X, V, L, O:X.map(p => p.clone()), P:X.slice(1), age:0, life:2.6, spin:(Math.random() < 0.5 ? -1 : 1) * (6 + Math.random() * 8), roll:0 });
+  flung.push({ z, X, V, L, O:X.map(p => p.clone()), P:X.slice(1), age:0, life:2.6, spin:(Math.random() < 0.5 ? -1 : 1) * (6 + Math.random() * 8), roll:0, rf:snakeR, headR:0.05 });
 }
 function stepFlung(f, dt){
   const { X, V, O, L } = f, n = X.length, damp = Math.exp(-0.5 * dt);
@@ -801,11 +844,14 @@ function stepFlung(f, dt){
       const wa = i === 0 ? 0.6 : 1, wb = 1, k = (d - L[i]) / d / (wa + wb);  // the head is a little heavier
       X[i].addScaledVector(_a, k * wa); X[i + 1].addScaledVector(_a, -k * wb);
     }
+    if (f.pin) X[n - 1].copy(f.pin);   // the boss's tail stays in the breach
   }
   for (let i = 0; i < n; i++){
-    const r = i === 0 ? 0.05 : snakeR(i - 1), preVy = V[i].y;
-    const hit = X[i].y < r;
-    if (hit) X[i].y = r;
+    const r = i === 0 ? f.headR : f.rf(i - 1), preVy = V[i].y;
+    if (roomCols.length && !f.pin && hitWalls(X[i], r, null) && i === 0) f.age = Math.max(f.age, f.life - 0.6);
+    const gy = roomCols.length ? groundAt(X[i].x, X[i].z, O[i].y - r) : 0;
+    const hit = X[i].y < gy + r;
+    if (hit){ X[i].y = gy + r; if (i === 0 && !f.landed){ f.landed = true; if (f.onLand) f.onLand(X[0], preVy); } }
     V[i].subVectors(X[i], O[i]).divideScalar(dt);
     if (V[i].lengthSq() > 900) V[i].setLength(30);
     if (hit){
@@ -817,9 +863,10 @@ function stepFlung(f, dt){
   const hg = f.z.headG;
   hg.position.copy(X[0]);
   _b.subVectors(X[0], X[1]);
-  if (_b.lengthSq() > 1e-8){ _b.normalize(); f.roll += f.spin * dt * (X[0].y > 0.06 ? 1 : 0.2); hg.rotation.set(-Math.asin(clamp(_b.y, -1, 1)), Math.atan2(_b.x, _b.z), f.roll); }
+  if (_b.lengthSq() > 1e-8){ _b.normalize(); f.roll += f.spin * dt * (X[0].y > f.headR + 0.01 ? 1 : 0.2); hg.rotation.set(-Math.asin(clamp(_b.y, -1, 1)), Math.atan2(_b.x, _b.z), f.roll); }
   hg.scale.setScalar(Math.max(0.001, k));
   f.k = k;
+  if (f.pin) V[n - 1].set(0, 0, 0);
 }
 function endFlung(f){ playRoot.remove(f.z.group); f.z.tube.geometry.dispose(); }
 
@@ -907,6 +954,27 @@ function chainForge(){
   burst(_a.addVectors(c.X[CH_MID], c.X[CH_MID + 1]).multiplyScalar(0.5), 0xffb84d, 8);
 }
 
+// Shockwave ring for a perfect hit: a few pooled sprites that grow and fade.
+const shocks = Array.from({ length:6 }, () => {
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map:TX.ring, blending:add, depthWrite:false, transparent:true, opacity:0 }));
+  m.visible = false; playRoot.add(m);
+  return { m, t:1, k:1 };
+});
+let shockI = 0;
+function shock(p, color, k = 1){
+  const s = shocks[shockI = (shockI + 1) % shocks.length];
+  s.m.position.copy(p); s.m.material.color.setHex(color); s.t = 0; s.k = k; s.m.visible = true;
+}
+function stepShocks(dt){
+  for (const s of shocks){
+    if (!s.m.visible) continue;
+    s.t += dt / 0.35;
+    if (s.t >= 1){ s.m.visible = false; continue; }
+    s.m.scale.setScalar((0.12 + 0.6 * Math.sqrt(s.t)) * s.k);
+    s.m.material.opacity = (1 - s.t) * (1 - s.t);
+  }
+}
+
 function stepFx(dt){
   if (!(dt > 0)) return;
   const n = Math.ceil(dt * 60 - 1e-6), h = dt / n;     // equal sub-steps: a sliver of a step would turn small corrections into huge velocities
@@ -917,17 +985,19 @@ function stepFx(dt){
   }
   flung = flung.filter(f => { if (f.age < f.life) return true; endFlung(f); return false; });
 }
-function drawFx(){
+function drawFx(dt){
+  stepShocks(dt || 0.016);
   drawBodies(rockPool); drawBodies(linkPool); drawBodies(shardPool);
-  for (const f of flung) writeTube(f.z.tube.geometry, f.P, f.k);
+  for (const f of flung) writeTube(f.z.tube.geometry, f.P, f.k, f.rf);
   drawChain();
   shadows.begin();
   if (game && game.act === 1){
     for (const z of game.hazards){
       if (z.type === 'strike'){ shadows.add(z.headG.position, 0.07); shadows.add(z.P[9], 0.05, 0.7); shadows.add(z.P[20], 0.035, 0.6); }
     }
-    for (const f of flung){ shadows.add(f.X[0], 0.07 * f.k); shadows.add(f.X[10], 0.05 * f.k, 0.7); shadows.add(f.X[21], 0.035 * f.k, 0.6); }
-    for (const pool of [rockPool, shardPool, linkPool]) for (const b of pool.list) if (b.sink === 0) shadows.add(b.p, b.r * 1.1);
+    for (const f of flung){ shadows.add(f.X[0], f.headR * 1.4 * f.k); shadows.add(f.X[10], f.rf(9) * f.k, 0.7); shadows.add(f.X[21], f.rf(20) * f.k, 0.6); }
+    if (game.boss){ const b = game.boss; shadows.add(b.headG.position, 0.3); shadows.add(b.P[6], 0.2, 0.8); for (const o of b.globs) shadows.add(o.m.position, 0.06); }
+    for (const pool of [rockPool, shardPool, linkPool]) for (const b of pool.list) if (!b.held) shadows.add(b.p, b.r * 1.1 * (1 - b.fade));
     if (game.chop) for (const nm of [game.chop.nHi, game.chop.nLo]) if (nm.visible) shadows.add(nm.position, 0.08, 0.8);
     if (chain.live) for (let i = 1; i < CH_N - 1; i += 2) shadows.add(chain.X[i], 0.025, 0.7);
   }
@@ -939,6 +1009,7 @@ function clearFx(){
   for (const f of flung) endFlung(f);
   flung = [];
   chainOff();
+  for (const s of shocks) s.m.visible = false;
   shadows.begin(); shadows.end();
 }
 
@@ -1055,6 +1126,7 @@ const sfx = {
   init(){ audio.init(); },
   hit(sp, p){ const d = audio.at(p); tone(160 + sp * 40, 0.12, 'square', 0.14, 60, d); noiseHit(0.08, 0.16, 2500, 'lowpass', d); },
   miss(){ tone(110, 0.25, 'sawtooth', 0.12, 70, audio.sfx); },
+  roar(p){ const d = audio.at(p); tone(62, 1.4, 'sawtooth', 0.2, 38, d); tone(93, 1.1, 'square', 0.07, 50, d); noiseHit(1.3, 0.22, 380, 'lowpass', d); },
   hiss(p, v = 0.08, d = 0.5){ noiseHit(d, v, 6000, 'bandpass', audio.at(p), undefined, 2); },
   rumble(p){ noiseHit(1.1, 0.3, 170, 'lowpass', audio.at(p)); },
   thud(p){ tone(90, 0.22, 'sine', 0.22, 40, audio.at(p)); },
@@ -1070,6 +1142,7 @@ const sfx = {
 const LEVELS = {
   1:{ calib:{ pad:0.05, cut:300 }, warm:{ pad:0.06, cut:500, kick:0.5, hat:0.1, bass:0.1 }, work:{ pad:0.04, cut:900, kick:0.8, clap:0.35, hat:0.16, bass:0.18 },
       vent:{ pad:0.09, cut:420, hat:0.06 }, laurel:{ pad:0.05, cut:1500, kick:0.9, clap:0.45, hat:0.18, hat16:true, bass:0.22, arp:0.03 },
+      boss:{ pad:0.06, cut:1300, kick:0.95, clap:0.42, hat:0.16, hat16:true, bass:0.25, arp:0.022 },
       chains:{ pad:0.05, cut:700, kick:0.7, clap:0.3, hat:0.12 }, cool:{ pad:0.09, cut:350 }, done:{ pad:0.0001, cut:300 } },
   2:{ calib:{ pad:0.06, cut:350 }, table:{ pad:0.08, cut:420, kick:0.4, hat:0.07 }, set:{ pad:0.06, cut:700, kick:0.7, clap:0.3, hat:0.11, bass:0.14 },
       test:{ pad:0.06, cut:900, kick:0.75, clap:0.32, hat:0.12, bass:0.16 }, rest:{ pad:0.09, cut:400, hat:0.05 },
@@ -1096,7 +1169,7 @@ const music = {
     const c = audio.ctx, target = c.currentTime - game.clock;
     if (Math.abs(target - this.origin) > 0.25){ this.origin = target; this.beat = Math.ceil(game.clock / this.spb); }
     else this.origin += (target - this.origin) * 0.02;
-    const L = LEVELS[game.act][game.phase.kind] || LEVELS[game.act].done;
+    const L = LEVELS[game.act][game.phase.theme === 'boss' ? 'boss' : game.phase.kind] || LEVELS[game.act].done;
     if (this.pad){ this.pad.g.gain.setTargetAtTime(L.pad, c.currentTime, 0.6); this.pad.f.frequency.setTargetAtTime(L.cut, c.currentTime, 0.6); }
     while (this.beat * this.spb < game.clock + 0.2){
       const when = this.origin + this.beat * this.spb;
@@ -1359,6 +1432,9 @@ function ambient(dt, clock){
     dg.attributes.position.needsUpdate = true;
   }
   if (avatar.visible){ avatar.userData.body.rotation.y = Math.sin(clock * 0.4) * 0.5; }
+  // gauntlet knuckles flash on every beat of the shift, so you can feel the grid
+  if (game && game.act === 1 && !game.over){ const ph = ((clock % SPB) + SPB) % SPB / SPB; mat.knuckleGlow.opacity = 0.35 + 0.65 * Math.exp(-ph * 7); mat.knuckle.emissiveIntensity = 0.8 + 1.4 * Math.exp(-ph * 7); }
+  else { mat.knuckleGlow.opacity = 0.7; mat.knuckle.emissiveIntensity = 1.1; }
 }
 
 /* ================= HUD panels ================= */
@@ -1557,9 +1633,13 @@ function newGame(src, act = 1, kind = null, preview = false){
     act_:0, squatDown:false, squeezeT:0, paused:false, over:false,
     avg8:a, cap:a ? 0.7 * a : null, overCap:false,
     rateMult:mode === 'easy' ? 1.5 : 1, travelMult:mode === 'easy' ? 1.2 : 1,
+    trace:act === 1 ? [0] : null, ghost:act === 1 && mode === 'full' ? bestGhost() : null, ghostLead:null, ghostMsgAt:-99,
     lastBeep:-1, calib:[], workT:0, paceWarnAt:-99, room:null, planeWait:null,
-    stats:{ strikesHit:0, strikesTotal:0, punchSum:0, punchPeak:0, ducks:0, ducksTotal:0, dodges:0, dodgesTotal:0, chops:0, chopsTotal:0, squats:0, shuffle:0, highSec:0, chainReps:0 }
+    stats:{ strikesHit:0, strikesTotal:0, punchSum:0, punchPeak:0, ducks:0, ducksTotal:0, dodges:0, dodgesTotal:0, chops:0, chopsTotal:0, squats:0, shuffle:0, highSec:0, chainReps:0,
+      bossHp:0, bossHits:0, bossAttacks:0, bossDodges:0, bossDefeated:false, bossTime:null, globs:0, globsTotal:0,
+      perfect:0, good:0, graded:0, offsetSum:0 }
   };
+  setRoomColliders([]);
   game.workTotal = game.plan.filter(p => p.kind === 'work' || p.kind === 'laurel').reduce((t, p) => t + p.dur, 0);
   head.fresh = true;
   hands.forEach(h => { h.fresh = true; h.speed = 0; });
@@ -1610,6 +1690,7 @@ function addPoints(base, word){
 function startPhase(){
   const g = game, ph = g.phase = g.plan[g.pi];
   g.t = 0; g.lastBeep = -1; g.next = {};
+  if (g.boss) removeBoss();
   if (ph.kind === 'calib'){ g.calib = []; setMsg('STAND TALL · HOLD STILL', '#45d3cb', 5); }
   if (ph.kind === 'warm'){ g.nextPractice = ph.dur / 2; }
   if (ph.kind === 'work' || ph.kind === 'laurel'){
@@ -1617,6 +1698,7 @@ function startPhase(){
     for (const k of ['strike', 'gas', 'collapse']) if (r[k]) scheduleFirst(k, { strike:0.7, gas:1.2, collapse:1.5 }[k]);
     g.nextChop = 0.6;
     if (ph.kind === 'laurel'){ sfx.horn(); setMsg('LAUREL PUSH · 1.5× POINTS', '#ffb84d', 2); }
+    else if (ph.theme === 'boss') spawnBoss();
     else { sfx.good(); setMsg(THEME_NAME[ph.theme].toUpperCase(), '#ffb84d', 1.4); }
   }
   if (ph.kind === 'vent') noiseHit(1.0, 0.12, 900, 'lowpass', audio.sfx);
@@ -1725,6 +1807,7 @@ function step(dt){
   if (g.msg.t > 0) g.msg.t -= dt;
   const ph = g.phase;
   if (g.act === 1){
+    ghostStep();
     if (ph.kind === 'warm') warmStep();
     if (ph.kind === 'work' || ph.kind === 'laurel'){
       g.workT += dt;
@@ -1734,6 +1817,7 @@ function step(dt){
     }
     if (ph.kind === 'chains') chainsStep(dt);
     updateHazards(dt);
+    bossFloor();
   } else {
     if (ph.kind === 'set' || ph.kind === 'test') setStep(dt);
     followHud(dt);
@@ -1761,6 +1845,29 @@ function warmStep(){
 
 /* ---- beat-synced scheduling: every hazard's moment of truth lands on a beat ---- */
 const SPB = 60 / SHIFT_BPM;
+/* ================= beat grading ================= */
+// Hazards land on the 128 BPM grid, so a punch can be graded by when it connects.
+// You meet an incoming snake before it reaches you, so the window leans early.
+// d = contact time minus the beat (seconds; negative = early).
+const BEAT_WIN = { perfect:[-0.13, 0.07], good:[-0.28, 0.18] };
+function beatGrade(d){
+  if (d >= BEAT_WIN.perfect[0] && d <= BEAT_WIN.perfect[1]) return 'perfect';
+  if (d >= BEAT_WIN.good[0] && d <= BEAT_WIN.good[1]) return 'good';
+  return null;
+}
+const nearestBeat = (t) => Math.round(t / SPB) * SPB;
+// Scores a graded punch: base points × 1.5 for perfect, × 1.2 for good, with matching effects. Returns the grade.
+function gradedHit(base, word, d, p){
+  const g = game, grade = beatGrade(d), s = g.stats;
+  s.graded++; s.offsetSum += d;
+  if (grade === 'perfect'){
+    s.perfect++; addPoints(base * 1.5, 'PERFECT');
+    shock(p, 0xffd36b); tone(1760, 0.1, 'triangle', 0.13, 0, audio.at(p)); tone(2640, 0.14, 'sine', 0.06, 0, audio.at(p), (audio.ctx?.currentTime || 0) + 0.05);
+  } else if (grade === 'good'){ s.good++; addPoints(base * 1.2, 'GOOD'); shock(p, 0xff9a3a, 0.6); }
+  else addPoints(base, word);
+  return grade;
+}
+
 function leadTime(k){ const m = game.travelMult; return k === 'strike' ? STRIKE_T * m : k === 'gas' ? GAS_T * m * 0.727 : WARN_T * m; }
 function snapEvent(k, ev){
   const lead = leadTime(k);
@@ -1769,8 +1876,10 @@ function snapEvent(k, ev){
   game.next[k] = ev - lead;
 }
 function scheduleFirst(k, offset){ snapEvent(k, game.clock + offset + leadTime(k)); }
+// After the Pit Queen goes down, the rest of her round runs as a full-shift mix (aftershocks).
+const curRates = () => RATES[game.phase.theme === 'boss' && game.stats.bossDefeated ? 'mixed' : game.phase.theme];
 function scheduleNext(k){
-  const g = game, r = RATES[g.phase.theme];
+  const g = game, r = curRates();
   snapEvent(k, g.clock + r[k] * g.rateMult * (0.85 + Math.random() * 0.3) + leadTime(k));
 }
 function conflict(at){
@@ -1778,7 +1887,7 @@ function conflict(at){
 }
 
 function workStep(dt){
-  const g = game, ph = g.phase, r = RATES[ph.theme];
+  const g = game, ph = g.phase, r = curRates();
   if (ph.dur - g.t > 1.0){
     for (const k of Object.keys(g.next)){
       if (g.clock < g.next[k]) continue;
@@ -1789,6 +1898,7 @@ function workStep(dt){
     if (r.chop && !g.chop && g.t >= g.nextChop) startChop();
   }
   if (g.chop) chopStep(dt);
+  if (g.boss) bossStep(dt);
 }
 
 function chainsStep(dt){
@@ -1814,6 +1924,35 @@ function chainsStep(dt){
     if (c.set < ph.sets){ c.rest = ph.rest; setMsg('REST', '#45d3cb', 1.2); }
     else nextPhase();
   }
+}
+
+/* ================= ghost of your best shift ================= */
+// Full shifts save their running quota every 10 s (record.trace). During a full shift the HUD shows how far ahead of
+// or behind your best saved full shift you are at the same moment.
+const TRACE_SEC = 10;
+function bestGhost(){
+  const best = loadHist().filter(r => r.mode === 'full' && r.completed !== false && Array.isArray(r.trace) && r.trace.length > 5)
+    .sort((a, b) => b.quota - a.quota)[0];
+  return best ? { trace:best.trace, quota:best.quota, date:best.date } : null;
+}
+function ghostAt(gh, t){
+  const i = t / TRACE_SEC, i0 = Math.floor(i);
+  if (i0 >= gh.trace.length - 1) return gh.quota;
+  return gh.trace[i0] + (gh.trace[i0 + 1] - gh.trace[i0]) * (i - i0);
+}
+function ghostStep(){
+  const g = game;
+  if (g.trace && g.clock >= g.trace.length * TRACE_SEC) g.trace.push(Math.round(g.quota));
+  if (!g.ghost || !['work', 'vent', 'laurel', 'chains'].includes(g.phase.kind)) return;
+  const diff = g.quota - ghostAt(g.ghost, g.clock);
+  if (Math.abs(diff) < 30) return;                      // a little slack so it doesn't flicker
+  const lead = diff > 0;
+  if (g.ghostLead != null && lead !== g.ghostLead && g.clock - g.ghostMsgAt > 25){
+    g.ghostMsgAt = g.clock;
+    setMsg(lead ? 'AHEAD OF YOUR BEST SHIFT' : 'YOUR BEST SHIFT PULLS AHEAD', lead ? '#45d3cb' : '#ff9a3a', 2, 1);
+    if (lead) sfx.good();
+  }
+  g.ghostLead = lead;
 }
 
 /* ================= Act 1 hazards ================= */
@@ -1963,7 +2102,7 @@ function updStrike(z){
       sfx.hit(h.speed, hp); buzz(h.i, Math.min(1, 0.3 + h.speed / 6), 50);
       if (!z.practice){
         g.stats.strikesHit++; g.stats.punchSum += h.speed; g.stats.punchPeak = Math.max(g.stats.punchPeak, h.speed);
-        addPoints(5 + Math.min(12, h.speed * 2.5), 'STRIKE');
+        gradedHit(5 + Math.min(12, h.speed * 2.5), 'STRIKE', g.clock - z.eventAt, hp);
       }
       return;
     }
@@ -2090,6 +2229,340 @@ function chopStep(dt){
   if (c.t > (c.stage === 0 ? 4.0 : 2.4) * g.travelMult){ setMsg('VEIN LOST', '#c9b0a2', 0.8); sfx.miss(); endChop(); }
 }
 
+/* ================= the boss: the Pit Queen (replaces round 16; a short one closes the test run) ================= */
+// A giant pitviper rises out of the breach. Each attack lands on the beat:
+//   lunge  — the floor glows red on her side; shuffle clear (same rule as a cave-in)
+//   sweep  — her head scythes across at head height; duck (same rule as gas)
+//   spit   — below half health, venom globs fly at you; punch them away
+// Dodge or duck an attack and she's dazed: punch the glowing crest on her head (up to 3 hits).
+// At zero health: both hands high, then smash down onto her head.
+const BOSS_K = 3.2;
+const bossR = (i) => 0.17 * (i < 3 ? 0.8 + 0.07 * i : 1) * (1 - 0.3 * i / SEGS);
+const bossHp = () => game.mode === 'test' ? 6 : game.mode === 'easy' ? 9 : 12;
+const B_STUN = 2.0, B_HIT_R = 0.26, B_MAX_HITS = 3;
+
+function spawnBoss(){
+  const g = game, group = new THREE.Group();
+  const tube = new THREE.Mesh(tubeGeo(), mat.bossBody); tube.frustumCulled = false; group.add(tube);
+  const headG = new THREE.Group(); headG.rotation.order = 'YXZ'; group.add(headG);
+  const skull = new THREE.Group(); skull.scale.setScalar(BOSS_K * 0.8); headG.add(skull);
+  skull.add(new THREE.Mesh(geo.head, mat.bossHead));
+  const jaw = new THREE.Mesh(geo.jaw, mat.bossBody); jaw.position.set(0, -0.01, -0.005); skull.add(jaw);
+  for (const sx of [-1, 1]){
+    const eye = new THREE.Mesh(geo.eye, mat.bossEye); eye.position.set(sx * 0.04, 0.022, 0.07); eye.scale.setScalar(1.3); skull.add(eye);
+    const fang = new THREE.Mesh(geo.fang, mat.fang); fang.position.set(sx * 0.022, -0.026, 0.095); fang.rotation.x = Math.PI; fang.scale.setScalar(1.4); skull.add(fang);
+    const hood = new THREE.Mesh(geo.hood, mat.bossBody); hood.position.set(sx * 0.08, 0.015, -0.12); hood.rotation.set(-0.15, sx * 0.3, -sx * 0.5); hood.scale.set(1, 0.95, 1.05); skull.add(hood);
+  }
+  const eyeGlow = new THREE.Sprite(mat.bossEyeGlow); eyeGlow.scale.setScalar(0.6); eyeGlow.position.set(0, 0.07, 0.2); headG.add(eyeGlow);
+  // the weak spot: a crest of ore crystals on top of her head, dim until she's dazed
+  const crest = new THREE.Group(); crest.position.set(0, 0.11, -0.05); headG.add(crest);
+  for (let i = 0; i < 5; i++){
+    const sh = new THREE.Mesh(geo.shard, mat.oreDim);
+    sh.position.set((i - 2) * 0.035, 0, (Math.random() - 0.5) * 0.04); sh.rotation.set(-0.5 + (Math.random() - 0.5) * 0.4, 0, (i - 2) * 0.22); sh.scale.setScalar(1.6);
+    crest.add(sh);
+  }
+  const crestGlow = new THREE.Sprite(mat.oreGlow); crestGlow.scale.setScalar(0.5); crest.add(crestGlow);
+  const ring = new THREE.Mesh(geo.reticle, mat.reticle); ring.scale.setScalar(1.5); crest.add(ring);
+  // sweep warning: a red line at the duck height with the DUCK label
+  const sweep = new THREE.Group(), L = getDuckLabel();
+  sweep.add(new THREE.Mesh(geo.gasEdge, mat.sweepEdge), new THREE.Mesh(geo.gasEdgeGlow, mat.sweepGlow));
+  const lab = new THREE.Mesh(L.geo, L.mat); lab.position.y = 0.2; sweep.add(lab);
+  sweep.visible = false; group.add(sweep);
+  playRoot.add(group);
+  const mouth = portalPt(0, PORTAL_Y - 0.15, 0.25), deep = portalPt(0, PORTAL_Y - 0.25, -2.2);
+  const hp = bossHp();
+  mat.bossEye.color.setHex(0xffe27a); mat.bossEyeGlow.color.setHex(0xffa020);
+  g.boss = {
+    group, tube, headG, skull, jaw, crest, crestGlow, ring, sweep, eyeGlow,
+    P:Array.from({ length:SEGS + 1 }, () => new THREE.Vector3()),
+    pos:mouth.clone(), from:mouth.clone(), to:mouth.clone(), knock:new THREE.Vector3(), knockV:new THREE.Vector3(),
+    mouth, deep, hp, max:hp, state:'emerge', t:0, dur:3, side:1, last:[], hits:0, hitCool:[0, 0], phase2:false,
+    globs:[], attack:null, eventAt:0, open:0, t0:g.clock, finish:null
+  };
+  g.stats.bossHp = hp;
+  crestOn(g.boss, false);
+  setMsg('THE PIT QUEEN', '#ff3b2f', 2.6, 2);
+  sfx.roar(mouth); buzz(0, 0.6, 400); buzz(1, 0.6, 400);
+}
+
+// Where her head rests between attacks: in front of you, above eye level, swaying.
+function bossHome(b, out){
+  const g = game, mouthDist = Math.max(1.2, -b.mouth.z);
+  return out.set(Math.sin(g.clock * 0.9) * 0.35, g.H + 0.3 + Math.sin(g.clock * 1.7) * 0.06, -clamp(mouthDist - 0.7, 1.0, 1.7));
+}
+function bossGo(b, state, dur, to){
+  b.state = state; b.t = 0; b.dur = dur;
+  b.from.copy(b.pos);
+  if (to) b.to.copy(to);
+}
+// the moment of truth for an attack lands on the beat, no sooner than the telegraph allows
+function bossBeat(minLead){
+  const g = game;
+  let ev = Math.ceil((g.clock + minLead) / SPB) * SPB;
+  return ev;
+}
+function bossTele(b, attack){
+  const g = game, m = (b.phase2 ? 0.8 : 1) * g.travelMult;
+  b.attack = attack; b.last.push(attack); if (b.last.length > 3) b.last.shift();
+  const lead = (attack === 'lunge' ? WARN_T : attack === 'sweep' ? 1.6 : 0.9) * m;
+  b.eventAt = bossBeat(lead);
+  b.side = Math.abs(head.local.x) > 0.12 ? Math.sign(head.local.x) : (Math.random() < 0.5 ? -1 : 1);
+  if (attack === 'lunge'){
+    bossGo(b, 'tele', b.eventAt - g.clock - 0.16, _a.set(b.side * 0.55, g.H + 0.55, bossHome(b, _b).z - 0.25));
+    sfx.hiss(b.pos, 0.16, 0.8);
+    setMsg(b.side < 0 ? 'SHUFFLE RIGHT ▶' : '◀ SHUFFLE LEFT', '#45d3cb', b.dur, 2);
+  } else if (attack === 'sweep'){
+    b.side = Math.random() < 0.5 ? -1 : 1;
+    bossGo(b, 'tele', b.eventAt - g.clock - 0.2, _a.set(b.side * 1.15, g.H * 0.93, head.local.z - 0.15));
+    b.sweep.position.set(head.local.x, 0.82 * g.H, head.local.z - 0.45); b.sweep.visible = true;
+    sfx.hiss(b.pos, 0.12, 1.2);
+    setMsg('DUCK!', '#e0ff70', b.dur, 2);
+  } else {
+    b.globsLeft = 3; b.nextGlob = bossBeat(0.5);
+    bossGo(b, 'spit', 99, bossHome(b, _a).setY(g.H + 0.15));
+    setMsg('PUNCH THE VENOM', '#b8d94a', 1.5, 2);
+  }
+}
+function spawnGlob(b){
+  const g = game, from = b.pos.clone().add(_a.set(0, -0.05, 0.3));
+  const lane = [-0.3, 0, 0.3][Math.floor(Math.random() * 3)];
+  const target = new THREE.Vector3(clamp(head.local.x + lane, -0.75, 0.75), clamp(head.local.y - 0.1 - Math.random() * 0.25, 0.9, 2.0), head.local.z - 0.5);
+  const m = new THREE.Mesh(geo.ball, mat.venom); m.scale.setScalar(0.065);
+  const glow = new THREE.Sprite(mat.venomGlow); glow.scale.setScalar(0.35); m.add(glow);
+  playRoot.add(m);
+  const T = Math.max(2, Math.round(1.25 * g.travelMult * (b.phase2 ? 0.9 : 1) / SPB)) * SPB;   // a whole number of beats, so it lands on one
+  b.globs.push({ m, from, target, t:0, T, win:0.6, eventAt:g.clock + T });
+  g.stats.globsTotal++;
+  noiseHit(0.25, 0.14, 2600, 'bandpass', audio.at(from));
+}
+function stepGlobs(b, dt){
+  const g = game;
+  for (const o of b.globs){
+    o.t += dt;
+    const u = Math.min(1, o.t / o.T);
+    o.m.position.lerpVectors(o.from, o.target, u); o.m.position.y += Math.sin(u * Math.PI) * 0.25;
+    if (u > 0.45){
+      for (const h of hands){
+        if (!h.valid || h.speed < 0.9 || h.local.distanceTo(o.m.position) > 0.17) continue;
+        o.dead = true; g.stats.globs++;
+        burst(o.m.position, 0x9ad030, 18); emit(smoke, o.m.position, 0x7aa020, 2, 0.6, 0.2, 0.8);
+        sfx.hit(h.speed, o.m.position); buzz(h.i, 0.5, 40);
+        gradedHit(5 + Math.min(8, h.speed * 1.5), 'VENOM', g.clock - o.eventAt, o.m.position);
+        break;
+      }
+    }
+    if (!o.dead && o.t > o.T + o.win){ o.dead = true; setMsg('BURNED', '#b8d94a', 0.7); sfx.miss(); buzz(0, 0.3, 80); buzz(1, 0.3, 80); }
+  }
+  b.globs = b.globs.filter(o => { if (!o.dead) return true; playRoot.remove(o.m); return false; });
+}
+
+function bossStep(dt){
+  const g = game, b = g.boss;
+  if (!b) return;
+  b.t += dt; b.hitCool[0] -= dt; b.hitCool[1] -= dt;
+  const left = g.phase.dur - g.t;
+  if (left < 2.2 && !['retreat', 'finish', 'gone'].includes(b.state)){
+    b.sweep.visible = false;
+    bossGo(b, 'retreat', 1.8, b.mouth);
+    setMsg(`SHE ESCAPED · ${b.max - b.hp}/${b.max} HITS`, '#ff9a3a', 2, 2);
+    sfx.hiss(b.pos, 0.12, 1);
+  }
+  const ease = (u) => u * u * (3 - 2 * u), u = clamp(b.t / b.dur, 0, 1);
+  switch (b.state){
+    case 'emerge':
+      b.pos.lerpVectors(b.mouth, bossHome(b, _a), ease(u));
+      if (u >= 1) bossGo(b, 'idle', 0.9);
+      break;
+    case 'idle': {
+      b.pos.lerp(bossHome(b, _a), Math.min(1, dt * 3));
+      if (b.t >= b.dur){
+        const recent = b.last.slice(-2);
+        let atk = Math.random() < 0.5 ? 'lunge' : 'sweep';
+        if (recent.length === 2 && recent[0] === atk && recent[1] === atk) atk = atk === 'lunge' ? 'sweep' : 'lunge';
+        if (b.phase2 && !recent.includes('spit')) atk = 'spit';
+        bossTele(b, atk);
+      }
+      break;
+    }
+    case 'tele':
+      b.pos.lerpVectors(b.from, b.to, ease(u));
+      b.pos.x += (Math.random() - 0.5) * 0.02 * u;   // she trembles before she strikes
+      if (b.t >= b.dur) bossGo(b, 'strike', b.attack === 'lunge' ? 0.16 : 0.42,
+        b.attack === 'lunge' ? _a.set(b.side * 0.3, g.H * 0.95, head.local.z - 0.2) : _a.set(-b.side * 1.15, g.H * 0.93, head.local.z - 0.15));
+      break;
+    case 'strike': {
+      b.pos.lerpVectors(b.from, b.to, b.attack === 'lunge' ? 1 - (1 - u) * (1 - u) : u);
+      if (g.clock >= b.eventAt && !b.resolved){
+        b.resolved = true; b.sweep.visible = false;
+        const ok = b.attack === 'lunge' ? head.local.x * b.side < -0.18 : head.local.y < 0.82 * g.H;
+        g.stats.bossAttacks++;
+        noiseHit(0.35, 0.22, 1500, 'bandpass', audio.at(b.pos));
+        if (ok){ g.stats.bossDodges++; addPoints(10, b.attack === 'lunge' ? 'DODGED' : 'DUCKED'); sfx.good(); b.dazed = true; }
+        else { setMsg(b.attack === 'lunge' ? 'BITTEN' : 'SWEPT', '#ff3b2f', 0.9); sfx.miss(); buzz(0, 1, 180); buzz(1, 1, 180); b.dazed = false; }
+      }
+      if (b.t >= b.dur && b.resolved){
+        b.resolved = false;
+        if (b.dazed){
+          const sx = b.attack === 'lunge' ? b.side * 0.12 : -b.side * 0.1;
+          bossGo(b, 'stun', B_STUN * (g.mode === 'easy' ? 1.2 : 1), _a.set(sx, 0.7 * g.H, head.local.z - 0.62));
+          b.hits = 0;
+          setMsg('PUNCH THE CREST', '#ffcf5a', 1.6, 2);
+          crestOn(b, true);
+        } else bossGo(b, 'recover', 0.7, bossHome(b, _a));
+      }
+      break;
+    }
+    case 'stun': {
+      b.pos.lerpVectors(b.from, b.to, ease(Math.min(1, b.t / 0.3)));
+      b.pos.y += Math.sin(b.t * 7) * 0.02;
+      const cp = crestPos(b, CP);
+      for (const h of hands){
+        if (!h.valid || h.speed < 0.9 || b.hitCool[h.i] > 0 || h.local.distanceTo(cp) > B_HIT_R) continue;
+        b.hitCool[h.i] = 0.25; b.hp--; b.hits++; g.stats.bossHits++;
+        g.stats.punchPeak = Math.max(g.stats.punchPeak, h.speed);   // average punch speed stays strikes-only
+        gradedHit(8 + Math.min(12, h.speed * 2.5), 'CREST', g.clock - nearestBeat(g.clock), cp);
+        burst(cp, 0xffd36b, 22); emit(smoke, cp, 0x8a3a1a, 2, 0.5, 0.3, 0.7); oreShards(cp, 2);
+        sfx.hit(h.speed, cp); tone(180, 0.25, 'sawtooth', 0.12, 90, audio.at(cp)); buzz(h.i, Math.min(1, 0.4 + h.speed / 6), 70);
+        b.knockV.addScaledVector(h.vel.lengthSq() > 0.36 ? h.vel : h.peakVel, 0.35);
+        if (!b.phase2 && b.hp <= b.max / 2){ b.phase2 = true; mat.bossEye.color.setHex(0xff3020); mat.bossEyeGlow.color.setHex(0xff2a10); sfx.roar(b.pos); setMsg('SHE’S ENRAGED', '#ff3b2f', 1.6, 2); }
+        break;
+      }
+      if (b.hp <= 0){ crestOn(b, false); bossFinish(b); break; }
+      if (b.t >= b.dur || b.hits >= B_MAX_HITS){ crestOn(b, false); sfx.hiss(b.pos, 0.1, 0.5); bossGo(b, 'recover', 0.7, bossHome(b, _a)); }
+      break;
+    }
+    case 'recover':
+      b.pos.lerpVectors(b.from, bossHome(b, _a), ease(u));
+      if (u >= 1) bossGo(b, 'idle', (b.phase2 ? 0.5 : 0.9) * g.rateMult);
+      break;
+    case 'spit':
+      b.pos.lerp(_a.copy(b.to).setX(Math.sin(g.clock * 1.3) * 0.25), Math.min(1, dt * 3));
+      if (b.globsLeft > 0 && g.clock >= b.nextGlob){ spawnGlob(b); b.globsLeft--; b.nextGlob = g.clock + 2 * SPB; b.open = 0.3; }
+      if (b.globsLeft === 0 && !b.globs.length) bossTele(b, Math.random() < 0.5 ? 'lunge' : 'sweep');
+      break;
+    case 'finish': finishStep(b, dt); break;
+    case 'retreat':
+      b.pos.lerpVectors(b.from, b.mouth, ease(u));
+      if (u >= 1){ bossGo(b, 'gone', 99); b.to.copy(b.deep); }
+      break;
+    case 'gone':
+      b.pos.lerp(b.deep, Math.min(1, dt * 1.5));
+      break;
+  }
+  stepGlobs(b, dt);
+  // punches knock her head back on a spring
+  b.knockV.addScaledVector(b.knock, -60 * dt).multiplyScalar(Math.exp(-9 * dt));
+  b.knock.addScaledVector(b.knockV, dt);
+  b.open = Math.max(0, b.open - dt);
+  if (g.boss) drawBoss(b);
+}
+function crestOn(b, on){
+  b.crest.children.forEach(c => { if (c.isMesh && c.geometry === geo.shard) c.material = on ? mat.ore : mat.oreDim; });
+  b.crestGlow.visible = on; b.ring.visible = on;
+}
+function crestPos(b, out){
+  b.headG.updateMatrixWorld(true);
+  out.setFromMatrixPosition(b.crest.matrixWorld);
+  return playRoot.worldToLocal(out);
+}
+
+function drawBoss(b){
+  const g = game, hp = _b.copy(b.pos).add(b.knock);
+  b.headG.position.copy(hp);
+  // the body: from just behind her head, curving down and back into the breach
+  const c1 = _c.copy(hp).add(_s.set(0, -0.55, -0.5));
+  const c2 = TV2.copy(b.mouth).add(TV3.set(0, -0.1, 0.6));
+  for (let i = 0; i <= SEGS; i++){
+    const t = 0.03 + 0.97 * i / SEGS, s1 = 1 - t;
+    const P = b.P[i];
+    P.copy(hp).multiplyScalar(s1 * s1 * s1).addScaledVector(c1, 3 * s1 * s1 * t).addScaledVector(c2, 3 * s1 * t * t).addScaledVector(b.deep, t * t * t);
+    P.x += Math.sin(i * 0.35 - g.clock * 3) * 0.07 * Math.sin(Math.PI * t);
+  }
+  writeTube(b.tube.geometry, b.P, 1, bossR);
+  // face you, except when lunging (face the way she's moving) or dazed (head drooped)
+  if (b.state === 'stun' || b.state === 'finish'){ b.headG.rotation.set(0.75, Math.atan2(head.local.x - hp.x, head.local.z - hp.z) * 0.5, Math.sin(g.clock * 5) * 0.15); }
+  else {
+    const tgt = b.state === 'strike' ? b.to : head.local;
+    dv.subVectors(tgt, hp); if (dv.lengthSq() < 1e-6) dv.set(0, 0, 1); dv.normalize();
+    b.headG.rotation.set(-Math.asin(clamp(dv.y, -1, 1)), Math.atan2(dv.x, dv.z), b.state === 'idle' ? Math.sin(g.clock * 1.1) * 0.15 : 0);
+  }
+  const open = b.state === 'tele' || b.state === 'strike' || b.open > 0 ? 0.75 : b.state === 'stun' ? 0.3 : 0.08;
+  b.jaw.rotation.x += (open - b.jaw.rotation.x) * Math.min(1, 0.3);
+  b.ring.rotation.set(Math.sin(g.clock * 2) * 0.4, g.clock * 2, 0);
+  b.crestGlow.scale.setScalar(0.45 + 0.1 * Math.sin(g.clock * 9));
+  b.eyeGlow.material.opacity = 0.6 + 0.3 * Math.sin(g.clock * 4);
+  if (b.state === 'tele' && b.attack === 'sweep'){ const k = 0.55 + 0.45 * Math.sin(g.clock * 16); mat.sweepEdge.opacity = 0.9 * k; mat.sweepGlow.opacity = 0.3 * k; }
+}
+// floor warning for a lunge (drawn after updateHazards, which owns these materials otherwise)
+function bossFloor(){
+  const b = game.boss;
+  if (!b || b.state !== 'tele' || b.attack !== 'lunge') return;
+  floor.danger.position.x = floor.column.position.x = b.side * ZONE / 2;
+  floor.safe.position.x = -b.side * ZONE / 2;
+  floor.safe.rotation.z = b.side < 0 ? 0 : Math.PI;
+  mat.danger.opacity = 0.65 + 0.35 * Math.sin(game.clock * 14);
+  mat.safe.opacity = 0.55 + 0.25 * Math.sin(game.clock * 8);
+  mat.column.opacity = 0.45 + 0.2 * Math.sin(game.clock * 14);
+}
+
+// The finishing blow: both hands to the high mark above her head, then smash down onto the crest.
+function bossFinish(b){
+  const g = game;
+  bossGo(b, 'finish', 99, _a.set(0, 0.62 * g.H, head.local.z - 0.5));
+  const hi = new THREE.Vector3(head.local.x, g.H + 0.12, head.local.z - 0.4);
+  const node = oreCluster(mat.ore); node.position.copy(hi); playRoot.add(node);
+  b.finish = { stage:0, t:0, hi, node };
+  setMsg('FINISH HER · HANDS HIGH', '#ffcf5a', 3, 3);
+  sfx.horn();
+}
+function finishStep(b, dt){
+  const g = game, f = b.finish, [h0, h1] = hands;
+  f.t += dt;
+  b.pos.lerpVectors(b.from, b.to, Math.min(1, b.t / 0.5));
+  f.node.rotation.y += dt * 2;
+  f.node.userData.ring.rotation.set(Math.sin(g.clock * 2) * 0.4, -f.node.rotation.y, 0);
+  const both = (p, r) => h0.valid && h1.valid && h0.local.distanceTo(p) < r && h1.local.distanceTo(p) < r;
+  if (f.stage === 0){
+    if (both(f.hi, 0.3) || f.t > 6 || g.phase.dur - g.t < 1.5){
+      f.stage = 1; f.t = 0; playRoot.remove(f.node); crestOn(b, true);
+      burst(f.hi, 0xffc35a, 12); buzz(0, 0.4, 50); buzz(1, 0.4, 50);
+      setMsg('NOW SMASH DOWN', '#ffcf5a', 2, 3);
+    }
+  } else {
+    const cp = crestPos(b, CP);
+    if (both(cp, 0.34) || f.t > 4 || g.phase.dur - g.t < 0.8) bossDie(b, f.t <= 4);
+  }
+}
+function bossDie(b, clean){
+  const g = game, cp = crestPos(b, new THREE.Vector3());
+  g.stats.bossDefeated = true; g.stats.bossTime = Math.round(g.clock - b.t0);
+  const left = Math.max(0, g.phase.dur - g.t);
+  addPoints((clean ? 60 : 30) + Math.round(left * 2), 'QUEEN DOWN');
+  setMsg('QUEEN DOWN', '#ffcf5a', 3, 3);
+  burst(cp, 0xffd36b, 40); emit(sparks, cp, 0xff7a20, 20, 5, 3, 0.8); emit(smoke, cp, 0x6a3a20, 4, 1.2, 0.4, 1.4); oreShards(cp, 10);
+  sfx.horn(); sfx.roar(cp); buzz(0, 1, 300); buzz(1, 1, 300);
+  for (const o of b.globs) playRoot.remove(o.m);
+  playRoot.remove(b.sweep);
+  if (left > 8){ g.next = {}; for (const [k, o] of [['strike', 3.5], ['gas', 5], ['collapse', 6.5]]) scheduleFirst(k, o); }
+  // hand her to the physics: the head is slammed down, the body crashes after it, the tail stays in the breach
+  const X = [b.headG.position.clone(), ...b.P.map(p => p.clone())], n = X.length;
+  const V = X.map((_, i) => new THREE.Vector3(0, -5 * Math.max(0.1, 1 - i / 10), 0.6 * Math.max(0, 1 - i / 10)));
+  const L = []; for (let i = 0; i < n - 1; i++) L.push(Math.max(0.01, X[i].distanceTo(X[i + 1])));
+  b.jaw.rotation.x = 0.8;
+  flung.push({ z:{ group:b.group, tube:b.tube, headG:b.headG }, X, V, L, O:X.map(p => p.clone()), P:X.slice(1), age:0, life:4.5, spin:0.6, roll:0,
+    rf:bossR, headR:0.16, pin:X[n - 1].clone(),
+    onLand(p, vy){ sfx.thud(p); tone(55, 0.6, 'sine', 0.25, 30, audio.at(p)); emit(smoke, p, 0x6a4a3a, 6, 2.2, 0.4, 1.8); emit(sparks, p, 0xffa060, 10, 3, 1.5, 0.5); buzz(0, 1, 200); buzz(1, 1, 200); } });
+  g.boss = null;
+}
+function removeBoss(){
+  const g = game, b = g && g.boss;
+  if (!b) return;
+  for (const o of b.globs) playRoot.remove(o.m);
+  if (b.finish && b.finish.stage === 0) playRoot.remove(b.finish.node);
+  playRoot.remove(b.group); b.tube.geometry.dispose();
+  g.boss = null;
+}
+
 function oreShards(p, n){
   for (let k = 0; k < n; k++){
     const a = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 1.8;
@@ -2112,6 +2585,7 @@ function clearScene(){
   if (!game) return;
   for (const z of game.hazards) disposeHazard(z);
   game.hazards = [];
+  removeBoss();
   if (game.chop) endChop();
 }
 
@@ -2126,7 +2600,7 @@ const sideOf = (x, z) => Math.abs(x) > Math.abs(z) ? (x < 0 ? 'left' : 'right') 
 function processPlanes(list){
   playRoot.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(playRoot.matrixWorld).invert();
-  const O = new THREE.Vector3(0, PORTAL_Y, 0), warnings = [];
+  const O = new THREE.Vector3(0, PORTAL_Y, 0), warnings = [], colliders = [];
   let best = null;
   for (const pl of list){
     const m = new THREE.Matrix4().multiplyMatrices(inv, pl.matrix);
@@ -2135,6 +2609,19 @@ function processPlanes(list){
     const label = String(pl.label || '').toLowerCase();
     const vertical = pl.orientation ? pl.orientation === 'vertical' : Math.abs(n.y) < 0.3;
     const pts = (pl.polygon || []).map(p => new THREE.Vector3(p.x, 0, p.z).applyMatrix4(m));
+    // physics colliders for the cosmetic bodies (rocks, flung snakes, shards)
+    let col = null;
+    if (vertical){
+      const nn = n.clone().setY(0).normalize();
+      if (nn.dot(pos.clone().setY(0)) > 0) nn.negate();            // face the play area
+      const u = new THREE.Vector3(-nn.z, 0, nn.x);
+      let u0 = -6, u1 = 6, y0 = 0, y1 = 3;
+      if (pts.length >= 3){ u0 = Infinity; u1 = -Infinity; y0 = Infinity; y1 = -Infinity; for (const q of pts){ const du = _w.subVectors(q, pos).dot(u); u0 = Math.min(u0, du); u1 = Math.max(u1, du); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } }
+      col = { type:'v', c:pos.clone(), n:nn, u, u0, u1, y0, y1, label };
+      colliders.push(col);
+    } else if (!/floor|ceiling/.test(label) && pos.y > 0.1 && pos.y < 2.2 && pts.length >= 3){
+      colliders.push({ type:'h', y:pos.y, poly:pts.map(q => ({ x:q.x, z:q.z })), label });
+    }
     if (vertical && (!label || label.includes('wall'))){
       if (n.z < 0) n.negate();
       if (n.z > 0.5){
@@ -2142,7 +2629,7 @@ function processPlanes(list){
         const hit = new THREE.Vector3(0, PORTAL_Y, -t);
         const lp = hit.clone().applyMatrix4(new THREE.Matrix4().copy(m).invert());
         const inside = !pl.polygon?.length || pointInPoly(lp.x, lp.z, pl.polygon);
-        if (t >= 1.4 && t <= 7 && inside && (!best || t < best.t)) best = { t, yaw:Math.atan2(n.x, n.z) };
+        if (t >= 1.4 && t <= 7 && inside && (!best || t < best.t)) best = { t, yaw:Math.atan2(n.x, n.z), col };
       }
       // a wall too close to the play square
       const nn = n.clone().setY(0).normalize(), dd = pos.clone().setY(0).dot(nn), d = Math.abs(dd);
@@ -2159,7 +2646,7 @@ function processPlanes(list){
       if (closest && closest.d < 0.3) warnings.push({ label:label || 'furniture', ft:closest.d * M_TO_FT, side:sideOf(closest.s.x, closest.s.z) });
     }
   }
-  return { planes:list.length, wall:best, warnings };
+  return { planes:list.length, wall:best, warnings, colliders };
 }
 function pointInPoly(x, z, poly){
   let inside = false;
@@ -2171,6 +2658,14 @@ function pointInPoly(x, z, poly){
 }
 function roomReport(r){
   const g = game; g.room = r;
+  if (r && r.wall && r.wall.col){
+    // leave the breach open so flung snakes can fly into the tunnel
+    const c = r.wall.col;
+    placeBreach(r.wall.t, r.wall.yaw);
+    const pc = portalPt(0, PORTAL_Y, 0);
+    c.hole = { u:_w.subVectors(pc, c.c).dot(c.u), y:pc.y, r:PORTAL_R * 0.95 };
+  }
+  setRoomColliders(r ? r.colliders : []);
   if (r && r.wall){ placeBreach(r.wall.t, r.wall.yaw); setMsg(`BREACH ON YOUR WALL · ${(r.wall.t * M_TO_FT).toFixed(1)} FT`, '#45d3cb', 3); }
   else { placeBreach(3.0, 0); if (g.world === 'ar') setMsg(r && r.planes ? 'NO WALL AHEAD · BREACH AT 9.8 FT' : 'NO ROOM SCAN · BREACH AT 9.8 FT', '#c9b0a2', 3); }
   if (r && r.warnings.length){
@@ -2312,6 +2807,11 @@ function hudText(){
   if (g.act === 1){
     if (ph.kind === 'warm'){ main = WARM_TIPS[Math.floor(g.t / 30) % WARM_TIPS.length]; sub = g.t > ph.dur / 2 ? 'Practice strikes: punch through' : ''; bar = g.t / ph.dur; barColor = '#a0583a'; }
     if (ph.kind === 'work'){ title = `${ph.name} · ${THEME_NAME[ph.theme]}`; main = THEME_CUE[ph.theme]; bar = g.t / ph.dur; barColor = bar > 0.75 ? '#ff3b2f' : '#ffb84d'; sub = 'Heat'; }
+    if (ph.kind === 'work' && ph.theme === 'boss'){
+      const s = g.stats, hpLeft = g.boss ? g.boss.hp : s.bossDefeated ? 0 : Math.max(0, s.bossHp - s.bossHits);
+      bar = s.bossHp ? hpLeft / s.bossHp : 1; barColor = '#ff3b2f';
+      sub = s.bossDefeated ? `Queen down in ${s.bossTime} s` : `Pit Queen ${hpLeft}/${s.bossHp}`;
+    }
     if (ph.kind === 'vent'){ main = 'VENT · BREATHE'; sub = `Next: ${ph.nextName}`; bar = 1 - g.t / ph.dur; barColor = '#45d3cb'; }
     if (ph.kind === 'laurel'){ main = 'ALL OUT · 1.5× POINTS'; bar = g.t / ph.dur; sub = `Laurel ${fmt(g.laurelPts)}`; }
     if (ph.kind === 'chains'){
@@ -2324,6 +2824,10 @@ function hudText(){
     left = `Quota|${fmt(g.quota)}`;
     if (g.mode === 'easy' && g.cap){ const pace = easyPace(); right = [pace ? `Pace ${fmt(pace)} · Cap ${fmt(g.cap)}` : `Easy cap ${fmt(g.cap)}`, g.overCap ? '#ff3b2f' : pace && pace > g.cap ? '#ffb84d' : '#45d3cb']; }
     else if (g.mode === 'test') right = ['Test run', '#c9b0a2'];
+    else if (g.ghost && ph.kind !== 'calib' && ph.kind !== 'done'){
+      const d = Math.round(g.quota - ghostAt(g.ghost, g.clock));
+      right = [`vs best ${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))}`, d >= 0 ? '#45d3cb' : '#ff9a3a'];
+    }
     else if (g.avg8) right = [`8-wk avg ${fmt(g.avg8)}`, '#c9b0a2'];
   } else {
     if (ph.kind === 'table'){ main = TABLE_TIPS[Math.floor(g.t / 40) % TABLE_TIPS.length]; sub = g.kind === 'test' ? 'Baseline and retest: push-ups, plank, wall-sit' : "Mickey's table: loosen up"; bar = g.t / ph.dur; barColor = '#a0583a'; }
@@ -2426,6 +2930,11 @@ function buildRecord(completed){
     avgPunchMph:s.strikesHit ? +(s.punchSum / s.strikesHit * MS_TO_MPH).toFixed(1) : null, peakPunchMph:s.strikesHit ? +(s.punchPeak * MS_TO_MPH).toFixed(1) : null,
     ducks:s.ducks, ducksTotal:s.ducksTotal, dodges:s.dodges, dodgesTotal:s.dodgesTotal, chops:s.chops, chopsTotal:s.chopsTotal,
     squats:s.squats, shuffleFt:Math.round(s.shuffle * M_TO_FT), highOutputMin:+(s.highSec / 60).toFixed(1), chainReps:s.chainReps, laurelPts:Math.round(g.laurelPts),
+    bossDefeated:s.bossHp ? (s.bossDefeated ? 1 : 0) : null, bossHits:s.bossHp ? s.bossHits : null, bossHp:s.bossHp || null, bossTimeSec:s.bossTime,
+    trace:g.mode === 'full' && completed ? g.trace.concat(quota) : undefined,
+    vsBest:g.ghost ? quota - g.ghost.quota : null, bestQuota:g.ghost ? g.ghost.quota : null,
+    perfectHits:s.perfect, goodHits:s.good, beatOffsetMs:s.graded ? Math.round(s.offsetSum / s.graded * 1000) : null,
+    bossDodges:s.bossAttacks ? s.bossDodges : null, bossAttacks:s.bossAttacks || null, venomPunched:s.globsTotal ? s.globs : null, venomTotal:s.globsTotal || null,
     room:g.room ? (g.room.wall ? `wall ${(g.room.wall.t * M_TO_FT).toFixed(1)} ft` : 'no wall found') : null
   };
 }
@@ -2481,7 +2990,7 @@ function exitPlay(){
   showResults();
 }
 
-const COLS = [['date','date'],['time','time'],['mode','mode'],['minutes','minutes'],['quota','quota'],['pct_of_8wk_avg','pct'],['quota_points','quotaPts'],['over_easy_cap','overCap'],['laurel_rank','rank'],['strikes_hit','strikesHit'],['strikes_total','strikesTotal'],['accuracy_pct','accuracy'],['avg_punch_mph','avgPunchMph'],['peak_punch_mph','peakPunchMph'],['ducks','ducks'],['ducks_total','ducksTotal'],['dodges','dodges'],['dodges_total','dodgesTotal'],['chops','chops'],['chops_total','chopsTotal'],['squats','squats'],['shuffle_ft','shuffleFt'],['high_output_min','highOutputMin'],['chain_reps','chainReps'],['laurel_pts','laurelPts']];
+const COLS = [['date','date'],['time','time'],['mode','mode'],['minutes','minutes'],['quota','quota'],['pct_of_8wk_avg','pct'],['quota_points','quotaPts'],['over_easy_cap','overCap'],['laurel_rank','rank'],['strikes_hit','strikesHit'],['strikes_total','strikesTotal'],['accuracy_pct','accuracy'],['avg_punch_mph','avgPunchMph'],['peak_punch_mph','peakPunchMph'],['ducks','ducks'],['ducks_total','ducksTotal'],['dodges','dodges'],['dodges_total','dodgesTotal'],['chops','chops'],['chops_total','chopsTotal'],['squats','squats'],['shuffle_ft','shuffleFt'],['high_output_min','highOutputMin'],['chain_reps','chainReps'],['laurel_pts','laurelPts'],['boss_defeated','bossDefeated'],['boss_hits','bossHits'],['boss_hp','bossHp'],['boss_time_s','bossTimeSec'],['boss_dodges','bossDodges'],['boss_attacks','bossAttacks'],['venom_punched','venomPunched'],['venom_total','venomTotal'],['vs_best','vsBest'],['perfect_hits','perfectHits'],['good_hits','goodHits'],['beat_offset_ms','beatOffsetMs']];
 function toCSV(rows){
   return [COLS.map(c => c[0]).join(',')].concat(rows.map(r => COLS.map(([, k]) => r[k] == null ? '' : String(r[k])).join(','))).join('\n');
 }
@@ -2513,6 +3022,9 @@ function showResults(){
       ['Squats', rec.squats], ['Shuffle distance', `${rec.shuffleFt} ft`], ['High-output time', `${rec.highOutputMin} min`],
       ['Chain reps', rec.chainReps], ['Laurel push points', fmt(rec.laurelPts)]
     ];
+    if (rec.beatOffsetMs != null) rows.splice(3, 0, ['On the beat', `${rec.perfectHits} perfect · ${rec.goodHits} good`], ['Beat timing', `${Math.abs(rec.beatOffsetMs)} ms ${rec.beatOffsetMs < 0 ? 'early' : 'late'} on average`]);
+    if (rec.vsBest != null) rows.splice(1, 0, ['Vs your best shift', `${rec.vsBest >= 0 ? '+' : '−'}${fmt(Math.abs(rec.vsBest))} (best ${fmt(rec.bestQuota)})`]);
+    if (rec.bossHp) rows.splice(1, 0, ['Pit Queen', rec.bossDefeated ? `Down in ${rec.bossTimeSec} s` : `Escaped · ${of(rec.bossHits, rec.bossHp)} hits`]);
     if (rec.room) rows.push(['Room scan', rec.room]);
   } else if (rec.kind === 'test'){
     const t = rec.test, p = rec.prev;
@@ -2687,6 +3199,11 @@ function autopilot(){
     if (z.type === 'gas' && !z.crossed && z.group.position.z > -1.9) duck = true;
     if (z.type === 'collapse' && !z.resolved) dodge = -z.side * 0.38;
   }
+  const b = g.boss;
+  if (b && (b.state === 'tele' || b.state === 'strike') && !window.__hdBossMiss){
+    if (b.attack === 'lunge') dodge = -b.side * 0.38;
+    else if (b.state === 'strike' || b.eventAt - g.clock < 0.9) duck = true;
+  }
   sim.vy = 1.4;
   sim.headT.y = duck ? 0.72 * H : H;
   if (dodge !== null) sim.headT.x = dodge;
@@ -2698,9 +3215,20 @@ function autopilot(){
   } else if (g.chop){
     const n = g.chop.stage === 0 ? g.chop.hi : g.chop.lo;
     sim.handT[0].set(n.x - 0.03, n.y, n.z); sim.handT[1].set(n.x + 0.03, n.y, n.z);
+  } else if (b && b.state === 'finish'){
+    const n = b.finish.stage === 0 ? b.finish.hi : crestPos(b, new THREE.Vector3());
+    sim.handT[0].set(n.x - 0.04, n.y, n.z); sim.handT[1].set(n.x + 0.04, n.y, n.z);
+  } else if (b && b.state === 'stun' && b.t > 0.3){
+    // alternate jabs at the crest: one hand strikes while the other pulls back
+    const k = Math.floor(b.t / 0.32) % 2, cp = crestPos(b, new THREE.Vector3());
+    sim.handT[k].copy(cp).add(new THREE.Vector3(0, 0, -0.1));
+  } else if (b && b.globs.length){
+    const o = b.globs.reduce((m, q) => q.t / q.T > m.t / m.T ? q : m);
+    if (o.t / o.T > 0.55){ const k = o.m.position.x < hx ? 0 : 1; sim.handT[k].copy(o.m.position).add(new THREE.Vector3(0, 0, -0.12)); }
   } else {
     let best = null;
-    for (const z of g.hazards) if (z.type === 'strike' && !z.dead && z.t / z.T > 0.6 && (!best || z.t / z.T > best.t / best.T)) best = z;
+    // punch as the snake arrives (on the beat), like a person meeting it at arm's length
+    for (const z of g.hazards) if (z.type === 'strike' && !z.dead && z.T - z.t < 0.12 && (!best || z.t / z.T > best.t / best.T)) best = z;
     if (window.__hdNoPunch) best = null;   // test hook for screenshots
     if (best){ const k = best.headG.position.x < hx ? 0 : 1; sim.handT[k].copy(best.headG.position).add(new THREE.Vector3(0, 0, -0.12)); }
   }
@@ -2835,7 +3363,7 @@ renderer.setAnimationLoop((time, frame) => {
   }
   if (!game) return;
   ambient(dt, game.clock);
-  drawFx();
+  drawFx(dt);
   watchPerf(dt);
   aimHeadlamp();
   audio.listen();
@@ -2885,7 +3413,23 @@ window.__hd = {
   setTimescale(v){ TIMESCALE = clamp(v, 1, 40); },
   testPlanes(list){ return processPlanes(list.map(p => ({ ...p, matrix:new THREE.Matrix4().fromArray(p.matrix) }))); },
   roomReport(r){ roomReport(r); },
-  fx:{ rockPool, linkPool, shardPool, chain, shadows, get flung(){ return flung; }, perf }
+  fx:{ rockPool, linkPool, shardPool, chain, shadows, spawnBody, get flung(){ return flung; }, perf, get roomCols(){ return roomCols; } },
+  // Test hook: a fake scanned room (table to the right, wall to the left, wall ahead) with visible stand-ins.
+  fakeRoom(){
+    const M = (x, y, z, rx, rz) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, rz)), new THREE.Vector3(1, 1, 1));
+    const rect = (a, b) => [{ x:-a, z:-b }, { x:a, z:-b }, { x:a, z:b }, { x:-a, z:b }];
+    const list = [
+      { matrix:M(1.25, 0.75, -0.9, 0, 0), polygon:rect(0.45, 0.6), orientation:'horizontal', label:'table' },
+      { matrix:M(-1.6, 1.25, -1, 0, -Math.PI / 2), polygon:rect(1.25, 2.5), orientation:'vertical', label:'wall' },
+      { matrix:M(0, 1.25, -2.6, Math.PI / 2, 0), polygon:rect(2.5, 1.25), orientation:'vertical', label:'wall' }
+    ];
+    const r = processPlanes(list); roomReport(r);
+    const dbg = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color:0x5a6a7a, transparent:true, opacity:0.55, roughness:0.8 });
+    const top = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 1.2), m); top.position.set(1.25, 0.73, -0.9); dbg.add(top);
+    const w1 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 2.5, 5), m); w1.position.set(-1.62, 1.25, -1); dbg.add(w1);
+    playRoot.add(dbg);
+    return { colliders:r.colliders.map(c => c.type), wall:r.wall && r.wall.t, hole:r.wall && r.wall.col && r.wall.col.hole };
+  }
 };
 </script>
 </body>
