@@ -45,6 +45,22 @@ A Red Rising–inspired fitness game for Adam's Meta Quest 3, played in the Ques
 - Quest tuning: framebuffer scale 1.15, fixed foveation 1. The game asks for 90 Hz when offered and drops to 72 Hz after two 2-second windows under 82 fps (`perf`, visible at `__hd.fx.perf`).
 - Physics runs in equal sub-steps of at most 1/60 s (`stepFx`). Never let a step be a tiny remainder: position-based velocities divide by the step length, and a microsecond step once blew the chain up to NaN at 40× speed.
 
+## Graphics (engine: three.js r170, kept on purpose)
+
+Staying on three.js: another web engine runs on the same Quest GPU, and a native Quest app would mean a rewrite, sideloading and losing the web link. The look comes from art and lighting:
+
+- Baked texture sets (`BAKE_LIB`, `BAKE_SRC`, `PBR`): tileable texture sets drawn by a shader on the GPU at load, then read back into DataTextures (so each material can clone them with its own repeat). Each set has color, normal map, and an ORM map (R ambient occlusion, G roughness, B metalness). Sets: rock, floor, timber, rust (rusty steel), armor (clean steel), concrete, scales (plus an emissive map for the glowing seams). Still no image files. `pbrMaps(set, rx, ry, normalK)` spreads a set onto a material.
+- Reflections (`buildEnv`, `ENV`): a small prefiltered environment. In VR it's a warm mine (lamp strips, breach glow); in mixed reality it's a neutral room. `scene.environmentIntensity` is 0.4 in VR and 0.8 in MR.
+- Mine (`buildMine`, `SHAFT`, `shaftK`): a sculpted shaft (noise-displaced, vertex-color crevice shading), a gravel floor that stays flat in the play square and banks into rubble at the walls, timber sets (posts, caps, knee braces, lagging boards), rails and ties, boulders and rubble (`boulderGeo`, flat-projected texture per face), the ore cart by the face, lamps with light cones (`lightCone`, `coneMat`), low haze, lamp flicker (in `ambient`).
+- Breach (`buildPortal`): in VR the mine ends at a rock face blasted open around the hole, scorched with heat cracks (`TX.heat`). The tunnel is displaced too.
+- Characters: a sculpted viper head (`viperHeadGeo`) with slit pupils, overlapping keeled scales, a single flared hood shell (`hoodGeo`), and rim light (`addRim`) on snakes and the Pit Queen. The Queen adds a crown of brow horns, rows of teeth, ember markings inside her hood, a venom glow in her throat when her jaw opens (`mat.mouthGlow`), and larger scales for her size. Gauntlets (`makeGauntlet`, `GA`): armored fist, finger plates, glowing knuckle bar, back plates (sigils on top), thumb, riveted cuff with a sleeve.
+- Mixed reality: `mask` is an invisible copy of your wall around the hole (writes depth only), so the tunnel only shows through the hole from any angle. Quest 3 depth sensing (`depth-sensing`, gpu-optimized) lets real hands and furniture hide virtual things; `occlusionSetup` makes three's depth mesh write depth only. `punch` resets depth inside the hole so your real wall doesn't hide the tunnel. Turn occlusion off with `?occlusion=0`. Not yet seen on a real headset.
+- Effects: sparks draw motion streaks (`streaks`, camera-facing ribbons along each spark's velocity). Gas puffs are shaded darker underneath and carry glowing motes.
+- HUD board: a riveted steel frame and a warm under-glow behind the canvas. `roundedBox` clamps its radius to half the smallest side (a bigger radius pushed the frame's face in front of the text).
+- Act 2: the carving hologram has fuller anatomy (shoulders, chest, forearms, shins, hands, feet) and a hologram shader (`mat.holo`: glowing edges, scanlines, a band sweeping up, flicker) with a projector beam. The hideout gained ceiling I-beams, wall pipes with clamps, oil drums, and light cones under its lamps and the surgical lamp.
+- Frame-rate fallback ignores the first 6 s of a session (shader compile hitches) and needs three slow 2 s windows before dropping to 72 Hz.
+- Budget seen in the IWER emulator: about 160 draw calls and 164k triangles, 90 Hz held. Page ready in about 0.65 s on a desktop GPU (the bake will take longer on the Quest).
+
 ## Act 2 — The Carving
 
 - Baseline/retest (`testPlan`): max push-ups, plank hold, wall-sit, all counted from headset height. A retest that beats any number completes a Carving stage (max 4) and earns a sigil.
