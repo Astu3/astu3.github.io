@@ -8,7 +8,7 @@ A Red Rising–inspired fitness game for Adam's Meta Quest 3, played in the Ques
 
 - Screen preview: the "Helldiver Shift" entry in `.claude/launch.json` serves this folder on port 3025 (`npx serve -p 3025 helldiver`). "Preview on this screen" plays with mouse/keyboard.
 - Headset: WebXR needs https, so push to GitHub Pages and open `https://astu3.github.io/helldiver/` in the Quest browser.
-- Test hooks in the URL: `?autopilot=1` (a bot plays the preview), `?timescale=N` (1–40, speeds up game time), `?preview=1` (short Act 2 plans in the headset), `?mr=1` (the screen preview draws the mixed reality effects against a plain stand-in room). `window.__hd` exposes state for automated checks.
+- Test hooks in the URL: `?autopilot=1` (a bot plays the preview), `?timescale=N` (1–40, speeds up game time), `?preview=1` (short Act 2 plans in the headset), `?mr=1` (the screen preview draws the mixed reality effects against a plain stand-in room). `window.__hd` exposes state for automated checks; `__hd.frames(n, dt)` steps the game without the browser drawing frames (a hidden preview pane draws none).
 
 ## Acts and the reading bookmark
 
@@ -214,6 +214,25 @@ Each finding was checked against the code before anything changed.
   - panner node churn
   - bake time
   - headlamp versus breach lighting
+
+## First family test (Dec 20, 2026): "glitchy" in mixed reality
+
+Played by Adam's son. No tuning report came back. Reported: stutter, moves not counting, things in the wrong place. Fixed without headset data:
+
+- **Stutter.**
+  - Shaders compiled the first time something appeared mid-shift: 7 during a desk run, including at the boss. `prewarm()` now compiles every material in `mat` (plus the duck label and 4-channel gas puffs) with `compileAsync` right after the first frame. The desk run then compiles 0 mid-shift.
+  - The 1024×512 HUD canvas, glow blur included, was redrawn and re-uploaded 10× a second. It now redraws only when its content changes: 17 uploads in 10 s instead of 100. The floor counter works the same way.
+  - Mixed reality renders at framebuffer scale 1.0 instead of 1.15 (VR keeps 1.15).
+  - The drop from 90 to 72 Hz now happens after 2 slow 2-s windows (under 84 fps) instead of 3.
+- **Things in the wrong place.**
+  - Re-centering used to be both grips held for 1 s, and a clenched fist squeezes the grips. It's now both thumbsticks pressed in for 1 s. Holding the Meta button (the reference space's `reset` event) also re-centers the game and re-scans the room.
+  - The play area's facing and centre are now averaged over the calibration hold, not taken at the last instant.
+- **Moves not counting.**
+  - Standing eye height was clamped to at least 1.2 m, so a child below that could never rise above 93% of it and squats never counted. The minimum is now 0.95 m (0.7 m seated).
+  - If the head wobbles more than 6 cm during calibration, the count runs again, at most twice.
+  - Strike targets sit `0.5 × clamp(H/1.65, 0.75, 1)` m ahead, within a shorter player's reach.
+
+Still needed from the headset: the tuning report after a run (Results → To Jarvis), especially fps, slow frames and H.
 
 ## How it was tested
 

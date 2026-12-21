@@ -144,7 +144,7 @@ h1{font-size:clamp(44px,8vw,76px)}
     <li>Clear a 6.5 × 6.5 ft square and stand in the middle, facing a wall. With a Quest room scan (Settings › Physical space › Space setup), the breach opens in that wall.</li>
     <li>Controllers in hand, wrist straps on.</li>
     <li>Stand tall and still for the 5-second calibration.</li>
-    <li>Mid-shift, squeeze both grips for 1 second to re-center.</li>
+    <li>Mid-shift, press both thumbsticks in and hold for 1 second to re-center (or hold the Meta button).</li>
   </ul>
 </section>
 
@@ -2881,10 +2881,12 @@ function handDist(h, p){
   const t = L > 1e-10 ? clamp(_sg2.subVectors(p, h.last).dot(_sg) / L, 0, 1) : 1;
   return _sg2.copy(h.last).addScaledVector(_sg, t).distanceTo(p);
 }
-function setRoot(){
-  const f = new THREE.Vector3(0, 0, -1).applyQuaternion(head.quat);
+// avg (optional): where you stood and faced on average while calibrating, so a glance aside as the count
+// ends doesn't turn the whole play area.
+function setRoot(avg){
+  const f = avg && avg.n ? avg.f.clone() : new THREE.Vector3(0, 0, -1).applyQuaternion(head.quat);
   const flat = f.x * f.x + f.z * f.z > 1e-4;
-  playRoot.position.set(head.world.x, 0, head.world.z);
+  if (avg && avg.n) playRoot.position.set(avg.x / avg.n, 0, avg.z / avg.n); else playRoot.position.set(head.world.x, 0, head.world.z);
   playRoot.rotation.set(0, flat ? Math.atan2(-f.x, -f.z) : 0, 0);
   playRoot.updateMatrixWorld(true);
   game.rootSet = true;
@@ -2915,7 +2917,7 @@ function startPhase(){
   const g = game, ph = g.phase = g.plan[g.pi];
   g.t = 0; g.lastBeep = -1; g.next = {}; g.squatDown = false;
   if (g.boss) removeBoss();
-  if (ph.kind === 'calib'){ g.calib = []; setMsg(g.seated ? 'SIT TALL · HOLD STILL' : 'STAND TALL · HOLD STILL', '#45d3cb', 5); }
+  if (ph.kind === 'calib'){ g.calib = []; g.calibAvg = { f:new THREE.Vector3(), x:0, z:0, n:0 }; setMsg(g.seated ? 'SIT TALL · HOLD STILL' : 'STAND TALL · HOLD STILL', '#45d3cb', 5); }
   if (ph.kind === 'warm'){ g.nextPractice = ph.dur / 2; }
   if (ph.kind === 'work' || ph.kind === 'laurel'){
     const r = RATES[ph.theme];
@@ -2945,8 +2947,12 @@ function nextPhase(){
   const g = game;
   if (g.phase.kind === 'calib'){
     const s = g.calib.slice().sort((a, b) => a - b);
-    g.H = s.length ? clamp(s[Math.floor(s.length / 2)], g.seated ? 0.85 : 1.2, 2.1) : (g.seated ? 1.2 : 1.7);
-    if (g.src === 'xr') setRoot();
+    // Moved during the count (still putting the headset on, fidgeting)? Count again, twice at most.
+    const wob = s.length > 8 ? s[Math.floor(s.length * 0.85)] - s[Math.floor(s.length * 0.15)] : 0;
+    if (g.src === 'xr' && wob > 0.06 && (g.calibTries = (g.calibTries || 0) + 1) <= 2){ startPhase(); setMsg('YOU MOVED · STAND STILL', '#ffb84d', 2.5); return; }
+    // eye height: a kid's can be well under 1.2 m, and squats and ducks are judged against it
+    g.H = s.length ? clamp(s[Math.floor(s.length / 2)], g.seated ? 0.7 : 0.95, 2.1) : (g.seated ? 1.2 : 1.7);
+    if (g.src === 'xr') setRoot(g.calibAvg);
     setMsg('CALIBRATED', '#45d3cb', 1.2);
     ACTS[g.act].calibrated?.(g);
   }
@@ -2964,7 +2970,7 @@ function sampleXR(frame, dt){
   for (const h of hands){
     h.valid = !!h.source && h.grip.visible;
     if (h.valid) h.grip.getWorldPosition(h.world);
-    h.squeeze = !!h.source?.gamepad?.buttons?.[1]?.pressed;
+    h.squeeze = !!h.source?.gamepad?.buttons?.[3]?.pressed;   // xr-standard [3]: thumbstick pressed in (the grips get squeezed by accident when you make a fist)
     const ax = h.source?.gamepad?.axes;   // xr-standard: [2], [3] are the thumbstick
     h.stick = ax && ax.length >= 4 ? { x:ax[2], y:ax[3] } : null;
   }
@@ -2993,13 +2999,18 @@ function sampleXR(frame, dt){
 function derive(dt){
   const g = game;
   if (!g.rootSet) setRoot();
+  if (g.recenterNext){ g.recenterNext = false; recenter(); }
   head.local.copy(head.world); playRoot.worldToLocal(head.local);
   if (head.fresh){ head.prev.copy(head.local); head.fresh = false; }
   head.vy = (head.local.y - head.prev.y) / dt;
   const dx = Math.abs(head.local.x - head.prev.x);
   if (isActive() && dx > 0.0008 && dx < 0.4) g.stats.shuffle += dx;
   head.prev.copy(head.local);
-  if (g.phase.kind === 'calib' && g.t > 2) g.calib.push(head.world.y);
+  if (g.phase.kind === 'calib' && g.t > 2){
+    g.calib.push(head.world.y);
+    const a = g.calibAvg, f = _w.set(0, 0, -1).applyQuaternion(head.quat).setY(0);
+    if (f.lengthSq() > 1e-4){ a.f.add(f.normalize()); a.x += head.world.x; a.z += head.world.z; a.n++; }
+  }
 
   let act = 2 * Math.abs(head.vy);
   for (const h of hands){
@@ -3025,17 +3036,21 @@ function derive(dt){
       else if (y < 0.82 * g.H) g.squatDown = true;
     }
   }
-  // squeeze both grips for 1 s to re-center
+  // press both thumbsticks in for 1 s to re-center (it used to be both grips, which a clenched fist holds by accident)
   if (g.src === 'xr' && hands[0].squeeze && hands[1].squeeze){
     g.squeezeT += dt;
-    if (g.squeezeT > 1){
-      setRoot(); g.squeezeT = -2;
-      // the breach and room colliders were placed in the old frame: scan the room again into the new one
-      if (g.src === 'xr' && g.world === 'ar' && g.planeWait == null){ g.planeWait = 0; g.planeN = -1; g.rescan = 'recenter'; }
-      if (tune.d) tune.d.recenters++; setMsg('RE-CENTERED', '#45d3cb', 1); sfx.beep(true);
-    }
+    if (g.squeezeT > 1){ recenter(); g.squeezeT = -2; }
   } else if (g.squeezeT > 0) g.squeezeT = 0;
   else g.squeezeT = Math.min(0, g.squeezeT + dt);
+}
+
+// Re-center the play area on where you stand and face now. The breach and room colliders were placed in the
+// old frame, so in mixed reality the room is scanned again into the new one.
+function recenter(){
+  const g = game;
+  setRoot();
+  if (g.src === 'xr' && g.world === 'ar' && g.planeWait == null){ g.planeWait = 0; g.planeN = -1; g.rescan = 'recenter'; }
+  if (tune.d) tune.d.recenters++; setMsg('RE-CENTERED', '#45d3cb', 1); sfx.beep(true);
 }
 
 /* ================= game step ================= */
@@ -3217,7 +3232,7 @@ function spawnStrike(practice){
   const target = new THREE.Vector3(
     clamp(head.local.x + lane + (Math.random() - 0.5) * 0.12, -0.75, 0.75),
     clamp(head.local.y - 0.08 - Math.random() * 0.3, 0.9, 2.0),
-    head.local.z - 0.5);
+    head.local.z - 0.5 * clamp(g.H / 1.65, 0.75, 1));   // within a shorter player's reach too
   const from = portalPt((Math.random() - 0.5) * 1.0, PORTAL_Y + (Math.random() - 0.5) * 0.6, -0.2);
   const T = (practice ? 2.6 : STRIKE_T) * g.travelMult;
   g.hazards.push({ type:'strike', group, tube, P:Array.from({ length:SEGS + 1 }, () => new THREE.Vector3()), headG, jaw, from, target, t:0, T, eventAt:g.clock + T, win:0.75 * g.travelMult, wig:(Math.random() < 0.5 ? -1 : 1) * 0.25, practice, rattled:false });
@@ -4142,9 +4157,15 @@ function testSummary(){
 
 function drawHud(){
   const g = game, ctx = hud.ctx, T = hudText();
-  panelBg(ctx, 1024, 512);
   let main = T.main, mainColor = '#f6eadf';
   if (g.msg.t > 0 && g.phase.kind !== 'done'){ main = g.msg.text; mainColor = g.msg.color; }
+  if (floorHud.mesh.visible) drawFloorHud(T);
+  // Redraw (and re-upload to the GPU) only when something on the panel changed. Repainting this glowing
+  // 1024×512 canvas ten times a second cost the Quest steady frame hitches.
+  const key = [T.title, T.time, main, mainColor, Math.round(T.bar * 120), T.barColor, T.sub, T.left, T.right ? T.right.join('|') : '', g.phase.kind === 'done', !!g.paused, g.src].join('\u0001');
+  if (key === hud.key) return;
+  hud.key = key;
+  panelBg(ctx, 1024, 512);
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left'; ctx.fillStyle = '#f6eadf'; ctx.font = `800 58px ${FONT}`;
   ctx.fillText(T.title, 48, 92, 700);
@@ -4168,21 +4189,23 @@ function drawHud(){
   if (g.phase.kind === 'done' && g.src === 'xr'){ ctx.fillStyle = '#ffb84d'; ctx.fillText('Pull a trigger to finish', 976, 382); }
   if (g.paused && g.src === 'xr'){ ctx.textAlign = 'center'; ctx.fillStyle = '#45d3cb'; ctx.fillText('PAUSED', 512, 382); }
   hud.tex.needsUpdate = true;
-  if (floorHud.mesh.visible) drawFloorHud(T);
 }
 function drawFloorHud(T){
   const ctx = floorHud.ctx, ph = game.phase, r = game.rep;
+  let big = T.main;
+  if (r && r.t >= (ph.setup || 0)) big = ph.move === 'plank' ? mmss(r.held) : ph.target ? `${r.reps}/${ph.target}` : `${r.reps}`;
+  else big = r ? mmss((ph.setup || 0) - r.t) : '';
+  const getSet = r && r.t < (ph.setup || 0), key = [ph.move, big, getSet].join('\u0001');
+  if (key === floorHud.key) return;
+  floorHud.key = key;
   panelBg(ctx, 512, 256);
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#c9b0a2'; ctx.font = `600 34px ${FONT}`;
   ctx.fillText(MOVES[ph.move]?.name || '', 256, 66, 440);
-  let big = T.main;
-  if (r && r.t >= (ph.setup || 0)) big = ph.move === 'plank' ? mmss(r.held) : ph.target ? `${r.reps}/${ph.target}` : `${r.reps}`;
-  else big = r ? mmss((ph.setup || 0) - r.t) : '';
   ctx.fillStyle = '#ffb84d'; ctx.font = `800 120px ${FONT}`;
   ctx.shadowColor = '#ffb84d'; ctx.shadowBlur = 14; ctx.fillText(big, 256, 190, 460); ctx.shadowBlur = 0;
   ctx.fillStyle = '#f6eadf'; ctx.font = `600 28px ${FONT}`;
-  ctx.fillText(r && r.t < (ph.setup || 0) ? 'Get set' : (MOVES[ph.move]?.cue || ''), 256, 230, 460);
+  ctx.fillText(getSet ? 'Get set' : (MOVES[ph.move]?.cue || ''), 256, 230, 460);
   floorHud.tex.needsUpdate = true;
 }
 
@@ -4605,6 +4628,8 @@ async function enterXR(kind, act = 1, gkind = null){
         opts.depthSensing = { usagePreference:['gpu-optimized'], dataFormatPreference:['luminance-alpha', 'unsigned-short', 'float32'] };
       }
     }
+    // Mixed reality also pays for passthrough and depth sensing: render it at the Quest's default resolution.
+    renderer.xr.setFramebufferScaleFactor(kind === 'ar' ? 1.0 : 1.15);
     session = await navigator.xr.requestSession(kind === 'ar' ? 'immersive-ar' : 'immersive-vr', opts);
     setWorld(kind);
     session.addEventListener('end', onXREnd);
@@ -4616,6 +4641,9 @@ async function enterXR(kind, act = 1, gkind = null){
     });
     await renderer.xr.setSession(session);
     xrSession = session;
+    // Holding the Meta button re-centers the headset's own space, which shifts everything we placed against your
+    // real room. Re-center the game with it (on the next frame, once the new pose is in).
+    renderer.xr.getReferenceSpace()?.addEventListener?.('reset', () => { if (game && !game.over && game.rootSet) game.recenterNext = true; });
     startPerf(session);
     newGame('xr', act, gkind, SHORT);
   } catch (err) {
@@ -4640,8 +4668,8 @@ function watchPerf(dt){
   if (perf.acc < 2) return;
   perf.fps = perf.n / perf.acc; perf.acc = 0; perf.n = 0;
   if (perf.target !== 90) return;
-  perf.slow = perf.fps < 82 ? perf.slow + 1 : 0;
-  if (perf.slow >= 3){ perf.target = 72; perf.session.updateTargetFrameRate(72).catch(() => {}); }
+  perf.slow = perf.fps < 84 ? perf.slow + 1 : 0;
+  if (perf.slow >= 2){ perf.target = 72; perf.session.updateTargetFrameRate(72).catch(() => {}); }
 }
 
 function onXREnd(){
@@ -4676,6 +4704,21 @@ function fixAdditive(root){
   });
 }
 let lastT = performance.now(), addSweep = 0;
+// Compile every shader the shift can need (the boss, gas, sparks, gloves…) right at the start, against this
+// world's lights. Left alone, three compiles each one the first time it's drawn: mid-fight, where a compile
+// is a visible hitch on the Quest. compileAsync lets the browser do it off the main thread where it can.
+function prewarm(){
+  game.warmed = true;
+  const box = new THREE.Group(), geo = new THREE.PlaneGeometry(0.001, 0.001), pgeo = new THREE.BufferGeometry();
+  // the gas puffs carry per-puff alpha (4-component colors), which is a different shader
+  pgeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
+  pgeo.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1], 4));
+  for (const m of [...Object.values(mat), getDuckLabel().mat])
+    box.add(m.isSpriteMaterial ? new THREE.Sprite(m) : m.isPointsMaterial ? new THREE.Points(m.vertexColors ? pgeo : geo, m) : new THREE.Mesh(geo, m));
+  fixAdditive(box);
+  const done = () => { geo.dispose(); pgeo.dispose(); };
+  try { (renderer.compileAsync ? renderer.compileAsync(box, camera, scene) : Promise.resolve(renderer.compile(box, camera, scene))).then(done, done); } catch (e) { done(); }
+}
 // three draws the headset's depth image into the depth buffer before everything else (renderer.xr's
 // depth-sensing mesh). It should only write depth, never color, so it can't tint the passthrough.
 function occlusionSetup(){
@@ -4683,7 +4726,7 @@ function occlusionSetup(){
   const m = renderer.xr.getDepthSensingMesh();
   if (m && !m.userData.ready){ m.material.colorWrite = false; m.renderOrder = -20; m.userData.ready = true; }
 }
-renderer.setAnimationLoop((time, frame) => {
+function frameLoop(time, frame){
   const now = performance.now(), dt = clamp((now - lastT) / 1000, 0.001, 0.1);
   lastT = now;
   if (!game) return;
@@ -4706,7 +4749,9 @@ renderer.setAnimationLoop((time, frame) => {
   if (++addSweep % 30 === 1) fixAdditive(scene);   // also catches glows made mid-shift
   if (hud.acc > 0.1){ hud.acc = 0; drawHud(); if (game.phase.kind === 'sigil') refreshSigils(0.5 + 0.5 * Math.sin(game.clock * 4)); }
   renderer.render(scene, camera);
-});
+  if (!game.warmed) prewarm();   // after the first frame, so the world's lights are set up
+}
+renderer.setAnimationLoop(frameLoop);
 
 $('btnAR').addEventListener('click', () => enterXR('ar'));
 $('btnVR').addEventListener('click', () => enterXR('vr'));
@@ -4786,6 +4831,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 window.__hd = { tune, ACTS, mrFx, spawnCollapse, 
   get game(){ return game; }, hands, head, playRoot, breach, music, audio, SPB, sim, hud, loadHist, loadCarv, saveCarv, computeRank, toCSV, THREE, scene, camera, setWorld, renderer,
   setTimescale(v){ TIMESCALE = clamp(v, 1, 40); },
+  // Test hook: run n frames of dt seconds each without waiting for the browser (a hidden preview pane draws no frames).
+  frames(n, dt = 1 / 30){ for (let i = 0; i < n && game; i++){ lastT = performance.now() - dt * 1000; frameLoop(performance.now(), null); } return game ? game.phase.kind : 'none'; },
   testPlanes(list){ return processPlanes(list.map(p => ({ ...p, matrix:new THREE.Matrix4().fromArray(p.matrix) }))); },
   roomReport(r){ roomReport(r); },
   fx:{ rockPool, linkPool, shardPool, chain, shadows, spawnBody, get flung(){ return flung; }, perf, get roomCols(){ return roomCols; } },
