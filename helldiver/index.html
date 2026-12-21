@@ -241,7 +241,7 @@ h3{font-size:24px;margin:22px 0 8px}
     <button id="x4VR" disabled>VR</button>
     <button id="x4Desk">Preview</button>
   </div>
-  <div class="btns"><button id="x4Quick" class="ghost" disabled>Quick try · 6 min · not saved</button></div>
+  <div class="btns"><button id="x4Quick" class="ghost" disabled>Quick try · 3 min · not saved</button></div>
   <p class="note">About 23 minutes, in the same clear square as Act 1. Three legs across the highlands: run in place pumping your arms, drop into the grass and spring an ambush, then squat to lift supply crates and stack them on the far side. It ends holding the wall: sit low with your shields up while the rams hit the gate. Counts as a hard day.</p>
 </section>
 
@@ -259,8 +259,8 @@ h3{font-size:24px;margin:22px 0 8px}
     <button id="x5VR" disabled>VR</button>
     <button id="x5Desk">Preview</button>
   </div>
-  <div class="btns"><button id="x5Quick" class="ghost" disabled>Quick try · 5 min · not saved</button></div>
-  <p class="note">About 13 minutes of power. Three rounds: punch the night-raid lights hard (speed counts), the Reaping Dance (both hands high, then a fast cut down across your body), and Kravat blade turns with your hands together. Then Pax: duck his axe, slip his overhead chop, shove off his grab, and hit his chest when his guard opens. Counts as a hard day.</p>
+  <div class="btns"><button id="x5Quick" class="ghost" disabled>Quick try · 3 min · not saved</button></div>
+  <p class="note">About 14 minutes of power. Three rounds: punch the night-raid lights hard (speed counts), the Reaping Dance (both hands high, then a fast cut down across your body), and Kravat blade turns with your hands together. Then Pax: duck his axe, slip his overhead chop, shove off his grab, and hit his chest when his guard opens. Counts as a hard day.</p>
 </section>
 
 <section id="act6">
@@ -278,7 +278,7 @@ h3{font-size:24px;margin:22px 0 8px}
     <button id="x6Desk">Preview</button>
   </div>
   <div class="btns"><button id="x6Quick" class="ghost" disabled>Quick try · 3 min · not saved</button></div>
-  <p class="note">An easy day, about 11 minutes. Breathe with the light, a slow stretch flow, then hunt: one arm out toward the deer, the other hand drawn to your cheek, and hold steady to loose. End with quiet stalking steps and slow breaths. Doesn’t count as a hard day.</p>
+  <p class="note">An easy day, about 12 minutes. Breathe with the light, a slow stretch flow, then hunt: one arm out toward the deer, the other hand drawn to your cheek, and hold steady to loose. End with quiet stalking steps and slow breaths. Doesn’t count as a hard day.</p>
 </section>
 
 <section id="act7">
@@ -295,7 +295,7 @@ h3{font-size:24px;margin:22px 0 8px}
     <button id="x7VR" disabled>VR</button>
     <button id="x7Desk">Preview</button>
   </div>
-  <div class="btns"><button id="x7Quick" class="ghost" disabled>Quick try · 4 min · not saved</button></div>
+  <div class="btns"><button id="x7Quick" class="ghost" disabled>Quick try · 3 min · not saved</button></div>
   <p class="note">About 12 minutes of balance. Stand on one leg with your arms out, walk the tree trunk heel to toe (forward, then backward), lie low in the snow without moving, then rush the walls: a sprint in place and a climb, pulling holds down past your chin. In mixed reality you can keep a hand near a wall or chair for the one-leg work.</p>
 </section>
 
@@ -3389,22 +3389,11 @@ mat.crate = new THREE.MeshStandardMaterial({ color:0x8a5a32, roughness:0.85 });
 mat.strap = new THREE.MeshStandardMaterial({ color:0xc9a04a, metalness:0.8, roughness:0.35 });
 mat.stackPad = new THREE.MeshBasicMaterial({ color:0x45d3cb, transparent:true, opacity:0.35, blending:add, depthWrite:false, side:THREE.DoubleSide });
 mat.sweep = new THREE.MeshBasicMaterial({ color:0xff5a2a, transparent:true, opacity:0.75, blending:add, depthWrite:false });
-mat.axe = new THREE.MeshStandardMaterial({ color:0xb8bcc4, metalness:0.9, roughness:0.25, emissive:0xff5a2a, emissiveIntensity:0.7 });
+mat.axe = new THREE.MeshStandardMaterial({ color:0xc8ccd4, metalness:0.9, roughness:0.22, emissive:0xff5a2a, emissiveIntensity:0.18 });
 mat.bowWood = new THREE.MeshStandardMaterial({ color:0x5a3a22, roughness:0.7 });
 mat.bowString = new THREE.LineBasicMaterial({ color:0xe8e0d0 });
 mat.deer = new THREE.MeshStandardMaterial({ color:0x8a5a34, roughness:0.8, emissive:0x3a2210, emissiveIntensity:0.6 });
 mat.trunk = new THREE.MeshStandardMaterial({ color:0x6a4a2e, roughness:0.85, emissive:0xffa040, emissiveIntensity:0.15 });
-
-// a hologram figure (Pax, the deer's hunter calls, …): body, head, legs and hanging arms in mat.holo
-function holoMan(s){
-  const g = new THREE.Group();
-  const add = (geo, x, y, z, rz = 0) => { const m = new THREE.Mesh(geo, mat.holo); m.position.set(x, y, z); m.rotation.z = rz; g.add(m); return m; };
-  add(new THREE.CapsuleGeometry(0.22, 0.6, 6, 16), 0, 1.15, 0);
-  add(new THREE.SphereGeometry(0.12, 20, 14), 0, 1.68, 0);
-  for (const sx of [-1, 1]){ add(new THREE.CapsuleGeometry(0.07, 0.72, 4, 10), sx * 0.11, 0.42, 0); add(new THREE.CapsuleGeometry(0.055, 0.55, 4, 10), sx * 0.3, 1.12, 0.02, sx * 0.12); }
-  g.scale.setScalar(s);
-  return g;
-}
 
 const KIT = (() => {
   const group = new THREE.Group(); group.visible = false; playRoot.add(group);
@@ -3431,9 +3420,10 @@ const KIT = (() => {
   const sweep = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.07, 0.07), mat.sweep); sweep.visible = false; group.add(sweep);
   const axe = new THREE.Group(); group.add(axe); axe.visible = false;
   axe.add(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.9, 8).translate(0, 0.45, 0), mat.bowWood));
-  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.28, 0.03), mat.axe); blade.position.set(0.14, 0.8, 0); axe.add(blade);
+  const bladeShape = new THREE.Shape(); bladeShape.moveTo(0, -0.05); bladeShape.lineTo(0.08, -0.07); bladeShape.quadraticCurveTo(0.2, -0.16, 0.24, -0.12); bladeShape.quadraticCurveTo(0.28, 0, 0.24, 0.13); bladeShape.quadraticCurveTo(0.18, 0.1, 0.08, 0.06); bladeShape.lineTo(0, 0.05); bladeShape.closePath();
+  const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(bladeShape, { depth:0.02, bevelEnabled:true, bevelThickness:0.006, bevelSize:0.006, bevelSegments:1 }).translate(0, 0, -0.01), mat.axe); blade.position.set(0.02, 0.84, 0); axe.add(blade);
   const grab = [0, 1].map(() => { const s = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 10), mat.holo); s.visible = false; group.add(s); return s; });
-  const pax = holoMan(1.2); pax.visible = false; group.add(pax);
+  const pax = new THREE.Group(); pax.visible = false; group.add(pax);   // replaced by the sculpted PAX below
   // the hunter's bow (held in the front hand), its arrow and the deer
   const bow = new THREE.Group(); group.add(bow); bow.visible = false;
   const arc = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.014, 6, 32, Math.PI * 0.7).rotateZ(-Math.PI * 0.35).rotateY(-Math.PI / 2).translate(-0.06, 0, -0.42), mat.bowWood); bow.add(arc);
@@ -3490,8 +3480,8 @@ const DRILL = {
       });
       while (S.times.length && S.times[0] < g.t - 5) S.times.shift();
       S.cad = S.times.length * 60 / Math.min(5, Math.max(1, g.t));   // arm swings per minute
-      S.acc += dt;
-      if (S.acc >= 1 && g.t > 3){
+      S.acc = g.t > 3 ? S.acc + dt : 0;
+      if (S.acc >= 1){
         S.acc -= 1; st.secs++;
         const ok = S.cad >= ph.lo, close = S.cad >= ph.lo * 0.75;
         if (ok) st.inBand++;
@@ -3699,29 +3689,30 @@ const DRILL = {
   // ---- boss: Pax. He sweeps his axe (duck), chops overhead (slip), grabs (shove him off); each save opens his guard for a counter ----
   pax:{
     init:() => ({ e:0, p:0, att:0, def:0, counters:0, won:false }),
-    start(g, ph){ const s = clamp(g.H / 1.6, 0.7, 1.15) * 1.2; KIT.pax.position.set(0, 0, -1.6); KIT.pax.scale.setScalar(s); KIT.pax.visible = true; mat.holo.uniforms.color.value.setHex(0xa02a18); setMsg('PAX AU TELEMANUS', '#ff5a2a', 2.5, 2); sfx.roar(KIT.pax.position); return { st:'idle', t:0, next:2.5, hp:10, aim:new THREE.Vector3(), from:new THREE.Vector3() }; },
+    start(g, ph){ const s = clamp(g.H / 1.6, 0.7, 1.15) * 1.2; KIT.pax.position.set(0, 0, -1.6); KIT.pax.rotation.set(0, 0, 0); KIT.pax.scale.setScalar(s); KIT.pax.visible = true; paxAxeRest(); mat.holo.uniforms.color.value.setHex(0xa02a18); setMsg('PAX AU TELEMANUS', '#ff5a2a', 2.5, 2); sfx.roar(KIT.pax.position); return { st:'idle', t:0, next:2.5, hp:10, aim:new THREE.Vector3(), from:new THREE.Vector3() }; },
     step(g, dt, ph, S){
       const st = dks(g, ph), H = g.H, sc = KIT.pax.scale.x, chest = PV.set(0, 1.2 * sc, KIT.pax.position.z + 0.25 * sc);
       S.t += dt;
-      const fail = (txt) => { dkPts(g, ph, 0, 3); emit(sparks, head.local, 0xff3020, 14, 2, 1, 0.4); sfx.thud(head.local); both([0.8, 150]); setMsg(txt, '#ff3b2f', 1.1, 2); S.st = 'recover'; S.t = 0; KIT.sweep.visible = KIT.axe.visible = false; KIT.grab.forEach(m => { m.visible = false; }); };
-      const save = (txt) => { st.def++; S.st = 'open'; S.t = 0; sfx.good(); setMsg(txt + ' · HIT HIS CHEST', '#45d3cb', 1.2, 2); KIT.sweep.visible = KIT.axe.visible = false; KIT.grab.forEach(m => { m.visible = false; }); orbAt(0, chest.x, chest.y, chest.z + 0.1, 0xffc040); KIT.orbs[0].ring.visible = true; };
+      const fail = (txt) => { dkPts(g, ph, 0, 3); emit(sparks, head.local, 0xff3020, 14, 2, 1, 0.4); sfx.thud(head.local); both([0.8, 150]); setMsg(txt, '#ff3b2f', 1.1, 2); S.st = 'recover'; S.t = 0; KIT.sweep.visible = false; KIT.grab.forEach(m => { m.visible = false; }); };
+      const save = (txt) => { st.def++; S.st = 'open'; S.t = 0; sfx.good(); setMsg(txt + ' · HIT HIS CHEST', '#45d3cb', 1.2, 2); KIT.sweep.visible = false; KIT.grab.forEach(m => { m.visible = false; }); orbAt(0, chest.x, chest.y, chest.z + 0.1, 0xffc040); KIT.orbs[0].ring.visible = true; };
+      if (S.st === 'idle' || S.st === 'recover' || S.st === 'open') paxAxeRest();
       if (S.st === 'idle'){
         if (S.t > S.next){ S.att = ['sweep', 'chop', 'grab'][Math.floor(Math.random() * 3)]; S.st = 'tell'; S.t = 0; st.att++; S.W = 0.9 * g.travelMult;
           if (S.att === 'sweep'){ KIT.sweep.visible = true; KIT.sweep.position.set(0, 0.93 * H, KIT.pax.position.z + 0.3); setMsg('AXE · DUCK', '#ff5a2a', S.W, 2); }
-          if (S.att === 'chop'){ KIT.axe.visible = true; setMsg('OVERHEAD · SLIP', '#ff5a2a', S.W, 2); }
+          if (S.att === 'chop') setMsg('OVERHEAD · SLIP', '#ff5a2a', S.W, 2);
           if (S.att === 'grab'){ KIT.grab.forEach(m => { m.visible = true; }); setMsg('HE GRABS · SHOVE', '#ff5a2a', S.W + 0.6, 2); }
           tone(98, S.W, 'sawtooth', 0.08, 70, audio.at(KIT.pax.position));
         }
       } else if (S.st === 'tell'){
         const u = S.t / S.W;
-        if (S.att === 'sweep') KIT.sweep.material.opacity = 0.35 + 0.5 * Math.sin(S.t * 20) ** 2;
+        if (S.att === 'sweep'){ KIT.sweep.material.opacity = 0.35 + 0.5 * Math.sin(S.t * 20) ** 2; KIT.axe.position.set(1.0 * sc, KIT.sweep.position.y - 0.3 * sc, KIT.sweep.position.z); KIT.axe.rotation.set(0, 0, -Math.PI / 2 + 0.3); }
         if (S.att === 'chop'){ if (S.t < S.W - 0.25) S.aim.copy(head.local); KIT.axe.position.set(0.55 * sc, 1.45 * sc + 0.25 * u, KIT.pax.position.z + 0.2); KIT.axe.rotation.set(-0.4 - u * 0.8, 0, 0); }
         if (S.att === 'grab'){ KIT.grab.forEach((m, i) => m.position.set((i ? 0.22 : -0.22) + head.local.x * u, 1.25 * sc + (head.local.y - 0.25 - 1.25 * sc) * u, KIT.pax.position.z + 0.3 + (head.local.z - 0.35 - KIT.pax.position.z - 0.3) * u)); if (S.t > 0.25 && hands.filter(h => h.valid && h.speed > 1.6 && h.local.z < head.local.z - 0.2).length >= (handsOK() ? 2 : 1)) return save('SHOVED OFF'); }
         if (S.t >= S.W){ S.st = 'strike'; S.t = 0; S.from.copy(KIT.axe.position); }
       } else if (S.st === 'strike'){
         if (S.att === 'sweep'){
           const z = KIT.pax.position.z + 0.3 + (head.local.z + 0.4 - KIT.pax.position.z - 0.3) * clamp(S.t / 0.45, 0, 1);
-          KIT.sweep.position.z = z;
+          KIT.sweep.position.z = z; KIT.axe.position.set(-0.9 + 1.9 * clamp(1 - S.t / 0.45, 0, 1), KIT.sweep.position.y - 0.3 * sc, z);
           if (z >= head.local.z){ const d = head.local.y / H; tune.note('paxDuck', d, 0.86); return d < 0.86 ? save('DUCKED') : fail('AXE CAUGHT YOU · DUCK'); }
         }
         if (S.att === 'chop'){
@@ -3890,95 +3881,325 @@ const DRILL = {
   }
 };
 
-/* ---- worlds for Acts 4–7 (VR only; mixed reality shows just the kit) ---- */
-mat.meadow = new THREE.MeshStandardMaterial({ color:0x5c6a34, roughness:1 });
-mat.grass = new THREE.MeshStandardMaterial({ color:0x8a9446, roughness:0.9, side:THREE.DoubleSide });
-mat.hill = new THREE.MeshStandardMaterial({ color:0x45523e, roughness:1 });
-mat.fortStone = new THREE.MeshStandardMaterial({ color:0x6a625a, roughness:0.95 });
-mat.sun = new THREE.SpriteMaterial({ map:TX.glow, color:0xffd0a0, blending:add, depthWrite:false, transparent:true, fog:false });
-mat.ash = new THREE.MeshStandardMaterial({ color:0x1e1814, roughness:1 });
-mat.char = new THREE.MeshStandardMaterial({ color:0x0e0b09, roughness:0.95 });
-mat.ember = new THREE.PointsMaterial({ color:0xff8a3a, size:0.05, transparent:true, opacity:0.9, blending:add, depthWrite:false });
-mat.fireGlow = new THREE.SpriteMaterial({ map:TX.glow, color:0xff7a2a, blending:add, depthWrite:false, transparent:true });
-mat.snowGround = new THREE.MeshStandardMaterial({ color:0xe6ecf2, roughness:0.85, emissive:0x9aa6b8, emissiveIntensity:0.55 });
-mat.pine = new THREE.MeshStandardMaterial({ color:0x1f3b2c, roughness:0.9 });
-mat.bark = new THREE.MeshStandardMaterial({ color:0x3a2a1e, roughness:1 });
-mat.flake = new THREE.PointsMaterial({ color:0xffffff, size:0.035, transparent:true, opacity:0.85, depthWrite:false });
-mat.keepStone = new THREE.MeshStandardMaterial({ color:0x4c4a4e, roughness:0.95 });
-
+/* ---- worlds for Acts 4–7 (VR only) and the room weather (mixed reality) ----
+   Each world: a gradient sky dome (sun or moon, stars), rolling terrain that stays flat inside the play area,
+   instanced plants and trees, a key light, drifting mist or smoke, and fires. The camera's far plane is 60 m,
+   so everything sits inside 55 m and the fog matches the sky's horizon. */
 const rnd = (a, b) => a + Math.random() * (b - a);
-const ringPos = (r0, r1) => { const a = Math.random() * Math.PI * 2, r = Math.sqrt(rnd(r0 * r0, r1 * r1)); return [Math.sin(a) * r, Math.cos(a) * r]; };
-function driftPts(n, w, h, m){
-  const p = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++){ p[i * 3] = rnd(-w, w); p[i * 3 + 1] = rnd(0, h); p[i * 3 + 2] = rnd(-w, w); }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  const pts = new THREE.Points(geo, m); pts.frustumCulled = false; pts.userData = { w, h }; return pts;
+const lerp = THREE.MathUtils.lerp, sstep = THREE.MathUtils.smoothstep;
+const WIND = { value:0 };
+const HEMI0 = [hemi.color.clone(), hemi.groundColor.clone()];
+
+// several geometries as one (non-indexed position, normal, uv)
+function mergeGeo(list){
+  const parts = list.map(g => { g = g.index ? g.toNonIndexed() : g; if (!g.attributes.normal) g.computeVertexNormals(); return g; });
+  const n = parts.reduce((a, g) => a + g.attributes.position.count, 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2);
+  let o = 0;
+  for (const g of parts){ P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); if (g.attributes.uv) U.set(g.attributes.uv.array, o * 2); o += g.attributes.position.count; }
+  const m = new THREE.BufferGeometry();
+  m.setAttribute('position', new THREE.BufferAttribute(P, 3)); m.setAttribute('normal', new THREE.BufferAttribute(N, 3)); m.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+  return m;
+}
+function instances(geom, m, list, colors){
+  const im = new THREE.InstancedMesh(geom, m, list.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), T = new THREE.Vector3();
+  list.forEach((t, i) => { M.compose(T.set(t.x, t.y, t.z), Q.setFromEuler(E.set(t.rx || 0, t.ry || 0, t.rz || 0)), S.set(t.sx ?? t.s, t.sy ?? t.s, t.sz ?? t.s)); im.setMatrixAt(i, M); if (colors) im.setColorAt(i, colors(i)); });
+  im.computeBoundingSphere(); im.frustumCulled = false;
+  return im;
 }
 
-// Act 4: the highlands at dawn, long grass, far hills and a fort on the skyline
+// sky: horizon → middle → top gradient, a sun or moon with a halo, optional stars
+function skyDome(o){
+  const m = new THREE.ShaderMaterial({
+    uniforms:{ top:{ value:new THREE.Color(o.top) }, mid:{ value:new THREE.Color(o.mid) }, hor:{ value:new THREE.Color(o.hor) }, sunCol:{ value:new THREE.Color(o.sun) },
+      sunDir:{ value:new THREE.Vector3(...o.dir).normalize() }, sunSize:{ value:o.size }, glow:{ value:o.glow }, stars:{ value:o.stars || 0 } },
+    vertexShader:'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader:`uniform vec3 top, mid, hor, sunCol, sunDir; uniform float sunSize, glow, stars; varying vec3 vDir;
+      void main(){
+        vec3 d = normalize(vDir); float h = d.y;
+        vec3 c = mix(hor, mid, smoothstep(0.0, 0.22, h)); c = mix(c, top, smoothstep(0.22, 0.85, h));
+        c = mix(c, hor * 0.7, smoothstep(0.0, -0.25, h));
+        float s = max(dot(d, sunDir), 0.0);
+        c += sunCol * glow * (0.35 * pow(s, 6.0) + 0.5 * pow(s, 40.0)) * smoothstep(-0.3, 0.05, h);
+        c += sunCol * 2.0 * smoothstep(1.0 - sunSize, 1.0 - sunSize * 0.5, s);
+        if (stars > 0.0){ vec3 p = floor(d * 210.0); float r = fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+          c += stars * step(0.9972, r) * (0.5 + 0.5 * fract(r * 91.0)) * smoothstep(0.04, 0.3, h) * vec3(0.9, 0.95, 1.0); }
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    side:THREE.BackSide, depthWrite:false, fog:false
+  });
+  const s = new THREE.Mesh(new THREE.SphereGeometry(55, 48, 24), m); s.renderOrder = -10; s.frustumCulled = false;
+  return s;
+}
+// ground textures, tiling: meadow (grass and dirt), ash, snow (with sparkle and crack/ember maps for emissive)
+function groundTex(kind){
+  const S = 256, a = fbm(S, 4, 5, kind.length * 7 + 3), b = fbm(S, 16, 3, kind.length * 13 + 5);
+  const c = paint(S, S, (d, o, i) => {
+    let r, g, bl;
+    if (kind === 'meadow'){ const dirt = clamp((a[i] - 0.56) * 5, 0, 1), k = 0.7 + 0.55 * b[i]; r = lerp(64, 104, dirt) * k; g = lerp(92, 80, dirt) * k; bl = lerp(38, 56, dirt) * k; }
+    else if (kind === 'ash'){ const k = 0.55 + 0.7 * a[i] * b[i] + 0.15 * b[i]; r = 52 * k; g = 45 * k; bl = 40 * k; }
+    else { const k = 0.92 + 0.08 * b[i] - 0.07 * a[i]; r = 234 * k; g = 240 * k; bl = 248 * k; }
+    d[o] = r; d[o + 1] = g; d[o + 2] = bl; d[o + 3] = 255;
+  });
+  return texOf(c, true, true);
+}
+const glowLines = (seed, hex) => { const S = 256, n = fbm(S, 5, 3, seed), col = new THREE.Color(hex); return texOf(paint(S, S, (d, o, i) => { const l = clamp((1 - Math.abs(2 * n[i] - 1) - 0.955) / 0.035, 0, 1) * (0.4 + 0.6 * n[i]); d[o] = 255 * col.r * l; d[o + 1] = 255 * col.g * l; d[o + 2] = 255 * col.b * l; d[o + 3] = 255; }), true, true); };
+const sparkles = () => { let sd = 5; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647; return texOf(paint(256, 256, (d, o) => { const v = r() > 0.9985 ? 255 : 0; d[o] = d[o + 1] = d[o + 2] = v; d[o + 3] = 255; }), true, true); };
+const repN = (t, n) => { t.repeat.set(n, n); t.needsUpdate = true; return t; };
+
+// terrain: flat inside the play area, rising into hills further out; hfn(x, z) gives the height
+const hills = (amp, f, sd, rim = 0.08) => (x, z) => { const r = Math.hypot(x, z); return sstep(r, 5, 18) * amp * (N3.fbm(x * f + sd, 0.37, z * f, 4) * 0.5 + 0.5) + Math.max(0, r - 28) * rim; };
+function terrain(m, hfn){
+  const g = new THREE.PlaneGeometry(104, 104, 104, 104).rotateX(-Math.PI / 2), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, hfn(p.getX(i), p.getZ(i)));
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, m);
+}
+// scattered points on a ring, denser near the inside
+const scatter = (n, r0, r1, hfn, f) => Array.from({ length:n }, () => { const a = Math.random() * Math.PI * 2, r = r0 + (r1 - r0) * Math.random() ** 1.4, x = Math.sin(a) * r, z = Math.cos(a) * r; return f({ x, y:hfn(x, z), z, r }); });
+function keyLight(g, hex, k, dir){ const l = new THREE.DirectionalLight(hex, k); l.position.set(...dir).multiplyScalar(30); g.add(l); g.add(l.target); return l; }
+
+// drifting soft particles (mist, smoke, snow, embers); per-point alpha in the 4th color channel
+mat.mist = new THREE.PointsMaterial({ size:7, map:TX.smoke, color:0xfff0e6, vertexColors:true, transparent:true, opacity:0.32, depthWrite:false });
+mat.smoke = new THREE.PointsMaterial({ size:2.4, map:TX.smoke, color:0x5a524c, vertexColors:true, transparent:true, opacity:0.75, depthWrite:false });
+mat.flake = new THREE.PointsMaterial({ size:0.05, map:TX.glow, color:0xffffff, transparent:true, opacity:0.95, depthWrite:false });
+mat.ember = new THREE.PointsMaterial({ size:0.06, map:TX.glow, color:0xff8a3a, transparent:true, opacity:0.95, blending:add, depthWrite:false });
+mat.seed = new THREE.PointsMaterial({ size:0.035, map:TX.glow, color:0xffe8b0, transparent:true, opacity:0.8, blending:add, depthWrite:false });
+function cloud(n, m, place, alpha = false){
+  const p = new Float32Array(n * 3), c = alpha ? new Float32Array(n * 4).fill(1) : null, life = new Float32Array(n);
+  for (let i = 0; i < n; i++){ place(i, p, Math.random()); life[i] = Math.random(); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  if (c) geo.setAttribute('color', new THREE.BufferAttribute(c, 4));
+  const pts = new THREE.Points(geo, m); pts.frustumCulled = false; pts.userData = { life, place };
+  return pts;
+}
+
+mat.meadow = new THREE.MeshStandardMaterial({ map:repN(groundTex('meadow'), 26), roughness:1 });
+mat.grass = new THREE.MeshStandardMaterial({ color:0xffffff, roughness:0.85, side:THREE.DoubleSide });
+mat.grass.onBeforeCompile = (sh) => {
+  sh.uniforms.wind = WIND;
+  sh.vertexShader = 'uniform float wind;\nvarying float vH;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    vH = uv.y;
+    #ifdef USE_INSTANCING
+      vec4 ip = instanceMatrix[3];
+      float sway = sin(wind * 1.6 + ip.x * 0.31 + ip.z * 0.23) * 0.6 + sin(wind * 3.3 + ip.x * 1.7 + ip.z) * 0.25;
+      transformed.x += sway * 0.16 * uv.y * uv.y; transformed.z += sway * 0.06 * uv.y * uv.y;
+    #endif`);
+  sh.fragmentShader = 'varying float vH;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= 0.45 + 0.75 * vH;');
+};
+mat.grass.customProgramCacheKey = () => 'grass';
+mat.rock = new THREE.MeshStandardMaterial({ ...pbrMaps(PBR.rock, 1.5, 1.5), color:0x9a948a });
+mat.fortStone = new THREE.MeshStandardMaterial({ ...pbrMaps(PBR.rock, 4, 2), color:0x8a8278 });
+mat.ash = new THREE.MeshStandardMaterial({ map:repN(groundTex('ash'), 22), emissiveMap:repN(glowLines(61, 0xff5a1a), 26), emissive:0xffffff, emissiveIntensity:0.5, roughness:1 });
+mat.char = new THREE.MeshStandardMaterial({ color:0x1a1512, roughness:0.95, emissiveMap:repN(glowLines(62, 0xff4a10), 3), emissive:0xffffff, emissiveIntensity:0.35 });
+mat.fireGlow = new THREE.SpriteMaterial({ map:TX.glow, color:0xff7a2a, blending:add, depthWrite:false, transparent:true });
+mat.flame = new THREE.SpriteMaterial({ map:TX.glow, color:0xffb050, blending:add, depthWrite:false, transparent:true });
+mat.groundGlow = new THREE.MeshBasicMaterial({ map:TX.glow, color:0xff7a2a, blending:add, depthWrite:false, transparent:true, opacity:0.55 });
+mat.snowGround = new THREE.MeshStandardMaterial({ map:repN(groundTex('snow'), 24), emissiveMap:repN(sparkles(), 30), emissive:0xffffff, emissiveIntensity:0.9, roughness:0.8 });
+mat.snowCap = new THREE.MeshStandardMaterial({ color:0xf2f6fa, roughness:0.75, emissive:0x8a96a8, emissiveIntensity:0.35 });
+mat.pine = new THREE.MeshStandardMaterial({ color:0xffffff, roughness:0.9 });
+mat.bark = new THREE.MeshStandardMaterial({ color:0x4a3626, roughness:1 });
+mat.keepStone = new THREE.MeshStandardMaterial({ ...pbrMaps(PBR.rock, 8, 1.5), color:0x6a6670 });
+
+// a campfire: crossed logs, flames that flicker, and warm light on the ground around it
+function campfire(g, x, y, z, k = 1){
+  const f = new THREE.Group(); f.position.set(x, y, z); f.scale.setScalar(k); g.add(f);
+  for (let i = 0; i < 4; i++){ const l = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.7, 7), mat.char); l.rotation.set(Math.PI / 2 - 0.35, i * Math.PI / 2 + 0.4, 0); l.position.y = 0.12; f.add(l); }
+  const flames = [0, 1, 2].map(i => { const s = new THREE.Sprite(i ? mat.flame : mat.fireGlow); s.position.y = 0.3 + i * 0.18; s.scale.setScalar(1.4 - i * 0.4); f.add(s); return s; });
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(6, 6).rotateX(-Math.PI / 2), mat.groundGlow); pool.position.y = 0.03; f.add(pool);
+  return { f, flames, pool, k };
+}
+
+// pine: five drooping cone tiers; the snow sits on the top of each tier
+const PINE = (() => {
+  const tiers = [], snow = [];
+  for (let k = 0; k < 5; k++){
+    const r = 1.25 - k * 0.22, h = 1.25 - k * 0.1, y = 1.0 + k * 0.85;
+    tiers.push(new THREE.ConeGeometry(r, h, 8, 1, true).translate(0, y + h / 2, 0).rotateY(k * 0.7));
+    snow.push(new THREE.ConeGeometry(r * 0.82, h * 0.42, 8).translate(0, y + h * 0.72, 0).rotateY(k * 0.7 + 0.2));
+  }
+  tiers.push(new THREE.ConeGeometry(0.28, 0.7, 6).translate(0, 5.6, 0));
+  return { tiers:mergeGeo(tiers), snow:mergeGeo(snow), trunk:new THREE.CylinderGeometry(0.1, 0.18, 1.6, 7).translate(0, 0.8, 0) };
+})();
+mat.pine.side = THREE.DoubleSide;
+
+// Act 4: the highlands at dawn
+const H4 = hills(6, 0.035, 3, 0.1);
 const W4 = (() => {
   const g = new THREE.Group(); g.visible = false; playRoot.add(g);
-  const gr = new THREE.Mesh(new THREE.CircleGeometry(80, 48), mat.meadow); gr.rotation.x = -Math.PI / 2; g.add(gr);
-  const blade = new THREE.PlaneGeometry(0.05, 0.45).translate(0, 0.22, 0), N = 2600;
-  const grass = new THREE.InstancedMesh(blade, mat.grass, N), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
-  for (let i = 0; i < N; i++){ const [x, z] = ringPos(1.9, 16); const s = rnd(0.6, 1.5); M.compose(SV.set(x, 0, z), Q.setFromEuler(E.set(rnd(-0.2, 0.2), rnd(0, 6.3), rnd(-0.2, 0.2))), WP.set(s, s * rnd(0.7, 1.4), s)); grass.setMatrixAt(i, M); }
-  g.add(grass);
-  for (let i = 0; i < 9; i++){ const a = i / 9 * Math.PI * 2 + 0.3, r = rnd(45, 60), h = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8), mat.hill); h.position.set(Math.sin(a) * r, -2, Math.cos(a) * r); h.scale.set(rnd(16, 26), rnd(5, 9), rnd(16, 26)); g.add(h); }
-  const fort = new THREE.Group(); fort.position.set(10, 0, -40); fort.rotation.y = -0.25; g.add(fort);
-  const keep = new THREE.Mesh(new THREE.BoxGeometry(14, 5, 6), mat.fortStone); keep.position.y = 2.5; fort.add(keep);
-  for (const x of [-7.5, 7.5]){ const t = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.8, 8, 12), mat.fortStone); t.position.set(x, 4, 0); fort.add(t); }
-  for (let i = 0; i < 7; i++){ const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 0.9), mat.fortStone); b.position.set(-6 + i * 2, 5.4, 2.6); fort.add(b); }
-  const sun = new THREE.Sprite(mat.sun); sun.position.set(-25, 5, -70); sun.scale.setScalar(30); g.add(sun);
+  g.add(skyDome({ top:0x3a5a8c, mid:0xc8988c, hor:0xffc08a, sun:0xffd29a, dir:[-0.35, 0.3, -1], size:0.0011, glow:1.1 }));
+  g.add(terrain(mat.meadow, H4));
+  const blade = (() => { const bl = []; for (let k = 0; k < 4; k++){ const b = new THREE.BufferGeometry(), w = 0.03; b.setAttribute('position', new THREE.Float32BufferAttribute([-w, 0, 0, w, 0, 0, 0.01, 1, 0], 3)); b.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0.5, 1], 2)); b.computeVertexNormals(); bl.push(b.rotateZ((k - 1.5) * 0.22).rotateY(k * 1.9).translate((k - 1.5) * 0.03, 0, (k % 2) * 0.03)); } return mergeGeo(bl); })();
+  const C = new THREE.Color();
+  const tufts = scatter(7000, 1.4, 30, H4, t => ({ ...t, ry:Math.random() * 6.3, s:rnd(0.75, 1.2), sy:rnd(0.3, 0.55) * (1 + t.r / 40), sx:1, sz:1 }));
+  g.add(instances(blade, mat.grass, tufts, () => C.setHSL(rnd(0.15, 0.24), rnd(0.35, 0.55), rnd(0.32, 0.5))));
+  g.add(instances(geo.rock, mat.rock, scatter(45, 6, 34, H4, t => ({ ...t, y:t.y - 0.1, ry:Math.random() * 6, s:rnd(0.25, 1.1) }))));
+  const fort = new THREE.Group(); fort.position.set(12, H4(12, -34) - 0.5, -34); fort.rotation.y = -0.3; g.add(fort);
+  const keep = new THREE.Mesh(new THREE.BoxGeometry(14, 6, 6), mat.fortStone); keep.position.y = 3; fort.add(keep);
+  for (const x of [-7.5, 7.5]){ const t = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.9, 9, 12), mat.fortStone); t.position.set(x, 4.5, 0); fort.add(t); const r = new THREE.Mesh(new THREE.ConeGeometry(2.1, 2.2, 12), mat.bark); r.position.set(x, 10.1, 0); fort.add(r); }
+  for (let i = 0; i < 7; i++){ const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 0.9), mat.fortStone); b.position.set(-6 + i * 2, 6.4, 2.6); fort.add(b); }
+  keyLight(g, 0xffcf9a, 1.8, [-0.35, 0.35, -1]);
+  const mist = cloud(36, mat.mist, (i, p) => { const a = Math.random() * 6.3, r = rnd(11, 34), x = Math.sin(a) * r, z = Math.cos(a) * r; p[i * 3] = x; p[i * 3 + 1] = H4(x, z) + rnd(0.6, 2.2); p[i * 3 + 2] = z; }, true);
+  g.add(mist); g.userData = { mist };
   return g;
 })();
 
-// Act 5: a burned clearing at night, charred trunks, embers drifting up, a moon
+// Act 5: a burned clearing at night: ash with glowing cracks, charred trunks, fires with smoke, stars and a moon
+const H5 = hills(1.6, 0.06, 9, 0.12);
 const W5 = (() => {
   const g = new THREE.Group(); g.visible = false; playRoot.add(g);
-  const gr = new THREE.Mesh(new THREE.CircleGeometry(60, 48), mat.ash); gr.rotation.x = -Math.PI / 2; g.add(gr);
-  for (let i = 0; i < 46; i++){
-    const [x, z] = ringPos(3.6, 18), h = rnd(2, 7), t = new THREE.Mesh(new THREE.CylinderGeometry(rnd(0.06, 0.14), rnd(0.15, 0.3), h, 7), mat.char);
-    t.position.set(x, h / 2 - 0.1, z); t.rotation.set(rnd(-0.18, 0.18), 0, rnd(-0.18, 0.18)); g.add(t);
-  }
-  for (const [x, z, s] of [[-6, -9, 3], [7, -12, 4], [-11, 4, 3.5], [9, 7, 3]]){ const f = new THREE.Sprite(mat.fireGlow); f.position.set(x, 0.6, z); f.scale.setScalar(s); g.add(f); }
-  const moon = new THREE.Sprite(mat.sun.clone()); moon.material.color.setHex(0xc8d8ff); moon.position.set(-20, 26, -55); moon.scale.setScalar(10); g.add(moon);
-  const emb = driftPts(260, 7, 6, mat.ember); g.add(emb); g.userData.rise = emb;
+  g.add(skyDome({ top:0x03040a, mid:0x0a0c18, hor:0x22161c, sun:0xbcd0ff, dir:[-0.4, 0.5, -0.8], size:0.0009, glow:0.35, stars:1 }));
+  g.add(terrain(mat.ash, H5));
+  const trunk = mergeGeo([new THREE.CylinderGeometry(0.09, 0.2, 1, 7).translate(0, 0.5, 0), new THREE.CylinderGeometry(0.03, 0.06, 0.45, 5).rotateZ(1.0).translate(0.15, 0.62, 0), new THREE.CylinderGeometry(0.025, 0.05, 0.35, 5).rotateZ(-0.9).translate(-0.12, 0.78, 0)]);
+  g.add(instances(trunk, mat.char, scatter(60, 3.8, 26, H5, t => ({ ...t, y:t.y - 0.1, rx:rnd(-0.15, 0.15), rz:rnd(-0.15, 0.15), ry:Math.random() * 6, s:1, sx:rnd(0.8, 1.4), sy:rnd(2, 7.5), sz:rnd(0.8, 1.4) }))));
+  g.add(instances(geo.rock, mat.rock, scatter(25, 5, 24, H5, t => ({ ...t, y:t.y - 0.1, ry:Math.random() * 6, s:rnd(0.2, 0.7) }))));
+  const fires = [[-6, -9, 1.6], [7, -12, 2], [-11, 4, 1.8], [9, 7, 1.6]].map(([x, z, k]) => campfire(g, x, H5(x, z), z, k));
+  keyLight(g, 0x8aa0ff, 0.35, [-0.4, 0.5, -0.8]);
+  const smoke = cloud(80, mat.smoke, (i, p, u) => { const F = fires[i % 4]; p[i * 3] = F.f.position.x + rnd(-0.3, 0.3); p[i * 3 + 1] = F.f.position.y + 0.6 + u * 7; p[i * 3 + 2] = F.f.position.z + rnd(-0.3, 0.3); }, true);
+  const emb = cloud(260, mat.ember, (i, p) => { p[i * 3] = rnd(-7, 7); p[i * 3 + 1] = rnd(0, 6); p[i * 3 + 2] = rnd(-7, 7); });
+  g.add(smoke, emb); g.userData = { fires, smoke, rise:emb };
   return g;
 })();
 
-// Acts 6 and 7: the Northwoods in winter, pines, snow falling; Act 7 adds the castle walls on the skyline
+// Acts 6 and 7: the Northwoods in winter; Act 7 adds the castle walls and a sunrise behind them
+const H6 = hills(3, 0.045, 17, 0.1);
 const W6 = (() => {
   const g = new THREE.Group(); g.visible = false; playRoot.add(g);
-  const gr = new THREE.Mesh(new THREE.CircleGeometry(70, 48), mat.snowGround); gr.rotation.x = -Math.PI / 2; g.add(gr);
-  const cone = new THREE.ConeGeometry(1, 1, 9), trunkG = new THREE.CylinderGeometry(0.1, 0.16, 1, 7);
-  for (let i = 0; i < 60; i++){
-    const [x, z] = ringPos(4.2, 24), s = rnd(0.8, 1.6), t = new THREE.Group(); t.position.set(x, 0, z); t.scale.setScalar(s); g.add(t);
-    const tr = new THREE.Mesh(trunkG, mat.bark); tr.position.y = 0.5; t.add(tr);
-    for (let k = 0; k < 3; k++){ const c = new THREE.Mesh(cone, k === 2 ? mat.snowGround : mat.pine); c.position.y = 1.4 + k * 1.1; c.scale.set(1.4 - k * 0.4, 2, 1.4 - k * 0.4); if (k === 2){ c.scale.multiplyScalar(0.45); c.position.y += 0.75; } t.add(c); }
-  }
-  const fire = new THREE.Sprite(mat.fireGlow); fire.position.set(-2.4, 0.35, -3.2); fire.scale.setScalar(1.6); g.add(fire); g.userData.fire = fire;
-  const walls = new THREE.Group(); walls.position.set(0, 0, -26); walls.visible = false; g.add(walls); g.userData.walls = walls;
-  const w = new THREE.Mesh(new THREE.BoxGeometry(60, 9, 2.5), mat.keepStone); w.position.y = 4.5; walls.add(w);
-  for (let i = 0; i < 24; i++){ const b = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1, 1), mat.keepStone); b.position.set(-29 + i * 2.5, 9.5, 0.8); walls.add(b); }
-  for (const x of [-18, -6, 6, 18]){ const t = new THREE.Sprite(mat.fireGlow); t.position.set(x, 7, 1.6); t.scale.setScalar(2); walls.add(t); }
-  const snow = driftPts(1300, 12, 9, mat.flake); g.add(snow); g.userData.fall = snow;
+  const sky6 = skyDome({ top:0x7a8898, mid:0xaab4c2, hor:0xd2d6dc, sun:0xfff4e0, dir:[0.4, 0.35, -1], size:0.0005, glow:0.35 });
+  const sky7 = skyDome({ top:0x141c36, mid:0x3a4268, hor:0xe0907a, sun:0xffb080, dir:[0, -0.02, -1], size:0.0012, glow:1.4, stars:0.6 });
+  g.add(sky6, sky7);
+  g.add(terrain(mat.snowGround, H6));
+  const C = new THREE.Color(), trees = scatter(130, 4.5, 30, H6, t => ({ ...t, y:t.y - 0.05, ry:Math.random() * 6, s:rnd(0.75, 1.5) })).filter(t => !(t.z < -6 && Math.abs(t.x) < 3 + -t.z * 0.45));   // a clearing ahead, so the walls show
+  g.add(instances(PINE.trunk, mat.bark, trees), instances(PINE.tiers, mat.pine, trees, () => C.setHSL(rnd(0.36, 0.42), rnd(0.3, 0.45), rnd(0.13, 0.2))), instances(PINE.snow, mat.snowCap, trees));
+  g.add(instances(geo.rock, mat.snowCap, scatter(30, 5, 26, H6, t => ({ ...t, y:t.y - 0.15, ry:Math.random() * 6, s:rnd(0.3, 0.9), sy:rnd(0.2, 0.5) }))));
+  const fire = campfire(g, -2.4, 0, -3.2, 0.8);
+  const walls = new THREE.Group(); walls.position.set(0, H6(0, -27) - 1, -27); walls.visible = false; g.add(walls);
+  const w = new THREE.Mesh(new THREE.BoxGeometry(60, 10, 2.5), mat.keepStone); w.position.y = 5; walls.add(w);
+  for (let i = 0; i < 24; i++){ const b = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.1, 1), mat.keepStone); b.position.set(-29 + i * 2.5, 10.5, 0.8); walls.add(b); }
+  for (const x of [-20, 20]){ const t = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.8, 15, 12), mat.keepStone); t.position.set(x, 7.5, 0.6); walls.add(t); }
+  const torches = [-14, -5, 5, 14].map(x => { const t = new THREE.Sprite(mat.flame); t.position.set(x, 8, 1.7); t.scale.setScalar(1.6); walls.add(t); return t; });
+  const light6 = keyLight(g, 0xdde6f2, 0.7, [0.4, 0.5, -1]), light7 = keyLight(g, 0xff9a7a, 0.55, [0, 0.12, -1]);
+  const snow = cloud(1400, mat.flake, (i, p) => { p[i * 3] = rnd(-12, 12); p[i * 3 + 1] = rnd(0, 9); p[i * 3 + 2] = rnd(-12, 12); });
+  g.add(snow);
+  g.userData = { fall:snow, fire, walls, torches, sky6, sky7, light6, light7 };
   return g;
 })();
 const DK_WORLDS = [W4, W5, W6];
-
-function worldTick(g, dt){
-  for (const [w, key, v] of [[W5, 'rise', 0.5], [W6, 'fall', -0.7]]){
-    if (!w.visible) continue;
-    const pts = w.userData[key], a = pts.geometry.attributes.position, { w:ww, h } = pts.userData, t = g.clock;
-    for (let i = 0; i < a.count; i++){
-      let y = a.getY(i) + v * dt * (0.6 + (i % 7) * 0.08);
-      if (y < 0) y += h; else if (y > h) y -= h;
-      a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(t * 0.7 + i) * 0.12 * dt);
-    }
-    a.needsUpdate = true;
-  }
-  if (W6.visible) W6.userData.fire.scale.setScalar(1.5 + 0.2 * Math.sin(g.clock * 11) + 0.1 * Math.sin(g.clock * 23));
+function setWinter(act7){
+  const u = W6.userData;
+  u.walls.visible = u.sky7.visible = u.light7.visible = act7; u.sky6.visible = u.light6.visible = !act7; u.fire.f.visible = !act7;
 }
+
+// weather in your room, for mixed reality: seeds drifting (Act 4), embers rising (Act 5), snow falling (Acts 6 and 7)
+const ROOM = (() => {
+  const g = new THREE.Group(); g.visible = false; playRoot.add(g);
+  const box = (i, p) => { p[i * 3] = rnd(-2.2, 2.2); p[i * 3 + 1] = rnd(0, 2.6); p[i * 3 + 2] = rnd(-2.2, 2.2); };
+  const seed = cloud(140, mat.seed, box), emb = cloud(160, mat.ember, box), snow = cloud(600, mat.flake, box);
+  g.add(seed, emb, snow);
+  return { g, seed, emb, snow };
+})();
+function roomWeather(act){ ROOM.seed.visible = act === 4; ROOM.emb.visible = act === 5; ROOM.snow.visible = act === 6 || act === 7; }
+
+// particles: drift (wrapping in a box), smoke puffs rising and fading
+function drift(pts, vy, h, sway, dt, t){
+  const a = pts.geometry.attributes.position;
+  for (let i = 0; i < a.count; i++){
+    let y = a.getY(i) + vy * dt * (0.6 + (i % 7) * 0.08);
+    if (y < 0) y += h; else if (y > h) y -= h;
+    a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(t * 0.7 + i) * sway * dt); a.setZ(i, a.getZ(i) + Math.cos(t * 0.5 + i * 1.3) * sway * 0.6 * dt);
+  }
+  a.needsUpdate = true;
+}
+function worldTick(g, dt){
+  const t = g.clock; WIND.value = t;
+  if (W4.visible){
+    const m = W4.userData.mist, a = m.geometry.attributes.position, c = m.geometry.attributes.color, L = m.userData.life;
+    for (let i = 0; i < a.count; i++){ L[i] += dt / 40; if (L[i] > 1){ L[i] = 0; m.userData.place(i, a.array, 0); } a.setX(i, a.getX(i) + 0.25 * dt); c.setW(i, Math.sin(Math.PI * L[i])); }
+    a.needsUpdate = c.needsUpdate = true;
+  }
+  if (W5.visible){
+    const u = W5.userData, s = u.smoke, a = s.geometry.attributes.position, c = s.geometry.attributes.color, L = s.userData.life;
+    for (let i = 0; i < a.count; i++){ L[i] += dt / 9; if (L[i] > 1){ L[i] = 0; s.userData.place(i, a.array, 0); } a.setY(i, a.getY(i) + 0.8 * dt); a.setX(i, a.getX(i) + 0.3 * dt * L[i]); c.setW(i, Math.sin(Math.PI * L[i]) * 0.8); }
+    a.needsUpdate = c.needsUpdate = true;
+    drift(u.rise, 0.5, 6, 0.12, dt, t);
+    u.fires.forEach((F, i) => flicker(F, t + i * 3.1));
+    mat.ash.emissiveIntensity = 0.45 + 0.12 * Math.sin(t * 1.3);
+  }
+  if (W6.visible){
+    const u = W6.userData; drift(u.fall, -0.7, 9, 0.12, dt, t);
+    if (u.fire.f.visible) flicker(u.fire, t);
+    u.torches.forEach((s, i) => s.scale.setScalar(1.5 + 0.2 * Math.sin(t * 9 + i * 2) + 0.1 * Math.sin(t * 23 + i)));
+  }
+  if (ROOM.g.visible){
+    if (ROOM.seed.visible) drift(ROOM.seed, 0.05, 2.6, 0.18, dt, t);
+    if (ROOM.emb.visible) drift(ROOM.emb, 0.35, 2.6, 0.15, dt, t);
+    if (ROOM.snow.visible) drift(ROOM.snow, -0.45, 2.6, 0.1, dt, t);
+  }
+}
+function flicker(F, t){
+  const k = 1 + 0.12 * Math.sin(t * 11) + 0.07 * Math.sin(t * 23.7) + 0.05 * Math.sin(t * 37.1);
+  F.flames.forEach((s, i) => { s.scale.setScalar((1.4 - i * 0.4) * k * (1 + 0.08 * Math.sin(t * 17 + i))); s.position.y = 0.3 + i * 0.18 + 0.03 * Math.sin(t * 13 + i); });
+  F.pool.material.opacity = 0.45 + 0.12 * (k - 1) * 4;
+}
+
+/* ---- kit upgrades: the crate in timber, a bark log with end rings, a real deer, a sculpted Pax with his axe in hand ---- */
+mat.crate.copy(new THREE.MeshStandardMaterial({ ...pbrMaps(PBR.timber, 1, 1), color:0xd0a070 })); mat.crate.needsUpdate = true;
+{
+  const S = 256, n = fbm(S, 6, 4, 81);
+  const bark = texOf(paint(S, S, (d, o, i, x) => { const ridge = 0.5 + 0.5 * Math.sin(x / S * Math.PI * 2 * 11 + n[i] * 9); const k = 0.45 + 0.55 * ridge * (0.6 + 0.6 * n[i]); d[o] = 96 * k; d[o + 1] = 70 * k; d[o + 2] = 48 * k; d[o + 3] = 255; }), true, true);
+  bark.repeat.set(2, 1);
+  Object.assign(mat.trunk, { map:bark, bumpMap:bark, bumpScale:3, color:new THREE.Color(0xffffff) }); mat.trunk.needsUpdate = true;
+  const rings = texOf(draw2d(128, 128, (x, w) => { x.fillStyle = '#b08a5a'; x.fillRect(0, 0, w, w); for (let r = 4; r < 64; r += 5){ x.strokeStyle = `rgba(90,60,30,${0.35 + Math.random() * 0.3})`; x.lineWidth = 1.5; x.beginPath(); x.arc(64, 64, r, 0, 7); x.stroke(); } x.strokeStyle = '#4a3020'; x.lineWidth = 8; x.beginPath(); x.arc(64, 64, 60, 0, 7); x.stroke(); }), true);
+  mat.logEnd = new THREE.MeshStandardMaterial({ map:rings, roughness:0.9 });
+  KIT.line.material = [mat.trunk, mat.logEnd, mat.logEnd];
+}
+mat.deerLight = new THREE.MeshStandardMaterial({ color:0xe8dcc6, roughness:0.85 });
+mat.antler = new THREE.MeshStandardMaterial({ color:0xd8c8a4, roughness:0.6 });
+mat.hoof = new THREE.MeshStandardMaterial({ color:0x2a2018, roughness:0.6 });
+{
+  const D = KIT.deer, B = geo.ball, C = geo.capsule;
+  D.clear();
+  const part = (geom, m, x, y, z, sx, sy, sz, rx = 0, rz = 0) => { const o = new THREE.Mesh(geom, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, 0, rz); D.add(o); return o; };
+  part(B, mat.deer, 0, 0.98, 0, 0.19, 0.22, 0.44);                       // barrel
+  part(B, mat.deer, 0, 1.04, -0.3, 0.18, 0.24, 0.2);                     // chest
+  part(B, mat.deer, 0, 1.03, 0.3, 0.18, 0.21, 0.19);                     // haunch
+  part(B, mat.deerLight, 0, 0.86, -0.05, 0.13, 0.1, 0.32);               // belly
+  part(C, mat.deer, 0, 1.3, -0.47, 0.07, 0.17, 0.07, -0.55);             // neck
+  part(B, mat.deer, 0, 1.52, -0.6, 0.075, 0.085, 0.13, 0.35);            // head
+  part(B, mat.hoof, 0, 1.47, -0.73, 0.035, 0.035, 0.04);                 // nose
+  part(B, mat.deerLight, 0, 1.08, 0.48, 0.05, 0.08, 0.04, 0.5);          // tail
+  for (const s of [-1, 1]){
+    part(B, mat.deer, s * 0.07, 1.62, -0.55, 0.025, 0.06, 0.015, 0, s * -0.7);                                        // ear
+    part(C, mat.antler, s * 0.07, 1.74, -0.56, 0.012, 0.1, 0.012, 0.15, s * -0.45);                                    // main beam
+    part(C, mat.antler, s * 0.14, 1.86, -0.6, 0.009, 0.06, 0.009, -0.4, s * -0.1);                                     // tine
+    part(C, mat.antler, s * 0.1, 1.8, -0.5, 0.009, 0.05, 0.009, 0.5, s * -0.3);                                        // tine
+    for (const z of [-0.3, 0.3]){
+      part(C, mat.deer, s * 0.1, 0.72, z, 0.045, 0.14, 0.05, z > 0 ? 0.1 : 0);                                         // upper leg
+      part(C, mat.deer, s * 0.1, 0.32, z + (z > 0 ? 0.03 : 0), 0.025, 0.16, 0.028);                                      // lower leg
+      part(B, mat.hoof, s * 0.1, 0.05, z + (z > 0 ? 0.03 : 0) - 0.01, 0.03, 0.03, 0.04);                               // hoof
+    }
+  }
+}
+// Pax: the Carving hologram's sculpted body, bigger and broader, a crested helm, and his axe in his right hand
+const PAX = (() => {
+  const g = new THREE.Group(), C = geo.capsule, B = geo.ball;
+  const part = (geom, x, y, z, sx, sy, sz, rz = 0, rx = 0) => { const p = new THREE.Mesh(geom, mat.holo); p.position.set(x, y, z); p.scale.set(sx, sy, sz); p.rotation.set(rx, 0, rz); g.add(p); return p; };
+  part(C, 0, 1.25, 0, 0.19, 0.13, 0.12); part(C, 0, 1.02, 0, 0.15, 0.07, 0.1); part(B, 0, 0.9, 0, 0.16, 0.09, 0.11);
+  part(C, 0, 1.49, 0, 0.055, 0.03, 0.055); part(B, 0, 1.62, 0.01, 0.1, 0.12, 0.11);
+  part(new THREE.BoxGeometry(1, 1, 1), 0, 1.76, -0.01, 0.02, 0.09, 0.22);                               // helm crest
+  for (const sx of [-1, 1]){
+    part(B, sx * 0.085, 1.32, 0.07, 0.095, 0.065, 0.05); part(B, sx * 0.24, 1.41, 0, 0.09, 0.085, 0.085);
+    part(C, sx * 0.29, 1.21, 0, 0.062, 0.09, 0.062, sx * 0.12); part(C, sx * 0.33, 0.95, 0.04, 0.052, 0.085, 0.052, sx * 0.06, -0.2);
+    part(B, sx * 0.34, 0.78, 0.08, 0.05, 0.055, 0.04);
+    part(C, sx * 0.11, 0.66, 0, 0.085, 0.13, 0.09); part(C, sx * 0.11, 0.28, -0.01, 0.062, 0.12, 0.068); part(B, sx * 0.11, 0.035, 0.05, 0.055, 0.03, 0.11);
+  }
+  g.visible = false;
+  return g;
+})();
+KIT.group.remove(KIT.pax); KIT.pax = PAX; KIT.group.add(PAX);
+// his axe rests in his right hand, head up, when he isn't swinging it
+function paxAxeRest(){ const s = KIT.pax.scale.x; KIT.axe.visible = true; KIT.axe.position.set(0.34 * s, 0.62 * s, KIT.pax.position.z + 0.1 * s); KIT.axe.rotation.set(0.15, 0, -0.1); KIT.axe.scale.setScalar(s); }
 
 /* ---- the acts: plans and words ---- */
 const DESC = {
@@ -4011,7 +4232,7 @@ const statOf = (rec, k) => (rec.stats && rec.stats[k]) || {};
 const bestOf = (runs, f) => runs.length ? Math.max(...runs.map(f)) : null;
 
 const DACT = {
-  4:{ title:'Our Dominion', at:{ book:1, ch:25 }, bpm:128, hard:true, world:W4, color:'#a8d46a', fog:[0xd9a080, 0.014], hemi:0.95,
+  4:{ title:'Our Dominion', at:{ book:1, ch:25 }, bpm:128, hard:true, world:W4, color:'#a8d46a', fog:[0xf0b88a, 0.022], hemi:0.8, hemiCol:[0xcfe0ff, 0x6a5a3a],
       intro:'Endurance: about 23 minutes across the highlands, scored out of 1,000.',
       plan(q){
         const L = [PD('pump', 'Dawn march', pdur(q, 120), { lo:70, easy:true })], legs = q ? 1 : 3;
@@ -4024,8 +4245,8 @@ const DACT = {
       jline:(r) => `${((statOf(r, 'pump').pumps || 0) * 0.8 / 1000).toFixed(2)} km · ${statOf(r, 'carry').ok || 0} crates`,
       kpis:(runs) => [[bestOf(runs, r => (statOf(r, 'pump').pumps || 0) * 0.8 / 1000)?.toFixed(2) ?? '–', 'Longest march (km)'], [bestOf(runs, r => statOf(r, 'carry').ok || 0) ?? '–', 'Most crates'], [runs.length, 'Runs']],
       note:'About 23 minutes, in the same clear square as Act 1. Three legs across the highlands: run in place pumping your arms, drop into the grass and spring an ambush, then squat to lift supply crates and stack them on the far side. It ends holding the wall: sit low with your shields up while the rams hit the gate. Counts as a hard day.' },
-  5:{ title:'The House of Rage', at:{ book:1, ch:31 }, bpm:124, hard:true, world:W5, color:'#ff7a3a', fog:[0x0e0b12, 0.045], hemi:0.4,
-      intro:'Power and core: about 13 minutes, and Pax at the end.',
+  5:{ title:'The House of Rage', at:{ book:1, ch:31 }, bpm:124, hard:true, world:W5, color:'#ff7a3a', fog:[0x22161c, 0.03], hemi:0.35, hemiCol:[0x3a4060, 0x2a1008],
+      intro:'Power and core: about 14 minutes, and Pax at the end.',
       plan(q){
         const L = [PD('twist', 'Kravat warm-up', pdur(q, 60), { easy:true })], rounds = q ? 1 : 3;
         for (let i = 1; i <= rounds; i++){ const t = rounds > 1 ? ` · ${['I', 'II', 'III'][i - 1]}` : ''; L.push(PD('strike', 'The night raid' + t, pdur(q, 45, 15)), PD('chop', 'The Reaping Dance' + t, pdur(q, 45, 15)), PD('twist', 'Kravat: blade turns' + t, pdur(q, 40, 15))); }
@@ -4036,9 +4257,9 @@ const DACT = {
       verdict:(r) => statOf(r, 'pax').won ? 'Pax yields. Big, loud and beaten by speed and good feet.' : r.score >= 700 ? 'Strong rounds, but Pax is still standing. Duck early, counter fast.' : 'Pax is still standing. Power comes from your legs and hips: turn into every strike.',
       jline:(r) => `Pax ${statOf(r, 'pax').won ? 'yielded' : 'standing'} · strikes ${statOf(r, 'strike').sp || '–'} m/s`,
       kpis:(runs) => [[bestOf(runs, r => +statOf(r, 'strike').sp || 0) ? `${bestOf(runs, r => +statOf(r, 'strike').sp || 0)} m/s` : '–', 'Fastest strike average'], [runs.filter(r => statOf(r, 'pax').won).length, 'Times Pax yielded'], [runs.length, 'Runs']],
-      note:'About 13 minutes of power. Three rounds: punch the night-raid lights hard (speed counts), the Reaping Dance (both hands high, then a fast cut down across your body), and Kravat blade turns with your hands together. Then Pax: duck his axe, slip his overhead chop, shove off his grab, and hit his chest when his guard opens. Counts as a hard day.' },
-  6:{ title:'The Northwoods', at:{ book:1, ch:34 }, bpm:72, hard:false, world:W6, walls:false, color:'#8ad8ff', fog:[0x9aa6b6, 0.035], hemi:0.9,
-      intro:'An easy day: about 11 minutes of breathing, stretching and a quiet hunt.',
+      note:'About 14 minutes of power. Three rounds: punch the night-raid lights hard (speed counts), the Reaping Dance (both hands high, then a fast cut down across your body), and Kravat blade turns with your hands together. Then Pax: duck his axe, slip his overhead chop, shove off his grab, and hit his chest when his guard opens. Counts as a hard day.' },
+  6:{ title:'The Northwoods', at:{ book:1, ch:34 }, bpm:72, hard:false, world:W6, walls:false, color:'#8ad8ff', fog:[0xd2d6dc, 0.03], hemi:0.85, hemiCol:[0xe6eef8, 0x9aa6b8],
+      intro:'An easy day: about 12 minutes of breathing, stretching and a quiet hunt.',
       plan(q){
         const each = q ? 5 : 15;
         return [PD('breathe', 'The cave · breathe', pdur(q, 90, 20), { easy:true }), PD('hold', 'Stretch flow', STRETCH.length * each, { key:'stretch', label:'Stretch holds', poses:STRETCH, each, easy:true }),
@@ -4048,8 +4269,8 @@ const DACT = {
       verdict:(r) => r.score >= 800 ? 'Rested and fed. Easy days are how the hard ones get better.' : 'An easy day done is an easy day banked. Slow and steady is the whole point.',
       jline:(r) => `easy day · ${statOf(r, 'bow').ok || 0} deer`,
       kpis:(runs) => [[runs.reduce((a, r) => a + (statOf(r, 'bow').ok || 0), 0), 'Deer taken, all time'], [runs.length, 'Easy days'], [runs.length ? shortDate(runs[runs.length - 1].date) : '–', 'Last easy day']],
-      note:'An easy day, about 11 minutes. Breathe with the light, a slow stretch flow, then hunt: one arm out toward the deer, the other hand drawn to your cheek, and hold steady to loose. End with quiet stalking steps and slow breaths. Doesn’t count as a hard day.' },
-  7:{ title:'A Second Test', at:{ book:1, ch:36 }, bpm:100, hard:false, world:W6, walls:true, color:'#c8b8ff', fog:[0x2c3448, 0.03], hemi:0.6,
+      note:'An easy day, about 12 minutes. Breathe with the light, a slow stretch flow, then hunt: one arm out toward the deer, the other hand drawn to your cheek, and hold steady to loose. End with quiet stalking steps and slow breaths. Doesn’t count as a hard day.' },
+  7:{ title:'A Second Test', at:{ book:1, ch:36 }, bpm:100, hard:false, world:W6, walls:true, color:'#c8b8ff', fog:[0x9a7884, 0.02], hemi:0.85, hemiCol:[0xb4bce8, 0xb898a8],
       intro:'Balance and coordination: about 12 minutes in the snow.',
       plan(q){
         const L = [PD('pump', 'Walk the keep', pdur(q, 60, 15), { lo:70, easy:true })], rounds = q ? 1 : 2;
@@ -4150,9 +4371,9 @@ function drillAct(n){
     setup(g){ const d = loadAct(n, DK_EMPTY); g.dk = { n, pi:-1, st:{}, S:null, ph:null, closed:true, best:d.runs.length ? Math.max(...d.runs.map(r => r.score)) : null }; },
     show(on, ar){
       if (!on) return;
-      KIT.group.visible = true; C.world.visible = !ar;
-      if (C.world === W6) W6.userData.walls.visible = !!C.walls, W6.userData.fire.visible = !C.walls;
-      if (!ar){ scene.fog = new THREE.FogExp2(C.fog[0], C.fog[1]); scene.background = new THREE.Color(C.fog[0]); hemi.intensity = C.hemi; }
+      KIT.group.visible = true; C.world.visible = !ar; ROOM.g.visible = ar; roomWeather(n);
+      if (C.world === W6) setWinter(!!C.walls);
+      if (!ar){ scene.fog = new THREE.FogExp2(C.fog[0], C.fog[1]); scene.background = new THREE.Color(C.fog[0]); hemi.intensity = C.hemi; hemi.color.setHex(C.hemiCol[0]); hemi.groundColor.setHex(C.hemiCol[1]); }
     },
     enter(){ kitReset(); hud.mesh.position.set(0, 1.75, -1.6); hud.mesh.rotation.set(0, 0, 0); },
     step:dkStep, hud:dkHud, finish:dkFinish, results:dkResults, autopilot:(dt) => dkAuto(dt),
@@ -4239,7 +4460,7 @@ const ACTS = {
   4: drillAct(4), 5: drillAct(5), 6: drillAct(6), 7: drillAct(7)
 };
 // Only the running act's world is shown.
-function showAct(act, ar){ DK_WORLDS.forEach(w => { w.visible = false; }); KIT.group.visible = false; for (const [n, a] of Object.entries(ACTS)) a.show(+n === act, ar); }
+function showAct(act, ar){ DK_WORLDS.forEach(w => { w.visible = false; }); KIT.group.visible = ROOM.g.visible = false; hemi.color.copy(HEMI0[0]); hemi.groundColor.copy(HEMI0[1]); for (const [n, a] of Object.entries(ACTS)) a.show(+n === act, ar); }
 
 /* ---- reading bookmark: how far into the books the player has read. Acts past it stay hidden. ---- */
 const BOOKMARK_DEFAULT = { book:1, ch:36 };
@@ -5845,11 +6066,14 @@ function renderWeek(){
   const streak = computeRank().yellow.best;
   $('wkStats').textContent = `This week: ${sessions} session${sessions === 1 ? '' : 's'} of 3 · ${hard} of 2 hard days · ${streak}.`;
   // editor
+  // options are rebuilt each time: a kind whose act is past the reading bookmark isn't listed (no titles ahead of the reader)
+  const open = actsUnlocked(), kinds = Object.entries(WK_KINDS).filter(([, o]) => !o.act || open.includes(o.act));
+  const optsHtml = kinds.map(([v, o]) => `<option value="${v}">${esc(o.name)}</option>`).join('');
   if (!$('wkEdit').children.length){
-    $('wkEdit').innerHTML = WK_DAYS.map((d, i) => `<label>${d}<select data-i="${i}">${Object.entries(WK_KINDS).map(([v, o]) => `<option value="${v}">${esc(o.name)}</option>`).join('')}</select></label>`).join('');
+    $('wkEdit').innerHTML = WK_DAYS.map((d, i) => `<label>${d}<select data-i="${i}"></select></label>`).join('');
     $('wkEdit').addEventListener('change', (e) => { const o = loadOpts(), w = weekPlan(); w[+e.target.dataset.i] = e.target.value; o.week = w; saveOpts(o); opts.week = w; renderWeek(); });
   }
-  [...$('wkEdit').querySelectorAll('select')].forEach((sel, i) => { sel.value = plan[i]; });
+  [...$('wkEdit').querySelectorAll('select')].forEach((sel, i) => { if (sel.dataset.o !== optsHtml){ sel.innerHTML = optsHtml; sel.dataset.o = optsHtml; } sel.value = kindOf(plan[i]); });
 }
 $('wkGo').addEventListener('click', () => {
   const k = wkAction, go = (id) => $(id).scrollIntoView({ behavior:'smooth', block:'start' });

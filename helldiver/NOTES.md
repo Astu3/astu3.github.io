@@ -187,11 +187,21 @@ Drills:
 
 Acts:
 - **Act 4, Our Dominion** (endurance, about 23 min, hard day): dawn march, then three legs of run the highlands (2:30 above 130 swings/min), an ambush in the grass (1:00) and hauling supplies (1:15), then hold the wall twice (sit at 0.68–0.9H, hands on the shield lights, rams on the gate). World: highlands at dawn, instanced grass, hills, a fort on the skyline.
-- **Act 5, The House of Rage** (power and core, about 13 min, hard day): Kravat warm-up, three rounds of the night raid (strikes), the Reaping Dance and blade turns, then Pax (1:40). World: a burned clearing at night with embers and a moon.
-- **Act 6, The Northwoods** (easy day, about 11 min): breathing, an 11-pose stretch flow (15 s each), the hunt with the bow, quiet stalking steps, breathing. World: winter pines, falling snow, a campfire.
+- **Act 5, The House of Rage** (power and core, about 14 min, hard day): Kravat warm-up, three rounds of the night raid (strikes), the Reaping Dance and blade turns, then Pax (1:40). World: a burned clearing at night with embers and a moon.
+- **Act 6, The Northwoods** (easy day, about 12 min): breathing, an 11-pose stretch flow (15 s each), the hunt with the bow, quiet stalking steps, breathing. World: winter pines, falling snow, a campfire.
 - **Act 7, A Second Test** (balance, about 12 min): walk the keep, then twice: one-leg balance (30 s each foot, arms out on the lights, still), the trunk walk, buried in snow (head at 0.3–0.74H and still), rush the walls (sprint above 180 swings/min) and climb. World: the Northwoods before dawn with the castle walls and torches on the skyline.
-- The weekly plan knows them as Dominion and Rage (hard days), Northwoods and Second Test. All count toward the Yellow streak.
+- The weekly plan knows them as Dominion and Rage (hard days), Northwoods and Second Test. All count toward the Yellow streak. The plan editor only lists kinds whose act is unlocked, so no title past the bookmark shows there.
+- Every quick try runs about 3 minutes.
 - The desk preview plays the quick plan. `?autopilot=1` plays every drill; run checks at timescale 1, because faster steps let the bot's hands skip past lights.
+
+### Graphics of Acts 4–7 (Dec 21, 2026)
+- Sky: `skyDome` is a gradient shader on a 55 m sphere with a sun or moon, halo and optional stars. The camera's far plane is 60 m, so all scenery stays inside 55 m. Each act's fog colour matches its sky's horizon, and `hemiCol` tints the hemisphere light; `showAct` restores Act 1's colours (`HEMI0`).
+- Ground: `terrain` displaces a 104 m plane, flat inside 5 m and rising into hills (`hills`, `N3.fbm`) beyond it. Ground textures are painted at load (meadow, ash with dim ember cracks, snow with sparkle).
+- Plants and props are instanced (`instances`), so each kind is one draw call: 7,000 grass tufts swaying on a shared `WIND` uniform (`mat.grass` onBeforeCompile), rocks, charred trunks, and pines (`PINE`: merged tiers, snow caps, trunk). Act 7 clears trees from the view ahead so the castle walls show.
+- Atmosphere is particles only, with no new lights: dawn mist (Act 4), fire smoke and embers (Act 5), falling snow (Acts 6–7). Fires are sprites with a ground-glow decal that flickers (`campfire`, `flicker`). Each world has one directional key light.
+- Kit (also in mixed reality): a sculpted Pax hologram holding a bearded axe (`paxAxeRest`; it swings through the sweep), a deer with antlers, a timber crate, and a bark log with ringed ends.
+- Mixed reality weather (`ROOM`, `roomWeather`): seeds drifting in the room for Act 4, embers for Act 5, snow for Acts 6–7. VR hides it, because the worlds have their own.
+- Budget in the desk view: 33–55 draw calls and 32k–58k triangles per act, with no shader compiles during play.
 
 ## Color Rank (`computeRank`)
 
