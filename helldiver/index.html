@@ -20,10 +20,10 @@ html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.num{font-family:"Barlow Condensed",Impact,sans-serif;line-height:1.05;margin:0;font-weight:800}
 h2{font-size:34px;margin-bottom:14px}
-section{max-width:1080px;margin:0 auto;padding:36px 18px}
+section{max-width:1080px;margin:0 auto;padding:36px 18px;scroll-margin-top:64px}
 .note{color:var(--mute);font-size:15px}
 button{font:600 17px Barlow,system-ui,sans-serif;min-height:48px;padding:10px 20px;border-radius:10px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
-button:focus-visible,input:focus-visible+span{outline:3px solid var(--amber);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visible+span{outline:3px solid var(--amber);outline-offset:2px}
 button:disabled{opacity:.45;cursor:not-allowed}
 button.primary{background:var(--amber);border-color:var(--amber);color:#1a0a06}
 button.ghost{background:none}
@@ -71,7 +71,7 @@ h1{font-size:clamp(44px,8vw,76px)}
 <main id="page">
 <style>
 .jump{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:10px 18px;background:rgba(20,9,7,.94);border-bottom:1px solid var(--line)}
-.jump a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;padding:8px 14px;border-radius:999px;border:1px solid var(--line)}
+.jump a{flex:none;min-height:44px;display:flex;align-items:center;color:var(--ink);text-decoration:none;font-weight:600;padding:8px 14px;border-radius:999px;border:1px solid var(--line)}
 .jump a:focus-visible{outline:3px solid var(--amber)}
 .chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
 .chk input{width:20px;height:20px;accent-color:var(--amber)}
@@ -126,7 +126,7 @@ h1{font-size:clamp(44px,8vw,76px)}
 .wk span{display:block;font-size:13px;line-height:1.2;margin-top:3px}
 .wk i{display:block;font-style:normal;font-size:18px;margin-top:2px}
 .wk .today{border-color:var(--amber)} .wk .today b{color:var(--amber)}
-.wk .done i{color:#45d3cb} .wk .past{opacity:.55}
+.wk .done i{color:#45d3cb} .wk .past{opacity:.75}
 .today-card{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:var(--bg2);border-radius:12px;padding:14px 16px}
 .today-card p{margin:0;flex:1 1 260px;font-size:18px}
 .today-card small{display:block;color:var(--mute);font-size:15px}
@@ -140,7 +140,7 @@ h1{font-size:clamp(44px,8vw,76px)}
   <div class="today-card"><p id="wkToday"></p><button id="wkGo" class="primary">Start</button><button id="wkMix" class="ghost">Short on time? 10-minute mix</button></div>
   <p id="wkStats" class="note"></p>
   <details id="wkEditBox"><summary class="note" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Change the weekly plan</summary><div class="wkedit" id="wkEdit"></div>
-    <p class="note">A disciplined week (Yellow rank) is 3 or more sessions with no more than 2 hard days. Hard days: full shift, Carving session or test, hard run, time trial.</p></details>
+    <p class="note">A disciplined week (Yellow rank) is 3 or more sessions with no more than 2 hard days. Hard days: full shift, <span data-act2 hidden>Carving session or test, </span>hard run, time trial.</p></details>
 </section>
 <section id="mix">
   <h2>Daily mix</h2>
@@ -151,6 +151,7 @@ h1{font-size:clamp(44px,8vw,76px)}
     <button id="mxVR" disabled>VR</button>
     <button id="mxDesk">Preview</button>
   </div>
+  <p class="note" id="mxNo" hidden>To play, open this page in the browser on a Meta Quest 3. Here you can watch a preview.</p>
   <details><summary class="note" style="cursor:pointer;min-height:44px;display:flex;align-items:center">All drill levels</summary><ul class="rx" id="mxAll"></ul>
     <p class="note">Every drill has its own level, 1 to 10, starting at 4. Earn 90% of a drill and it gets a little harder next time; earn under 55% and it eases off. Higher levels are worth more points. To keep every drill at the standard level, turn off “Drills adapt to me” in Settings.</p></details>
   <style>
@@ -359,6 +360,7 @@ h3{font-size:24px;margin:22px 0 8px}
 </style>
 <section id="settings">
   <h2>Settings <span class="note" id="setWho"></span></h2>
+  <p class="note" id="setMsg" role="status"></p>
   <form class="logf" id="setForm" onsubmit="return false">
     <label>Hazard speed <select id="sSpeed"><option value="slower">Slower</option><option value="normal">Normal</option><option value="faster">Faster</option></select></label>
     <label>Play space <select id="sSpace"><option value="standard">Standard · 4.5 ft square</option><option value="small">Small · 3.6 ft square</option></select></label>
@@ -409,7 +411,7 @@ h3{font-size:24px;margin:22px 0 8px}
 <section id="rank">
   <h2>Color Rank</h2>
   <div id="rankRows" class="ranks"></div>
-  <div class="sig"><canvas id="sigCanvas" width="192" height="192" role="img" aria-label="Sigils earned"></canvas><div><span class="num" id="sigN">0</span><small>Sigils earned of 16: one per Carving stage and one per color tier. They show on your gauntlets in the headset.</small></div></div>
+  <div class="sig"><canvas id="sigCanvas" width="192" height="192" role="img" aria-label="Sigils earned"></canvas><div><span class="num" id="sigN">0</span><small>Sigils earned<span data-act2 hidden> of 16: one per Carving stage and</span><span data-no2>:</span> one per color tier. They show on your gauntlets in the headset.</small></div></div>
 </section>
 
 <style>
@@ -465,7 +467,7 @@ textarea{width:100%;min-height:120px;background:var(--bg2);color:var(--ink);bord
   </div>
   <div class="score">
     <h2 style="margin-top:30px">Scoring</h2>
-    <p>Each shift's quota is compared with your average for full shifts over the last 8 weeks. Matching it earns 20 quota points; beating it by 15% earns all 30. Easy shifts are capped at 70% of that average. Go over the cap and the shift earns no quota points (Mickey's rule). Laurel rank is where this shift's quota sits among all your full shifts; top 10 makes it a Laurel contender.</p>
+    <p>Each shift's quota is compared with your average for full shifts over the last 8 weeks. Matching it earns 20 quota points; beating it by 15% earns all 30. Easy shifts are capped at 70% of that average. Go over the cap and the shift earns no quota points<span data-act2 hidden> (Mickey's rule)</span>. Laurel rank is where this shift's quota sits among all your full shifts; top 10 makes it a Laurel contender.</p>
     <p>Hazards land on the beat. A punch that connects on the beat scores PERFECT (1.5× points); close to it scores GOOD (1.2×). Your gauntlets flash on every beat. During a full shift, the top-right of the board shows how far ahead of or behind your best full shift you are at that moment.</p>
     <p class="note">Squats, shuffle distance, punch speed and time at high output are logged for your tracker; they don't change the quota beyond the moves above.</p>
   </div>
@@ -474,14 +476,14 @@ textarea{width:100%;min-height:120px;background:var(--bg2);color:var(--ink);bord
 </main>
 
 <style>
-#view{position:fixed;inset:0;width:100%;height:100%;display:none!important;touch-action:none}
+#view{position:fixed;inset:0;z-index:10;width:100%;height:100%;display:none!important;touch-action:none}
 body.playing #view{display:block!important}
 body.playing #page,body.playing .hero{display:none}
-#deskbar{position:fixed;left:0;right:0;bottom:0;display:none;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:10px;background:rgba(20,9,7,.85)}
+#deskbar{position:fixed;z-index:11;left:0;right:0;bottom:0;display:none;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:10px;background:rgba(20,9,7,.85)}
 body.playing #deskbar{display:flex}
 #deskbar button{min-width:88px;touch-action:none;user-select:none}
 #deskbar .help{width:100%;text-align:center;color:var(--mute);font-size:14px}
-#btnExit{position:fixed;top:12px;right:12px;display:none}
+#btnExit{position:fixed;z-index:11;top:12px;right:12px;display:none}
 body.playing #btnExit{display:block}
 </style>
 <div id="deskbar">
@@ -510,18 +512,22 @@ const SHORT = qs.get('preview') === '1';                    // test hook: short 
    existed moves; everyone else's data sits under their own id. pk('history') is the current player's key. */
 const PROF_KEY = 'helldiver.v1.profiles', PROF_MAX = 6;
 const PROF_COLORS = ['#ffb84d', '#45d3cb', '#ff7a5a', '#a8d46a', '#c8b8ff', '#8ad8ff'];
+// Saved data may be damaged or missing: anything that isn't a plain object counts as empty.
+const readObj = (key) => { try { const o = JSON.parse(localStorage.getItem(key) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+const arr = (x) => Array.isArray(x) ? x.filter(v => v && typeof v === 'object') : [];
 function loadProfiles(){
-  try {
-    const p = JSON.parse(localStorage.getItem(PROF_KEY) || 'null');
-    if (p && Array.isArray(p.list) && p.list.length && p.list.every(x => x && /^p\d+$/.test(x.id))) return { cur:p.cur, next:p.next || 9, list:p.list };
-  } catch (e) { /* ignore */ }
-  return { cur:'p1', next:2, list:[{ id:'p1', name:'Player 1' }] };
+  const p = readObj(PROF_KEY), list = [];
+  for (const x of arr(p.list)) if (/^p[1-9]\d*$/.test(x.id) && !list.some(y => y.id === x.id)) list.push({ id:x.id, name:String(x.name || 'Player').slice(0, 14) });
+  if (!list.some(x => x.id === 'p1')) list.unshift({ id:'p1', name:'Player 1' });   // the first player is always there
+  return { cur:p.cur, next:Math.max(2, Number(p.next) || 2, ...list.map(x => +x.id.slice(1) + 1)), list };   // never hand out an id that's in use
 }
 const profiles = loadProfiles();
 const player = () => profiles.list.find(x => x.id === profiles.cur) || profiles.list[0];
 const isMain = () => player().id === 'p1';
 const pkey = (id, k) => id === 'p1' ? `helldiver.v1.${k}` : `helldiver.v1.${id}.${k}`;
 const pk = (k) => pkey(player().id, k);
+// Another tab may have changed the list since this one loaded it: read it again before changing it, and stay with this tab's player.
+function syncProfiles(){ const cur = player().id, p = loadProfiles(); profiles.list = p.list; profiles.next = Math.max(p.next, profiles.next); profiles.cur = p.list.some(x => x.id === cur) ? cur : 'p1'; return profiles.cur === cur; }
 function saveProfiles(){ try { localStorage.setItem(PROF_KEY, JSON.stringify(profiles)); return true; } catch (e) { return false; } }
 const M_TO_FT = 3.28084, MS_TO_MPH = 2.23694;
 const FONT = '"Barlow Condensed", Impact, sans-serif';
@@ -1801,7 +1807,8 @@ const bed = {
   },
   stop(){
     if (!this.nodes || !audio.ctx) return;
-    const t = audio.ctx.currentTime; this.nodes.g.gain.cancelScheduledValues(t); this.nodes.g.gain.setTargetAtTime(0.0001, t, 0.25); this.nodes.srcs.forEach(s => s.stop(t + 1.5)); this.nodes = null;
+    const t = audio.ctx.currentTime, { g, srcs } = this.nodes, pans = this.pans; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.0001, t, 0.25);
+    srcs[0].onended = () => { g.disconnect(); pans.forEach(p => p.disconnect()); }; srcs.forEach(s => s.stop(t + 1.5)); this.nodes = null; this.pans = [];
   },
   tick(dt){
     if (!this.nodes) return;
@@ -1818,23 +1825,26 @@ const bed = {
    voice/coach.mp3 holds all of them and voice/coach.json says where each one starts (voice/make.ps1 builds both).
    say(line, prio): 0 instructions, 1 names and times, 2 cues, 3 urgent. A higher one cuts in; an equal or lower one is
    dropped, because a late cue is worse than none. Urgent ones always replace each other: the newest is the true one. seq() queues a few lines. "Short" mode keeps names, times and tallies. */
-const VOICE_V = 2;   // raise it (here and in sw.js) whenever the recording changes, so an old file never meets a new list
+const VOICE_V = 3;   // raise it (here and in sw.js) whenever the recording changes, so an old file never meets a new list
+const COACH_LOUD = new Set(['drill', 'trial', 'draft', 'work', 'laurel']), COACH_FIXED = new Set(['lower', 'higher', 'lights']);
 const coach = {
-  bytes:null, idx:null, buf:null, cur:null, q:[], last:{}, seen:{}, w:{}, off:0,
+  bytes:null, idx:null, buf:null, job:null, cur:null, q:[], last:{}, seen:{}, w:{}, off:0,
   load(){
-    if (this.bytes) return;
-    this.bytes = Promise.all([fetch(`voice/coach.mp3?v=${VOICE_V}`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))), fetch(`voice/coach.json?v=${VOICE_V}`).then(r => r.json())])
+    if (this.bytes || this.buf) return;
+    this.bytes = Promise.all([fetch(`voice/coach.mp3?v=${VOICE_V}`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))), fetch(`voice/coach.json?v=${VOICE_V}`).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)))])
       .then(([b, j]) => { this.idx = j.lines; this.len = j.len; return b; });
     this.bytes.catch(() => { this.bytes = null; });   // offline before the first visit finished: no voice this time
   },
-  async decode(){
+  // one decode at a time (it can be asked for twice: at page idle and at the start of a session)
+  decode(){ return this.job || (this.job = this.decode1().finally(() => { this.job = null; })); },
+  async decode1(){
     if (this.buf) return;
     this.load();
     try {
       const b = await this.bytes, o = new OfflineAudioContext(1, 1, 24000);   // decoded at the file's own rate: half the memory
       const a = await o.decodeAudioData(b.slice(0)), d = a.getChannelData(0), first = Object.values(this.idx)[0][0];
       let i = 0; while (i < d.length && Math.abs(d[i]) < 0.02) i++;             // MP3 decoders add a short lead-in; line up with the first word
-      this.off = clamp(i / a.sampleRate - first, -0.05, 0.2); this.buf = a;
+      this.off = clamp(i / a.sampleRate - first, -0.05, 0.2); this.buf = a; this.bytes = null;   // the MP3 itself isn't needed any more
     } catch (e) { /* no voice; the board still says everything */ }
   },
   busy(){ return !!this.cur && audio.ctx.currentTime < this.cur.end; },
@@ -1881,12 +1891,12 @@ const coach = {
   drill(g, ph, D){
     this.w = {};
     const R = g.duel && g.duel.round, round = R && R.who != null && (R.who > 0 ? 'yourround' : R.who < 0 ? 'theirround' : 'evenround');
-    if (ph.kind === 'cool') return this.seq([round, D.step > 0 && 'levelup', 'cool']);
+    const w = D.tally && ({ SUPERB:'superb', STRONG:'strong', SOLID:'solid' }[D.tally.word] || 'keepat'), step = D.step > 0 ? 'levelup' : D.step < 0 && 'easier';
+    if (ph.kind === 'cool') return this.seq([round || w, step, 'cool']);
     if (ph.kind !== 'rest') return;
-    const k = ph.nextKey, how = !this.seen[k] && [`how_${k}`, 0]; this.seen[k] = true;   // a drill that comes round again only needs its name
+    const k = ph.nextKey, how = ph.dur >= 10 && !this.seen[k] && [`how_${k}`, 0]; if (how) this.seen[k] = true;   // a drill that comes round again only needs its name
     if (ph.brief) return this.seq([g.duel && (g.duel.theirs ? 'beatthis' : 'setscore'), 'first', `name_${k}`, how]);
-    const w = D.tally && { SUPERB:'superb', STRONG:'strong', SOLID:'solid' }[D.tally.word] || 'keepat';
-    this.seq([round || (D.tally && w), D.step > 0 ? 'levelup' : D.step < 0 && 'easier', 'next', `name_${k}`, ph.dur >= 10 && how]);
+    this.seq([round || w, step, 'next', `name_${k}`, how]);
   },
   // the board's own messages, as cues
   msg(text){
@@ -1901,18 +1911,21 @@ const coach = {
     if (!this.cur && this.ducked){ this.ducked = false; audio.duck.gain.setTargetAtTime(1, audio.ctx.currentTime, 0.25); }
     if (g.over) return;
     const ph = g.phase, w = this.w, once = (k, f) => { if (!w[k]){ w[k] = true; f(); } }, left = ph.dur ? ph.dur - g.t : 99;
-    const loud = !ph.easy && ['drill', 'trial', 'draft', 'work', 'laurel'].includes(ph.kind);
+    const loud = !ph.easy && COACH_LOUD.has(ph.kind);
     if (loud && ph.dur >= 60 && ph.theme !== 'boss' && g.t >= ph.dur / 2) once('half', () => this.say('half'));
     if (loud && ph.dur >= 40 && left <= 10.4 && left > 8) once('ten', () => this.say('ten'));
     if (loud && left <= 3.1 && left > 0){ const n = Math.ceil(left - 0.1); if (n >= 1 && n <= 3) once(`c${n}`, () => this.say(`n${n}`, 1, 0)); }
     const r = g.rep;
     if (g.act === 2 && r && (ph.kind === 'set' || ph.kind === 'test')){
       if (r.live) once('go', () => this.say('go', 1, 0));
-      if (r.reps && r.reps !== w.reps){ w.reps = r.reps; if (r.reps <= 40 && this.busy() && this.cur.k === 'threedown') { /* the correction matters more */ } else this.say(`n${Math.min(40, r.reps)}`, 1, 0); }
+      if (r.reps && r.reps !== w.reps){ w.reps = r.reps; if (r.reps <= 40 && this.busy() && this.cur.k === 'threedown') { /* the correction matters more */ } else if (r.reps <= 40){ if (this.busy() && /^n\d/.test(this.cur.k)) this.stop(); this.say(`n${r.reps}`, 1, 0); } }   // the count stops at 40; a quick rep cuts the last number short
+     
       const h = Math.floor(r.held / 30) * 30; if (h && h <= 120 || h === 180) once(`h${h}`, () => this.say(`s${h}`));
     }
     if (g.a3 && ph.kind === 'draft' && g.a3.dr.st !== w.dr){ w.dr = g.a3.dr.st; if (w.dr === 'wind') this.say('slip', 3, 0); }
     const S = g.dk && g.dk.S; if (!S || ph.kind !== 'drill') return;
+    const at = ph.drill === 'hold' ? S.i : ph.drill === 'bow' ? S.ang : 0;
+    if (w.at !== at){ w.at = at; w.lower = w.higher = w.lights = w.steady = w.armout = w.cheek = 0; w.called = null; }   // a new pose or deer starts clean
     // a fault has to last a moment before it's called
     const fault = (k, bad, secs, cool) => { if (!bad){ w[k] = 0; return; } if (!w[k]) w[k] = g.t; else if (g.t - w[k] > secs && this.say(k, 2, cool)) w.called = k; };
     if (ph.drill === 'pump' && g.t > 5){
@@ -1923,7 +1936,7 @@ const coach = {
       const P = ph.poses[Math.max(0, S.i)], low = P.band && head.local.y / g.H < P.band[0];
       fault('lower', !S.okBand && !low, 1.2, 7); fault('higher', !S.okBand && low, 1.2, 7);
       fault('lights', S.okBand && !S.okHands, 1.5, 9); fault('steady', S.okBand && S.okHands && !S.okStill, 1, 7);
-      if (S.ok && ['lower', 'higher', 'lights'].includes(w.called)){ w.called = null; this.say('gotit', 2, 12); }
+      if (S.ok && COACH_FIXED.has(w.called)){ w.called = null; this.say('gotit', 2, 12); }
     }
     if (ph.drill === 'breathe' && S.ph !== w.ph){ w.ph = S.ph; if (left > 2) this.say(S.ph, 2, 0); }
     if (ph.drill === 'bow' && S.st === 'draw' && S.t > 2.2){
@@ -1946,7 +1959,7 @@ const COACH_MSG = {
   'REACH FORWARD · ROUND YOUR BACK':['round', 2, 0], 'TWIST LEFT':['twistleft', 2, 0], 'TWIST RIGHT':['twistright', 2, 0], 'DEEP SQUAT · HANDS TOGETHER':['deepsquat', 2, 0], 'ARMS WIDE · SLOW BREATHS':['slowbreaths', 2, 0],
   'STAND ON YOUR LEFT FOOT':['leftfoot', 2, 0], 'STAND ON YOUR RIGHT FOOT':['rightfoot', 2, 0], 'DOWN IN THE SNOW · STAY STILL':['snow', 2, 0], 'SHIELDS UP · SIT LOW':['shields', 2, 0], 'BRACE · SHIELDS UP, SIT LOW':['shields', 2, 9],
   'SHUFFLE RIGHT ▶':['right', 3, 0], '◀ SHUFFLE LEFT':['left', 3, 0], 'DUCK!':['duck', 3, 0], 'PUNCH THE VENOM':['venom', 2, 8], 'PUNCH THE CREST':['crest', 3, 0], 'FINISH HER · HANDS HIGH':['finishher', 3, 0], 'NOW SMASH DOWN':['smash', 3, 0], 'QUEEN DOWN':['queendown', 3, 0],
-  "EASE OFF · YOU'LL TEAR THE CARVING":['easeoff', 3, 0], 'SLOWER · 3 SECONDS DOWN':['threedown', 2, 8], 'YOUR TURN':['yourturn', 2, 4], 'RED · HANDS OFF':['handsoff', 2, 8], 'SLIPPED · KICK HIS SHIN · STEP IN':['stepin', 3, 0]
+  "EASE OFF · YOU'LL TEAR THE CARVING":['easeoff', 3, 0], 'EASE OFF · OVER THE EASY-DAY CAP':['easeoff', 3, 0], 'SLOWER · 3 SECONDS DOWN':['threedown', 2, 8], 'YOUR TURN':['yourturn', 2, 4], 'RED · HANDS OFF':['handsoff', 2, 8], 'SLIPPED · KICK HIS SHIN · STEP IN':['stepin', 3, 0]
 };
 function loopHiss(local){
   const c = audio.ctx; if (!c) return null;
@@ -2044,7 +2057,7 @@ const music = {
     if (this.pad){ this.pad.g.gain.setTargetAtTime(L.pad, c.currentTime, 0.6); this.pad.f.frequency.setTargetAtTime(L.cut, c.currentTime, 0.6); }
     while (this.beat * this.spb < game.clock + 0.2){
       const when = this.origin + this.beat * this.spb;
-      if (when > c.currentTime - 0.01) this.play(this.beat, when, L);
+      if (when > c.currentTime - 0.01) this.play(this.beat, Math.max(when, c.currentTime), L);
       this.beat++;
     }
   },
@@ -2845,18 +2858,20 @@ function headYaw(){
 
 /* ================= storage ================= */
 function loadHist(){
-  try { const a = JSON.parse(localStorage.getItem(pk('history')) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  try { const a = JSON.parse(localStorage.getItem(pk('history')) || '[]'); return arr(a); } catch (e) { return []; }
 }
 function saveHist(a){
   try { localStorage.setItem(pk('history'), JSON.stringify(a)); return true; } catch (e) { return false; }
 }
 function loadCarv(){
-  try { const c = JSON.parse(localStorage.getItem(pk('carving')) || '{}'); return { tests:c.tests || [], sessions:c.sessions || [], logs:c.logs || [] }; }
-  catch (e) { return { tests:[], sessions:[], logs:[] }; }
+  const c = readObj(pk('carving')); return { tests:arr(c.tests), sessions:arr(c.sessions), logs:arr(c.logs) };
 }
 function saveCarv(c){ try { localStorage.setItem(pk('carving'), JSON.stringify(c)); return true; } catch (e) { return false; } }
-function loadOpts(){ try { return JSON.parse(localStorage.getItem(pk('options')) || '{}'); } catch (e) { return {}; } }
-function saveOpts(o){ optCache = null; try { localStorage.setItem(pk('options'), JSON.stringify(o)); } catch (e) { /* ignore */ } }
+const loadOpts = () => readObj(pk('options'));
+function saveOpts(o){
+  optCache = null; let ok = true; try { localStorage.setItem(pk('options'), JSON.stringify(o)); } catch (e) { ok = false; }
+  $('setMsg').textContent = ok ? '' : 'This browser blocked saving, so that change won’t stick.'; return ok;
+}
 // Comfort settings (page, and thumbsticks in the headset). speed: hazard speed; space: play-square size; seated: no ducks, dodges or squats.
 const OPT_DEFAULT = { speed:'normal', space:'standard', seated:false, volume:0.8, fx:1, coach:'full', cv:0.8, adapt:true };
 let optCache = null;
@@ -3026,7 +3041,7 @@ function results1(rec, saved){
   else if (!saved) v = 'This browser blocked saving, so the shift isn’t in your history. Copy the CSV below before leaving the page.';
   else if (rec.mode === 'full' && rec.avg8 == null) v = 'Baseline set. Your next full shift is scored against this one.';
   else if (rec.mode === 'full') v = rec.rank <= 10 ? `Laurel contender: this shift ranks #${rec.rank} of ${rec.of} full shifts.` : `Ranks #${rec.rank} of ${rec.of} full shifts.`;
-  else if (rec.overCap) v = `Mickey’s rule: ${fmt(rec.quota)} is over the ${fmt(rec.cap)} easy-day cap, so this shift earns no quota points. You’ll tear the carving.`;
+  else if (rec.overCap) { const m = `${fmt(rec.quota)} is over the ${fmt(rec.cap)} easy-day cap, so this shift earns no quota points.`; v = actsUnlocked().includes(2) ? `Mickey’s rule: ${m} You’ll tear the carving.` : m; }
   else if (rec.cap) v = `Easy day held: ${fmt(rec.quota)} against a ${fmt(rec.cap)} cap.`;
   else v = 'No easy-day cap yet. Do a full shift to set your average.';
   const of = (a, b) => `${a} of ${b}`;
@@ -3051,6 +3066,7 @@ function results2(rec, saved){
     setResultCells([[t ? t.pushups : '–', 'Max push-ups'], [t ? mmss(t.plankSec) : '–', 'Plank hold'], [t ? mmss(t.wallSec) : '–', 'Wall-sit'], [`${carvStatus().stage}/4`, 'Carving stage']]);
     if (!rec.completed) v = 'Not saved. Finish all three tests for it to count.';
     else if (rec.preview) v = 'Previews aren’t saved. Run the test in the headset to set your numbers.';
+    else if (!saved) v = 'This browser blocked saving, so this test isn’t in your record. Write these numbers down.';
     else if (!p) v = 'Week 1 starts today. Your push-up sets are 50% of this max. Log a 100-swing test and a 1-mile run below to finish the baseline.';
     else if (t.improved) v = `New best on ${t.beat.map(k => ({ pushups:'push-ups', plankSec:'plank', wallSec:'wall-sit' })[k]).join(', ')}. A Carving stage is complete and a sigil is etched into your gauntlets.`;
     else v = 'No new best this time, so the stage holds. Retest again in 2 weeks.';
@@ -3058,7 +3074,7 @@ function results2(rec, saved){
   } else {
     $('rTitle').textContent = !rec.completed ? 'Carving session ended early' : rec.preview ? 'Carving preview complete' : 'Carving session complete';
     setResultCells([[rec.pushupSets.join(' · ') || '–', `Push-up sets (target ${rec.pushupTarget})`], [rec.goblet ? `${rec.gobletGood}/${rec.goblet}` : '–', 'Goblet squats at 3-second tempo'], [rec.lunges, 'Reverse lunges'], [rec.marcySets, 'Marcy sets confirmed']]);
-    v = !rec.completed ? 'Not saved. A session counts once you reach the unwrapping.' : rec.preview ? 'Previews aren’t saved.' : `Saved. Now the swings, headset off: ${carvStatus().rx.swings}. Log them below.`;
+    v = !rec.completed ? 'Not saved. A session counts once you reach the unwrapping.' : rec.preview ? 'Previews aren’t saved.' : !saved ? 'This browser blocked saving, so this session isn’t in your record.' : `Saved. Now the swings, headset off: ${carvStatus().rx.swings}. Log them below.`;
     rows = [['Week', rec.week ?? '–'], ['Block', rec.block ?? '–'], ['Time in headset', `${rec.minutes} min`]];
   }
   return { v, rows };
@@ -3084,7 +3100,8 @@ function pose2(ph, H, down){
 
 /* ================= comfort settings ================= */
 const SPEED = { slower:1.18, normal:1, faster:0.88 };      // multiplies hazard travel time and the gap between hazards
-const spaceK = () => opt('space') === 'small' ? 0.8 : 1;   // the floor square (ZONE) scales with the play space
+// the floor square (ZONE) scales with the play space; a duel uses the smaller of the two players' settings, so both cover the same ground
+const spaceK = () => opt('space') === 'small' || (game && game.duel && game.duel.c.space === 'small') ? 0.8 : 1;
 const zoneHalf = () => ZONE * spaceK();
 function setOpt(k, v){
   const o = loadOpts(); o[k] = v; saveOpts(o); opts[k] = v;
@@ -3094,7 +3111,8 @@ function setOpt(k, v){
   renderSettings();
 }
 function applyVolume(){ if (!audio.ctx) return; audio.music.gain.value = 0.4 * opt('volume'); audio.sfx.gain.value = opt('fx'); audio.amb.gain.value = opt('fx'); audio.voice.gain.value = 0.55 * opt('cv'); }
-function applySpeed(g){ const m = SPEED[opt('speed')] || 1; g.travelMult = g.baseTravel * m; g.rateMult = g.baseRate * m; }
+function applySpeed(g){ const m = g.duel ? 1 : SPEED[opt('speed')] || 1;   // the same timing for both players in a duel
+  g.travelMult = g.baseTravel * m; g.rateMult = g.baseRate * m; }
 function renderSettings(){
   $('sSpeed').value = opt('speed'); $('sSpace').value = opt('space'); $('sVol').value = String(opt('volume')); $('sFx').value = String(opt('fx'));
   $('sCoach').value = opt('coach'); $('sCv').value = String(opt('cv')); $('sAdapt').checked = !!opt('adapt'); $('sWeight').checked = tracksWeight(); $('setWho').textContent = profiles.list.length > 1 ? `for ${player().name}` : '';
@@ -3183,7 +3201,7 @@ const tune = {
     const what = `act ${g.act} ${g.act === 1 ? g.mode : g.kind}`;
     lines.push(`HELLDIVER TUNING v1 · ${localDate(new Date())} · ${what} · ${g.world || g.src} · ${(g.clock / 60).toFixed(1)} min${r.completed === false ? ' · ended early' : ''}`);
     const fps = d.frames ? 1000 / (d.frameMs / d.frames) : 0;
-    lines.push(`H ${g.H.toFixed(2)} m · fps ${fps.toFixed(0)} · target ${perf.target || '–'} · slow frames ${d.frames ? (100 * d.slow / d.frames).toFixed(1) : 0}% · hand lost ${d.lost}× · re-centers ${d.recenters} · bake ${BAKE_MS} ms · speed ${opt('speed')} · space ${opt('space')}${opt('seated') ? ' · seated' : ''} · player ${player().id}${g.dk && g.dk.moves.length ? ` · levels ${g.dk.moves.map(m => `${m.k} ${m.from}→${m.to}`).join(', ')}` : ''}`);
+    lines.push(`H ${g.H.toFixed(2)} m · fps ${fps.toFixed(0)} · target ${perf.target || '–'} · slow frames ${d.frames ? (100 * d.slow / d.frames).toFixed(1) : 0}% · hand lost ${d.lost}× · re-centers ${d.recenters} · bake ${BAKE_MS} ms · speed ${g.duel ? 'normal (duel)' : opt('speed')} · space ${opt('space')}${opt('seated') ? ' · seated' : ''} · player ${player().id}${g.dk && g.dk.moves.length ? ` · levels ${g.dk.moves.map(m => `${m.k} ${m.from}→${m.to}`).join(', ')}` : ''}`);
     const UNIT = { punch:'m/s', crest:'m/s', venom:'m/s', duck:'of H', bossDuck:'of H', dodge:'m', bossDodge:'m', squat:'of H', chain:'m', pushup:'m', goblet:'of H', gobletTempo:'s', lunge:'of H', plank:'s', wallsit:'s', orb:'s', tile:'s', slip:'m', slowSquat:'s', carry:'s', strike:'m/s', paxDuck:'of H', paxSlip:'m' };
     for (const [k, e] of Object.entries(d.ev)){
       const near = k === 'punch' ? (e.why.slow || 0) + (e.why.wide || 0) : e.vals.filter(v => v < e.thr && v >= 0.7 * e.thr).length;
@@ -3300,7 +3318,7 @@ const A3 = (() => {
   return { group, orbs, tiles, fitch, arm, fist, fistGlow };
 })();
 
-const a3k = (g) => clamp(g.H / 1.65, 0.75, 1);            // reach scales with height
+const a3k = (g) => clamp(g.H / 1.65, 0.65, 1);            // reach scales with height
 const tileStep = () => 0.42 * spaceK();
 function tileAt(i, out){ const t = A3.tiles[i]; return out.set(t.ix * tileStep(), 0, t.iz * tileStep()); }
 function tileName(i){ const t = A3.tiles[i]; return [t.iz < 0 ? 'FRONT' : t.iz > 0 ? 'BACK' : '', t.ix < 0 ? 'LEFT' : t.ix > 0 ? 'RIGHT' : ''].filter(Boolean).join(' '); }
@@ -3804,13 +3822,13 @@ const dkPts = (g, ph, e, p) => { const s = dks(g, ph); s.e += e; s.p += p; s.be 
    settles around the pace where you get most of it right. Each level above the standard adds 5% to the points, each
    level below takes 5% off, so scores stay comparable. Easy phases (warm-ups, breathing, stretching) don't adapt. */
 const LV_MIN = -3, LV_MAX = 6, LV_BONUS = 0.05, LV_UP = 90, LV_DOWN = 55;
-const LV_NAMES = { pump:'Run', ambush:'Ambush', carry:'Haul', wall:'Wall', strike:'Strikes', chop:'Reaping cuts', twist:'Blade turns', pax:'Pax', bow:'Bow', stalk:'Stalking', line:'Trunk walk', balance:'One-leg balance', hide:'Stillness', climb:'Climb' };
-const loadSkill = () => { try { const o = JSON.parse(localStorage.getItem(pk('skill')) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+const LV_NAMES = { pump:'Run', sprint:'Sprint', ambush:'Ambush', carry:'Haul', wall:'Wall', strike:'Strikes', chop:'Reaping cuts', twist:'Blade turns', pax:'Pax', bow:'Bow', stalk:'Stalking', line:'Trunk walk', balance:'One-leg balance', hide:'Stillness', climb:'Climb' };
+const loadSkill = () => readObj(pk('skill'));
 const saveSkill = (o) => { try { localStorage.setItem(pk('skill'), JSON.stringify(o)); } catch (e) { /* ignore */ } };
 const lvShow = (lv) => clamp(Math.round(lv || 0), LV_MIN, LV_MAX) - LV_MIN + 1;   // −3…6 → 1…10
 const lvl = (g, step) => 1 + step * (g.dk.lv || 0);                                // a factor: lvl(g, 0.05) is 5% more per level
 function dkAdapt(D, tally){
-  const key = D.ph.key || D.ph.drill, st = D.st[key];
+  const key = keyOf(D.ph), st = D.st[key];
   if (D.lv == null || !tally || st.p - (D.p0 || 0) < 3) return 0;                    // too little to judge by
   const to = clamp(D.lv + (tally.pct >= LV_UP ? 1 : tally.pct < LV_DOWN ? -1 : 0), LV_MIN, LV_MAX), d = to - D.lv;
   if (d){ D.skill[key] = to; const m = D.moves.find(x => x.k === key); if (m) m.to = lvShow(to); else D.moves.push({ k:key, from:lvShow(D.lv), to:lvShow(to) }); }
@@ -3821,17 +3839,17 @@ function dkAdapt(D, tally){
    auto(g, ph, S) the test bot; row(st) → result rows. */
 const DRILL = {
   // ---- run / march in place: count arm pumps; the cadence should stay in the band ----
-  pump:{
+  pump:{   // an arm swing is 9 cm for an adult, less for a child
     init:() => ({ e:0, p:0, pumps:0, inBand:0, secs:0 }),
-    start:(g, ph) => ({ y:[null, null], dir:[1, 1], times:[], acc:0, cad:0, lo:Math.min(205, Math.round(ph.lo * lvl(g, 0.04))) }),
+    start:(g, ph) => ({ y:[null, null], dir:[1, 1], times:[], acc:0, cad:0, lo:Math.round(ph.lo * lvl(g, (g.dk.lv || 0) > 0 ? ph.up ?? 0.04 : 0.04)) }),
     step(g, dt, ph, S){
-      const st = dks(g, ph);
+      const st = dks(g, ph), sw = 0.09 * a3k(g);
       hands.forEach((h, i) => {
         if (!h.valid) return;
         const y = h.local.y - head.local.y;
         if (S.y[i] == null){ S.y[i] = y; return; }
-        if (S.dir[i] > 0){ if (y > S.y[i]) S.y[i] = y; else if (y < S.y[i] - 0.09){ S.dir[i] = -1; S.y[i] = y; st.pumps++; S.times.push(g.t); sfx.step(DACT[g.act].foot, i ? 1 : -1); } }
-        else { if (y < S.y[i]) S.y[i] = y; else if (y > S.y[i] + 0.09){ S.dir[i] = 1; S.y[i] = y; } }
+        if (S.dir[i] > 0){ if (y > S.y[i]) S.y[i] = y; else if (y < S.y[i] - sw){ S.dir[i] = -1; S.y[i] = y; st.pumps++; S.times.push(g.t); sfx.step(DACT[g.act].foot, i ? 1 : -1); } }
+        else { if (y < S.y[i]) S.y[i] = y; else if (y > S.y[i] + sw){ S.dir[i] = 1; S.y[i] = y; } }
       });
       while (S.times.length && S.times[0] < g.t - 5) S.times.shift();
       S.cad = S.times.length * 60 / Math.min(5, Math.max(1, g.t));   // arm swings per minute
@@ -3845,7 +3863,7 @@ const DRILL = {
     },
     hud:(g, ph, S) => [S.cad < S.lo * 0.75 && g.t > 3 ? 'PUMP YOUR ARMS' : `${Math.round(S.cad)} PER MIN`, `${ph.easy ? 'Easy pace' : 'Keep it above'} ${S.lo} · ${(dks(g, ph).pumps * 0.8 / 1000).toFixed(2)} km`],
     auto(g, ph, S){ const k = Math.sin(g.clock * (S.lo > 150 ? 13 : 9)); for (let i = 0; i < 2; i++) sim.handT[i].set(sim.head.x + (i ? 0.2 : -0.2), sim.head.y - 0.45 + (i ? k : -k) * 0.2, sim.head.z - 0.25); },
-    rows:(s) => [['Distance', `${(s.pumps * 0.8 / 1000).toFixed(2)} km`], ['Time at pace', `${s.inBand} of ${s.secs} s`]]
+    rows:(s) => [[s.label ? `${s.label} distance` : 'Distance', `${(s.pumps * 0.8 / 1000).toFixed(2)} km`], [s.label ? `${s.label} at pace` : 'Time at pace', `${s.inBand} of ${s.secs} s`]]
   },
 
   // ---- ambush: drop into the grass, wait, then spring up and strike ----
@@ -3857,21 +3875,22 @@ const DRILL = {
       S.t += dt;
       if (S.st === 'cue'){ setMsg('DOWN IN THE GRASS', '#a8d46a', 1, 1); S.st = 'down'; S.t = 0; }
       else if (S.st === 'down' && y < 0.8 * H){ S.st = 'hide'; S.t = 0; S.wait = (2 + Math.random() * 3) * g.travelMult; }
+      else if (S.st === 'down' && S.t > 7){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); S.st = 'cue'; S.t = 0; }   // standing it out counts as a miss
       else if (S.st === 'hide'){
         if (y > 0.87 * H){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); setMsg('SPOTTED · STAY LOW', '#ff9a3a', 1.2, 2); S.st = 'reset'; S.t = 0; }
         else if (S.t > S.wait){
-          S.st = 'spring'; S.t = 0; sfx.horn();
-          orbAt(0, head.local.x + (Math.random() - 0.5) * 0.3, 0.88 * H, head.local.z - 0.5 * a3k(g), 0xff5a2a);
+          S.st = 'spring'; S.t = 0; S.W = 1.5 * g.travelMult * lvl(g, -0.04); sfx.horn();
+          orbAt(0, head.local.x + (Math.random() - 0.5) * 0.3, 0.88 * H, head.local.z - Math.max(0.38, 0.5 * a3k(g)), 0xff5a2a);
           setMsg('NOW · UP AND STRIKE', '#ff5a2a', 1.2, 2);
         }
       } else if (S.st === 'spring'){
-        o.ring.visible = true; o.ring.scale.setScalar(1 + 1.5 * Math.max(0, 1 - S.t / 1.5)); o.ring.lookAt(head.world);
+        o.ring.visible = true; o.ring.scale.setScalar(1 + 1.5 * Math.max(0, 1 - S.t / S.W)); o.ring.lookAt(head.world);
         const hi = touched(o, o.o.position, 0.14);
         if (hi >= 0 && y > 0.86 * H){
           st.n++; st.ok++; st.rt.push(S.t); dkPts(g, ph, 1, 1);
           burst(o.o.position, 0xffc040, 16); sfx.hit(3, o.o.position); buzz(hi, 0.6, 60);
           setMsg(`${Math.round(S.t * 1000)} MS · AMBUSH`, '#ffb84d', 1, 2); orbOff(o); S.st = 'reset'; S.t = 0;
-        } else if (S.t > 1.5 * g.travelMult * lvl(g, -0.06)){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); setMsg('TOO SLOW', '#ff9a3a', 1, 2); orbOff(o); S.st = 'reset'; S.t = 0; }
+        } else if (S.t > S.W){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); setMsg('TOO SLOW', '#ff9a3a', 1, 2); orbOff(o); S.st = 'reset'; S.t = 0; }
       } else if (S.st === 'reset' && S.t > 1.2) S.st = 'cue';
     },
     hud:(g, ph, S) => [{ down:'GET DOWN', hide:'WAIT FOR IT…', spring:'STRIKE', reset:'RESET', cue:'GET DOWN' }[S.st], `Ambushes ${dks(g, ph).ok}/${dks(g, ph).n}`],
@@ -3885,7 +3904,8 @@ const DRILL = {
   // ---- haul supplies: lift the crate from low on one side, carry it across, stack it high on the other ----
   carry:{
     init:() => ({ e:0, p:0, n:0, ok:0, m:0 }),
-    start:(g, ph) => ({ st:'spawn', side:1, t:0, hold:0, stacked:0, t0:0, par:9 - 0.6 * (g.dk.lv || 0) }),   // par: seconds to lift and stack one for full points
+    start:(g, ph) => ({ st:'spawn', side:1, t:0, hold:0, stacked:0, t0:0, par:9 - 0.6 * (g.dk.lv || 0),   // par: seconds to lift and stack one for full points
+      high:clamp(Math.floor((g.H + 0.15 - clamp(0.45 * g.H, 0.45, 0.8) - 0.13) / 0.27 + 1.001), 2, 4) }),   // the stack stops just above eye level
     step(g, dt, ph, S){
       const st = dks(g, ph), H = g.H, k = spaceK(), c = KIT.crate;
       S.t += dt;
@@ -3910,7 +3930,7 @@ const DRILL = {
         top(); KIT.pad.material.opacity = 0.3 + 0.25 * Math.sin(g.clock * 8) ** 2;
         if (handsOK() && hands[0].local.distanceTo(hands[1].local) > 0.65){ st.n++; dkPts(g, ph, 0, 1); sfx.thud(c.position); setMsg('DROPPED IT · BOTH HANDS', '#ff9a3a', 1.2, 2); S.st = 'spawn'; }
         else if (c.position.distanceTo(PV) < 0.22){
-          st.n++; st.ok++; dkPts(g, ph, g.clock - S.t0 <= S.par ? 1 : 0.6, 1); S.stacked = (S.stacked + 1) % 4;
+          st.n++; st.ok++; dkPts(g, ph, g.clock - S.t0 <= S.par ? 1 : 0.5, 1); S.stacked = (S.stacked + 1) % S.high;
           sfx.wood(c.position); sfx.good(); burst(c.position, 0xffc040, 12); both([0.4, 50]); setMsg(`STACKED · ${st.ok} CRATES`, '#45d3cb', 1, 2);
           tune.note('carry', S.t, 0, { ok:true }); S.st = 'spawn';
         } else if (S.t > 14){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); S.st = 'spawn'; }
@@ -3975,7 +3995,8 @@ const DRILL = {
       if (!S.cur){
         S.gap -= dt; if (S.gap > 0) return;
         let n; do n = Math.floor(Math.random() * 6); while (n === S.last); S.last = n;
-        orbAt(0, S.ax + [-0.3, 0, 0.3][n % 3] * k, (n < 3 ? 0.97 : 0.8) * g.H, S.az - 0.55 * k, 0xff7a2a); o.ring.visible = true; o.t = 0; o.W = 1.6 * g.travelMult * lvl(g, -0.04);
+        orbAt(0, S.ax + [-0.3, 0, 0.3][n % 3] * k, (n < 3 ? 0.97 : 0.8) * g.H, S.az - Math.max(0.47, 0.55 * k), 0xff7a2a);   // far enough from a child's raised hands to build up speed
+        o.ring.visible = true; o.t = 0; o.W = 1.6 * g.travelMult * lvl(g, -0.04);
         S.cur = o; return;
       }
       o.t += dt; o.ring.scale.setScalar(1 + 1.6 * (1 - clamp(o.t / o.W, 0, 1))); o.ring.lookAt(head.world);
@@ -4010,9 +4031,9 @@ const DRILL = {
       } else if (S.st === 'cut'){
         const hi = touched(loO, loO.o.position, 0.17);
         if (hi >= 0){
-          const fast = hands[hi].speed > 1.8 * lvl(g, 0.06); st.n++; if (fast) st.ok++; dkPts(g, ph, fast ? 1 : 0.4, 1);
+          const fast = hands[hi].speed > 1.8 * k * lvl(g, 0.06); st.n++; if (fast) st.ok++; dkPts(g, ph, fast ? 1 : 0.4, 1);
           emit(sparks, loO.o.position, 0xffc040, 16, 2, 1, 0.5); sfx.hit(hands[hi].speed, loO.o.position); buzz(hi, 0.6, 60);
-          setMsg(fast ? 'REAPED' : 'FASTER CUT', fast ? '#ffb84d' : '#ff9a3a', 0.6, 0); S.st = 'set';
+          setMsg(fast ? 'REAPED' : 'FASTER CUT', fast ? '#ffb84d' : '#ff9a3a', 0.6, fast ? 0 : 1); S.st = 'set';
         } else if (S.t > 1.5 * lvl(g, -0.05)){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); S.st = 'set'; }
       }
     },
@@ -4046,18 +4067,19 @@ const DRILL = {
   // ---- boss: Pax. He sweeps his axe (duck), chops overhead (slip), grabs (shove him off); each save opens his guard for a counter ----
   pax:{
     init:() => ({ e:0, p:0, att:0, def:0, counters:0, won:false }),
-    start(g, ph){ const s = clamp(g.H / 1.6, 0.7, 1.15) * 1.2; KIT.pax.position.set(0, 0, -1.6); KIT.pax.rotation.set(0, 0, 0); KIT.pax.scale.setScalar(s); KIT.pax.visible = true; paxAxeRest(); mat.holo.uniforms.color.value.setHex(0xa02a18); setMsg('PAX AU TELEMANUS', '#ff5a2a', 2.5, 2); sfx.roar(KIT.pax.position); return { st:'idle', t:0, next:2.5, hp:10, aim:new THREE.Vector3(), from:new THREE.Vector3() }; },
+    start(g, ph){ const s = clamp(g.H / 1.6, 0.7, 1.15) * 1.2; KIT.pax.position.set(0, 0, -1.6 + 0.85 * (1 - a3k(g))); KIT.pax.rotation.set(0, 0, 0); KIT.pax.scale.setScalar(s); KIT.pax.visible = true; paxAxeRest(); mat.holo.uniforms.color.value.setHex(0xa02a18); setMsg('PAX AU TELEMANUS', '#ff5a2a', 2.5, 2); sfx.roar(KIT.pax.position); return { st:'idle', t:0, next:2.5, hp:10, aim:new THREE.Vector3(), from:new THREE.Vector3() }; },
     step(g, dt, ph, S){
       const st = dks(g, ph), H = g.H, sc = KIT.pax.scale.x, chest = PV.set(0, 1.2 * sc, KIT.pax.position.z + 0.25 * sc);
       S.t += dt;
       const fail = (txt) => { dkPts(g, ph, 0, 3); emit(sparks, head.local, 0xff3020, 14, 2, 1, 0.4); sfx.thud(head.local); both([0.8, 150]); setMsg(txt, '#ff3b2f', 1.1, 2); S.st = 'recover'; S.t = 0; KIT.sweep.visible = false; KIT.grab.forEach(m => { m.visible = false; }); };
-      const save = (txt) => { st.def++; S.st = 'open'; S.t = 0; sfx.good(); setMsg(txt + ' · HIT HIS CHEST', '#45d3cb', 1.2, 2); KIT.sweep.visible = false; KIT.grab.forEach(m => { m.visible = false; }); orbAt(0, chest.x, chest.y, chest.z + 0.1, 0xffc040); KIT.orbs[0].ring.visible = true; };
+      const save = (txt) => { st.def++; S.st = 'open'; S.t = 0; S.W = 1.4 * g.travelMult * lvl(g, -0.05); sfx.good(); setMsg(txt + ' · HIT HIS CHEST', '#45d3cb', 1.2, 2); KIT.sweep.visible = false; KIT.grab.forEach(m => { m.visible = false; }); orbAt(0, chest.x, chest.y, chest.z + 0.1, 0xffc040); KIT.orbs[0].ring.visible = true; };
       if (S.st === 'idle' || S.st === 'recover' || S.st === 'open') paxAxeRest();
       paxPose(g, S, dt);
       if (S.st === 'tell' || S.st === 'strike') cueTag({ sweep:'DUCK', chop:'SLIP', grab:'SHOVE' }[S.att], '#ff7a3a', 0, 1.27 * sc, KIT.pax.position.z + 0.42);
       if (S.st === 'open') cueTag('HIT', '#ffc040', 0, 0.98 * sc, KIT.pax.position.z + 0.42);
       if (S.st === 'idle'){
-        if (S.t > S.next){ S.att = ['sweep', 'chop', 'grab'][Math.floor(Math.random() * 3)]; S.st = 'tell'; S.t = 0; st.att++; S.W = 0.9 * g.travelMult * lvl(g, -0.06);
+        if (S.t > S.next){ S.att = ['sweep', 'chop', 'grab'][Math.floor(Math.random() * 3)]; S.st = 'tell'; S.t = 0; st.att++; S.W = 0.9 * g.travelMult * lvl(g, -0.06); if (S.att === 'grab') S.W = Math.max(S.W, 0.8);   // time to see it and shove
+         
           if (S.att === 'sweep'){ KIT.sweep.visible = true; KIT.sweep.position.set(0, 0.93 * H, KIT.pax.position.z + 0.3); setMsg('AXE · DUCK', '#ff5a2a', S.W, 2); }
           if (S.att === 'chop') setMsg('OVERHEAD · SLIP', '#ff5a2a', S.W, 2);
           if (S.att === 'grab'){ KIT.grab.forEach(m => { m.visible = true; }); setMsg('HE GRABS · SHOVE', '#ff5a2a', S.W + 0.6, 2); }
@@ -4070,7 +4092,7 @@ const DRILL = {
         const u = S.t / S.W;
         if (S.att === 'sweep'){ KIT.sweep.material.opacity = 0.35 + 0.5 * Math.sin(S.t * 20) ** 2; KIT.axe.position.set(1.0 * sc, KIT.sweep.position.y - 0.3 * sc, KIT.sweep.position.z); KIT.axe.rotation.set(0, 0, -Math.PI / 2 + 0.3); }
         if (S.att === 'chop'){ if (S.t < S.W - 0.25) S.aim.copy(head.local); KIT.axe.position.set(0.55 * sc, 1.45 * sc + 0.25 * u, KIT.pax.position.z + 0.2); KIT.axe.rotation.set(-0.4 - u * 0.8, 0, 0); }
-        if (S.att === 'grab'){ KIT.grab.forEach((m, i) => m.position.set((i ? 0.22 : -0.22) + head.local.x * u, 1.25 * sc + (head.local.y - 0.25 - 1.25 * sc) * u, KIT.pax.position.z + 0.3 + (head.local.z - 0.35 - KIT.pax.position.z - 0.3) * u)); if (S.t > 0.25 && hands.filter(h => h.valid && h.speed > 1.6 && h.local.z < head.local.z - 0.2).length >= (handsOK() ? 2 : 1)) return save('SHOVED OFF'); }
+        if (S.att === 'grab'){ KIT.grab.forEach((m, i) => m.position.set((i ? 0.22 : -0.22) + head.local.x * u, 1.25 * sc + (head.local.y - 0.25 - 1.25 * sc) * u, KIT.pax.position.z + 0.3 + (head.local.z - 0.35 - KIT.pax.position.z - 0.3) * u)); if (S.t > 0.2 && hands.filter(h => h.valid && h.speed > 1.6 * a3k(g) && h.local.z < head.local.z - 0.2).length >= (handsOK() ? 2 : 1)) return save('SHOVED OFF'); }
         if (S.t >= S.W){ S.st = 'strike'; S.t = 0; S.from.copy(KIT.axe.position); if (S.att !== 'grab') sfx.whoosh(PV.set(0, 0.9 * H, -0.8), 0.22, 0.35); }
       } else if (S.st === 'strike'){
         if (S.att === 'sweep'){
@@ -4084,14 +4106,14 @@ const DRILL = {
         }
         if (S.att === 'grab') return fail('HE HAS YOU · SHOVE HARDER');
       } else if (S.st === 'open'){
-        const o = KIT.orbs[0]; o.ring.scale.setScalar(1 + 1.5 * Math.max(0, 1 - S.t / 1.4)); o.ring.lookAt(head.world);
+        const o = KIT.orbs[0]; o.ring.scale.setScalar(1 + 1.5 * Math.max(0, 1 - S.t / S.W)); o.ring.lookAt(head.world);
         const hi = touched(o, o.o.position, 0.16);
-        if (hi >= 0 && hands[hi].speed > 1.6){
+        if (hi >= 0 && hands[hi].speed > 1.6 * a3k(g)){
           st.counters++; S.hp--; dkPts(g, ph, 3, 3); orbOff(o);
           KIT.pax.userData.flash = 1; burst(o.o.position, 0xffc040, 22); shock(o.o.position, 0xffd36b, 1); sfx.hit(4, o.o.position); buzz(hi, 1, 90);
           if (S.hp <= 0){ st.won = true; S.st = 'down'; S.t = 0; sfx.roar(KIT.pax.position); setMsg('PAX YIELDS', '#ffb84d', 4, 3); g.t = Math.max(g.t, ph.dur - 4); return; }
           setMsg(`COUNTER · ${S.hp} TO GO`, '#ffb84d', 0.9, 1); S.st = 'recover'; S.t = 0;
-        } else if (S.t > 1.4 * g.travelMult * lvl(g, -0.05)){ dkPts(g, ph, 1, 3); orbOff(KIT.orbs[0]); S.st = 'recover'; S.t = 0; setMsg('COUNTER FASTER', '#ff9a3a', 0.8, 1); }
+        } else if (S.t > S.W){ dkPts(g, ph, 1, 3); orbOff(KIT.orbs[0]); S.st = 'recover'; S.t = 0; setMsg('COUNTER FASTER', '#ff9a3a', 0.8, 1); }
       } else if (S.st === 'recover'){
         if (S.t > 0.7){ S.st = 'idle'; S.t = 0; S.next = (0.9 + Math.random() * 0.8) * g.travelMult; }
       } else if (S.st === 'down'){ const u = sstep(S.t, 0, 1.4); KIT.pax.position.y = -0.42 * u * sc; KIT.pax.rotation.x = 0.35 * u; KIT.axe.position.set(0.55 * sc, 0.05, KIT.pax.position.z + 0.3); KIT.axe.rotation.set(0, 0, -Math.PI / 2 * u); }   // he drops to a knee and bows his head
@@ -4171,7 +4193,7 @@ const DRILL = {
         else { const v = S.size * 5 * dt; dr.position.x -= Math.sin(dr.rotation.y) * v; dr.position.z -= Math.cos(dr.rotation.y) * v; dr.position.y = Math.abs(Math.sin(S.t * 9)) * 0.3 * S.size; }   /* it bounds away */
         if (S.t > 1.4){ dr.visible = false; dr.position.y = 0; S.st = 'spawn'; } }
     },
-    hud(g, ph, S){ return [S.st === 'draw' ? (S.drawn ? `HOLD · ${Math.max(0, S.need - S.hold).toFixed(1)}` : S.reach < 0.42 ? 'ARM OUT TO THE DEER' : S.aimErr > 0.26 ? 'AIM AT THE DEER' : 'DRAW TO YOUR CHEEK') : S.st === 'fly' ? 'LOOSE' : 'NEXT DEER', `Deer ${dks(g, ph).ok}/${dks(g, ph).n} · draw with your ${S.side < 0 ? 'left' : 'right'} arm out`]; },
+    hud(g, ph, S){ return [S.st === 'draw' ? (S.drawn ? `HOLD · ${Math.max(0, S.need - S.hold).toFixed(1)}` : S.reach < 0.42 * a3k(g) ? 'ARM OUT TO THE DEER' : S.aimErr > 0.26 ? 'AIM AT THE DEER' : 'DRAW TO YOUR CHEEK') : S.st === 'fly' ? 'LOOSE' : 'NEXT DEER', `Deer ${dks(g, ph).ok}/${dks(g, ph).n} · draw with your ${S.side < 0 ? 'left' : 'right'} arm out`]; },
     auto(g, ph, S){
       if (S.st !== 'draw') return;
       const dr = KIT.deer, f = S.side < 0 ? 0 : 1; SV.set(dr.position.x - sim.head.x, 0, dr.position.z - sim.head.z).normalize().multiplyScalar(0.6);
@@ -4195,7 +4217,7 @@ const DRILL = {
         else if (dist(target) < 0.2 && head.local.y < 0.92 * H){
           if (S.st === 'out'){ st.n++; st.ok++; dkPts(g, ph, 1, 1); sfx.good(); setMsg('UNSEEN · CREEP BACK', '#45d3cb', 1, 1); kTiles(4, 0x8ad8ff); S.st = 'back'; S.t = 0; }
           else { kTiles(); S.st = 'gap'; S.gap = 0.8; }
-        } else if (dist(target) < 0.2) setMsg('LOWER · STAY HIDDEN', '#ff9a3a', 0.5, 0);
+        } else if (dist(target) < 0.2) setMsg('LOWER · STAY HIDDEN', '#ff9a3a', 0.5, 1);
         else if (S.t > 9){ if (S.st === 'out'){ st.n++; dkPts(g, ph, 0, 1); } kTiles(); S.st = 'reset'; S.t = 0; }
       } else if (S.st === 'reset' && (dist(4) < 0.2 || S.t > 4)){ kTiles(); S.st = 'gap'; S.gap = 0.8; }
     },
@@ -4211,7 +4233,7 @@ const DRILL = {
     step(g, dt, ph, S){
       const st = dks(g, ph), x = head.local.x, z = head.local.z; S.t += dt;
       KIT.line.position.set(0, 0.04, (S.zA + S.zB) / 2); KIT.line.scale.z = S.zA - S.zB + 0.25;
-      if (S.st === 'toStart'){ if (Math.abs(x) < 0.08 && z > S.zA - 0.1){ S.st = 'fwd'; S.t = 0; S.worst = 0; setMsg('HEEL TO TOE · FORWARD', '#ffb84d', 1.5, 1); } return; }
+      if (S.st === 'toStart'){ if (Math.abs(x) < 0.08 && z > S.zA - 0.1){ S.st = 'fwd'; S.t = 0; S.worst = 0; setMsg('HEEL TO TOE · FORWARD', '#ffb84d', 1.5, 1); } else if (S.t > 12){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); S.t = 0; } return; }
       S.worst = Math.max(S.worst, Math.abs(x));
       const off = 0.15 * lvl(g, -0.05), warn = Math.abs(x) > off * 0.67; mat.trunk.emissive.setHex(warn ? 0xff3020 : 0xffa040); mat.trunk.emissiveIntensity = warn ? 0.6 : 0.15;
       const end = S.st === 'fwd' ? z < S.zB : z > S.zA;
@@ -4730,7 +4752,7 @@ function feelTick(dt){
 }
 // the tally: when a drill ends, how much of it you earned, with a short rising chime (more notes for a better drill)
 function dkTally(D){
-  const ph = D.ph, st = D.st[ph.key || ph.drill];
+  const ph = D.ph, st = D.st[keyOf(ph)];
   if (!st) return null;
   const dp = st.p - (D.p0 || 0), de = st.e - (D.e0 || 0);
   if (!(dp > 0)) return null;
@@ -4786,6 +4808,7 @@ const DESC = {
   pax:'Duck his axe, slip his overhead chop, shove off his grab, then hit his chest', breathe:'Arms rise as the light grows, lower as it shrinks',
   bow:'One arm out toward the deer, the other hand drawn to your cheek. Hold steady', stalk:'Creep to the lit tile with your knees bent, slowly',
   line:'Walk heel to toe along the line, then back toe to heel', climb:'Reach up, grab the hold, pull it down past your chin. Alternate hands',
+  sprint:'Sprint in place, arms pumping, as fast as you can hold',
   march:'March in place and swing your arms, an easy pace',
   // the 'hold' drills go by their own key
   wall:'Sit low with your knees bent and both shields up on the lights', stretch:'Reach your hands to the lights and hold each stretch. Breathe slowly',
@@ -4811,6 +4834,7 @@ const BAL = (side) => ({ cue:`STAND ON YOUR ${side} FOOT`, still:0.12, at:[[-0.6
 const HIDE = { cue:'DOWN IN THE SNOW · STAY STILL', band:[0.3, 0.74], still:0.12 };
 const pdur = (q, x, min = 12) => q ? Math.max(min, Math.round(x * 0.25)) : x;
 const statOf = (rec, k) => (rec.stats && rec.stats[k]) || {};
+const marched = (r) => ((statOf(r, 'pump').pumps || 0) + (statOf(r, 'march').pumps || 0)) * 0.8 / 1000;   // km, warm-up included
 const bestOf = (runs, f) => runs.length ? Math.max(...runs.map(f)) : null;
 
 const DACT = {
@@ -4822,10 +4846,10 @@ const DACT = {
         for (const s of q ? [''] : ['', ' · again']) L.push(PD('hold', 'Hold the wall' + s, pdur(q, 45, 15), { key:'wall', label:'Wall held', poses:[WALL], each:999, rams:true }));
         return L;
       },
-      cells:(r) => [[`${((statOf(r, 'pump').pumps || 0) * 0.8 / 1000).toFixed(2)} km`, 'Distance marched'], [statOf(r, 'carry').ok || 0, 'Crates stacked'], [mmss(statOf(r, 'wall').held || 0), 'Wall held']],
+      cells:(r) => [[`${marched(r).toFixed(2)} km`, 'Distance marched'], [statOf(r, 'carry').ok || 0, 'Crates stacked'], [mmss(statOf(r, 'wall').held || 0), 'Wall held']],
       verdict:(r) => r.score >= 850 ? 'Supplies stacked, the wall held, and you never stopped moving. That’s how you take a valley.' : r.score >= 600 ? 'A solid march. Keep the arms pumping between the drills and the score climbs.' : 'A long day in the highlands. Steady beats fast: keep moving and the score follows.',
-      jline:(r) => `${((statOf(r, 'pump').pumps || 0) * 0.8 / 1000).toFixed(2)} km · ${statOf(r, 'carry').ok || 0} crates`,
-      kpis:(runs) => [[bestOf(runs, r => (statOf(r, 'pump').pumps || 0) * 0.8 / 1000)?.toFixed(2) ?? '–', 'Longest march (km)'], [bestOf(runs, r => statOf(r, 'carry').ok || 0) ?? '–', 'Most crates'], [runs.length, 'Runs']],
+      jline:(r) => `${marched(r).toFixed(2)} km · ${statOf(r, 'carry').ok || 0} crates`,
+      kpis:(runs) => [[bestOf(runs, marched)?.toFixed(2) ?? '–', 'Longest march (km)'], [bestOf(runs, r => statOf(r, 'carry').ok || 0) ?? '–', 'Most crates'], [runs.length, 'Runs']],
       note:'About 23 minutes, in the same clear square as Act 1. Three legs across the highlands: run in place pumping your arms, drop into the grass and spring an ambush, then squat to lift supply crates and stack them on the far side. It ends holding the wall: sit low with your shields up while the rams hit the gate. Counts as a hard day.' },
   5:{ title:'The House of Rage', at:{ book:1, ch:31 }, bpm:124, hard:true, world:W5, foot:'ash', color:'#ff7a3a', fog:[0x22161c, 0.03], hemi:1.1, hemiCol:[0x5a6490, 0x4a2414],
       intro:'Power and core: about 14 minutes, and Pax at the end.',
@@ -4859,7 +4883,7 @@ const DACT = {
         for (let i = 1; i <= rounds; i++){ const t = rounds > 1 ? ` · ${['I', 'II'][i - 1]}` : '', bal = pdur(q, 30, 10);
           L.push(PD('hold', 'One-leg balance' + t, 2 * bal, { key:'balance', label:'Steady on one leg', poses:[BAL('LEFT'), BAL('RIGHT')], each:bal }),
             PD('line', 'The tree-trunk ramp' + t, pdur(q, 60, 20)), PD('hold', 'Buried in snow' + t, pdur(q, 40, 15), { key:'hide', label:'Still in the snow', poses:[HIDE], each:999 }),
-            PD('pump', 'Rush the walls' + t, pdur(q, 30, 12), { lo:180 }), PD('climb', 'Up the wall' + t, pdur(q, 40, 15))); }
+            PD('pump', 'Rush the walls' + t, pdur(q, 30, 12), { lo:180, up:0.012, key:'sprint' }), PD('climb', 'Up the wall' + t, pdur(q, 40, 15))); }
         return L;
       },
       cells:(r) => { const b = statOf(r, 'balance'); return [[b.secs ? `${Math.round(100 * b.held / b.secs)}%` : '–', 'Steady on one leg'], [statOf(r, 'line').ok || 0, 'Trunk crossings'], [statOf(r, 'climb').pulls || 0, 'Wall pulls']]; },
@@ -4890,7 +4914,7 @@ const MIX_POOL = [
   { from:7, cat:'calm', mk:(q) => PD('line', 'The tree-trunk ramp', pdur(q, 50, 20)) },
   { from:7, cat:'calm', mk:(q) => PD('hold', 'Buried in snow', pdur(q, 35), { key:'hide', label:'Still in the snow', poses:[HIDE], each:999 }) }
 ];
-for (const o of MIX_POOL){ const ph = o.mk(false); o.key = ph.key || ph.drill; }
+for (const o of MIX_POOL){ const ph = o.mk(false); o.key = keyOf(ph); }
 const MIX = { base:4, fix:null };   // fix: a duel's own drills and place, the same for both players
 // the last time each drill was done, from saved runs: { key: timestamp }
 function drillDates(){
@@ -4917,7 +4941,7 @@ DACT[MIX_ACT] = {
     MIX.base = F ? F.base : open[Math.floor(parseDate(localDate(new Date())).getTime() / 864e5) % open.length] || 4;    // a different place each day
     this.walls = MIX.base === 7;
     const L = [PD('pump', 'Loosen up', pdur(q, 50), { lo:70, easy:true }), ...pick.map(o => o.mk(q))];
-    if (F ? F.breathe : open.includes(6)) L.push(PD('breathe', 'Winter breath', q ? 20 : 40, { easy:true }));
+    if ((!F || F.breathe) && open.includes(6)) L.push(PD('breathe', 'Winter breath', q ? 20 : 40, { easy:true }));
     return L;
   },
   cells:(r) => [[Object.keys(r.stats || {}).filter(k => LV_NAMES[k]).length, 'Drills'], [(r.levels || []).filter(m => m.to > m.from).length, 'Levels gained'], [mixWeek(loadAct(MIX_ACT, DK_EMPTY).runs), 'Mixes this week']],
@@ -4934,7 +4958,7 @@ function renderMix(){
   $('mxIntro').textContent = doneToday ? 'Today’s mix is done. Here’s another if you want it.' : `Six short drills, picked from what you haven’t done lately. About 10 minutes${d.runs.length ? ` · best ${fmt(Math.max(...d.runs.map(r => r.score)))}` : ''}.`;
   $('mxList').innerHTML = mixPick().map(o => row(o.key, o.mk(false).name)).join('');
   $('mxAll').innerHTML = MIX_POOL.filter(o => open.includes(o.from)).map(o => row(o.key, LV_NAMES[o.key])).join('');
-  $('mxAR').disabled = !xrAR; $('mxVR').disabled = !xrVR;
+  $('mxAR').disabled = !xrAR; $('mxVR').disabled = !xrVR; $('mxNo').hidden = xrAR || xrVR;
 }
 
 /* ================= the family duel =================
@@ -4945,7 +4969,8 @@ function renderMix(){
    names:{ id: name }, res:{ id: { d:{ drill:[score, level] }, total } } }; a finished duel moves to log. */
 const DUEL_KEY = 'helldiver.v1.duel', DUEL_LOG = 60;
 function loadDuel(){
-  try { const o = JSON.parse(localStorage.getItem(DUEL_KEY) || '{}') || {}; return { cur:o.cur || null, log:Array.isArray(o.log) ? o.log : [] }; } catch (e) { return { cur:null, log:[] }; }
+  const o = readObj(DUEL_KEY), ok = (c) => !!c && Array.isArray(c.p) && c.p.length === 2 && Array.isArray(c.keys) && !!c.res && typeof c.res === 'object';
+  return { cur:ok(o.cur) ? o.cur : null, log:arr(o.log).filter(c => ok(c) && c.p.every(id => c.res[id] && c.res[id].d)) };
 }
 function saveDuel(o){ try { localStorage.setItem(DUEL_KEY, JSON.stringify(o)); return true; } catch (e) { return false; } }
 const duelActs = (ids) => { const [a, b] = ids.map(id => actsUnlocked(id)); return a.filter(n => b.includes(n)); };
@@ -4964,6 +4989,7 @@ function makeDuel(ids){
   for (const o of pool.slice().sort(order)) if (pick.length < 6 && !pick.includes(o)) pick.push(o);
   const places = open.filter(n => DRILL_ACTS.includes(n));
   return { id:Date.now(), date:localDate(new Date()), keys:pick.map(o => o.key), base:places[Math.floor(Math.random() * places.length)], breathe:open.includes(6), p:ids.slice(),
+    space:ids.some(id => readObj(pkey(id, 'options')).space === 'small') ? 'small' : 'standard',   // one room, one size
     names:Object.fromEntries(ids.map(id => [id, profById(id).name])), res:{} };
 }
 // a turn begins (from newGame): who you are, and who you're up against if they've been
@@ -4977,7 +5003,7 @@ function duelStart(src){
 }
 // a drill ends: the round's score against theirs
 function duelRound(g){
-  const U = g.duel, D = g.dk, key = D.ph.key || D.ph.drill;
+  const U = g.duel, D = g.dk, key = keyOf(D.ph);
   if (!U || D.ph.easy || !U.c.keys.includes(key) || U.d[key]) return;
   const mine = D.tally ? D.tally.pct : 0, theirs = U.theirs ? U.theirs.d[key][0] : null;
   U.d[key] = [mine, D.lv == null ? null : lvShow(D.lv)]; U.total += mine;
@@ -5013,7 +5039,7 @@ function renderDuel(){
     $('duList').innerHTML = c.keys.map(k => `<li><b>${esc(LV_NAMES[k])}</b><span>${first ? `${c.res[first].d[k][0]} to beat` : ''}</span></li>`).join('');
     $('duAR').textContent = `${name}’s turn · mixed reality`; $('duAR').disabled = !xrAR; $('duVR').disabled = !xrVR;
   } else {
-    $('duIntro').textContent = 'Two players do the same drills, one after the other, each at their own level. The best score wins.';
+    $('duIntro').textContent = 'Two players do the same drills, one after the other, each at their own level and at normal hazard speed. The best score wins.';
     // whoever went second last time goes first now
     const ids = profiles.list.map(x => x.id), swap = last && last.p.every(id => ids.includes(id)) ? [last.p[1], last.p[0]] : [player().id, ids.find(id => id !== player().id)];
     for (const [k, want] of [['duA', swap[0]], ['duB', swap[1]]]){
@@ -5039,7 +5065,7 @@ function renderDuel(){
 }
 // start a turn: whoever's turn it is becomes the current player
 function duelGo(where){
-  if (xrSession || game) return;
+  if (xrSession || game || enterXR.busy) return;
   const c = loadDuel().cur; if (!duelOk(c)) return renderDuel();
   const t = duelTurn(c); if (player().id !== t) switchPlayer(t);
   if (where === 'desk') enterDesk(MIX_ACT, 'duel'); else enterXR(where, MIX_ACT, 'duel');
@@ -5053,7 +5079,7 @@ function dkPlan(n, q){
   p.push({ kind:'cool', name:'Cool-down', dur:q ? 10 : 60 });
   return p;
 }
-const dks = (g, ph) => g.dk.st[ph.key || ph.drill];
+const dks = (g, ph) => g.dk.st[keyOf(ph)];
 function dkClose(g){
   const D = g.dk;
   if (D.S && !D.closed && D.ph && D.ph.kind === 'drill'){ if (DRILL[D.ph.drill].finish) DRILL[D.ph.drill].finish(g, D.ph, D.S); if (!g.quitting){ D.tally = dkTally(D); D.step = dkAdapt(D, D.tally); if (g.duel) duelRound(g); } }
@@ -5072,17 +5098,19 @@ function dkSync(g, ph){
   const tally = D.tally; D.tally = null; D.step = 0; if (g.duel) g.duel.round = null;
   if (ph.kind === 'cool' && !(R && R.who != null)) setMsg(`${tally ? `${tally.pct}% · ${tally.word}` : 'DONE'} · WALK IT OUT`, '#45d3cb', 3.5, 1);
   if (ph.kind === 'drill'){
-    const key = ph.key || ph.drill;
-    if (!D.st[key]) D.st[key] = Object.assign(DRILL[ph.drill].init(), { drill:ph.drill, label:ph.label || null });
+    const key = keyOf(ph);
+    if (!D.st[key]) D.st[key] = Object.assign(DRILL[ph.drill].init(), { drill:ph.drill, label:ph.label || { march:'Warm-up', sprint:'Sprint' }[key] || null });
     D.e0 = D.st[key].e; D.p0 = D.st[key].p;
-    if (opt('adapt') && !ph.easy && LV_NAMES[key]) D.lv = D.st[key].lv = clamp(D.skill[key] || 0, LV_MIN, LV_MAX);
+    if ((opt('adapt') || g.duel) && !ph.easy && LV_NAMES[key])   // a duel is always played at your own level
+      D.lv = D.st[key].lv = clamp(D.skill[key] || 0, LV_MIN, LV_MAX);
     setMsg(ph.name.toUpperCase(), DACT[D.n].color, 2, 1); if (!ph.easy) sfx.horn();
     D.S = DRILL[ph.drill].start(g, ph) || {};
   }
 }
 function dkScore(g){
   let a = 0, w = 0;
-  for (const [k, s] of Object.entries(g.dk.st)) if (s.p > 0){ const wt = (DACT[g.dk.n].w || {})[k] ?? 1; a += wt * (s.be || 0) / s.p; w += wt; }
+  for (const [k, s] of Object.entries(g.dk.st)) if (s.p > 0){ const wt = k === 'march' ? 0.25 : 1;   // a warm-up counts a little
+    a += wt * (s.be || 0) / s.p; w += wt; }
   return w ? Math.round(1000 * a / w) : null;   // nothing scored yet
 }
 /* Where the board floats (Acts 3–7): up = metres above eye height. In mixed reality a raised board would go through a
@@ -5123,7 +5151,7 @@ function dkHud(g, ph, T){
   if (ph.kind !== 'calib'){ left = `Score|${fmt(dkScore(g))}`; right = [`${D.lv != null ? `Level ${lvShow(D.lv)} · ` : ''}${D.best != null ? `Best ${fmt(D.best)}` : C.title}`, '#c9b0a2']; }
   const U = g.duel;
   if (U && ph.kind !== 'calib'){
-    const key = ph.key || ph.drill, inDrill = ph.kind === 'drill' && !ph.easy && U.c.keys.includes(key), nextRow = ph.kind === 'rest' && U.theirs && U.theirs.d[ph.nextKey];
+    const key = keyOf(ph), inDrill = ph.kind === 'drill' && !ph.easy && U.c.keys.includes(key), nextRow = ph.kind === 'rest' && U.theirs && U.theirs.d[ph.nextKey];
     left = `Duel|${U.total}`;
     if (!U.theirs) right = [`${D.lv != null ? `Level ${lvShow(D.lv)} · ` : ''}You set the score`, '#c9b0a2'];
     else if (inDrill) right = [`${D.lv != null ? `Level ${lvShow(D.lv)} · ` : ''}Beat ${U.theirs.d[key][0]}`, '#ffb84d'];
@@ -5140,7 +5168,8 @@ function dkFinish(g, completed){
     best:d.runs.length ? Math.max(...d.runs.map(r => r.score)) : null };
   if (g.duel) duelFinish(g, completed);
   if (completed && g.kind === 'full' && !g.noSave){ d.runs.push(g.result); d.runs = d.runs.slice(-60); g.saved = saveAct(n, d); }
-  if (g.kind === 'full' && !g.noSave && g.dk.moves.length) saveSkill(g.dk.skill);   // levels stick even if you stop early: that's when easing off matters most
+  // Levels stick even if you stop early: that's when easing off matters most. Not in a duel, where quitting would buy an easier second try.
+  if (g.kind === 'full' && !g.noSave && g.dk.moves.length && (completed || !g.duel)){ const sk = loadSkill(); for (const m of g.dk.moves) sk[m.k] = g.dk.skill[m.k]; saveSkill(sk); }
 }
 function dkResults(rec, saved){
   const C = DACT[rec.act], U = rec.duel;
@@ -5149,6 +5178,7 @@ function dkResults(rec, saved){
   let v;
   if (!rec.completed) v = U ? 'This turn didn’t count, so you can play it again. A turn counts once you finish the cool-down.' : 'Not saved. A run counts once you finish the cool-down.';
   else if (rec.kind === 'quick') v = 'Quick tries aren’t saved. Pick the full act when you’re ready for a score.';
+  else if (U && U.saved === false) v = 'This browser blocked saving, so this turn didn’t count in the duel.';
   else if (rec.preview && U) v = `Previews don’t count, so it’s still your turn.${U.sample ? ` ${U.other}’s scores here were made up to show the board.` : ''}`;
   else if (rec.preview) v = 'Previews on this screen aren’t saved. Play in the headset for a scored run.';
   else if (!saved) v = 'This browser blocked saving, so this run isn’t in your history.';
@@ -5164,7 +5194,7 @@ function dkAuto(dt){
   const g = game, D = g.dk, ph = g.phase;
   if (!D) return;
   sim.vy = 1.4; sim.headT.set(0, g.H, 0);
-  for (let i = 0; i < 2; i++) sim.handT[i].set(sim.head.x + (i ? 0.22 : -0.22), sim.head.y - 0.4, sim.head.z - 0.25);
+  const k = a3k(g); for (let i = 0; i < 2; i++) sim.handT[i].set(sim.head.x + (i ? 0.22 : -0.22) * k, sim.head.y - 0.4 * k, sim.head.z - 0.25 * k);
   if (ph.kind === 'drill' && D.S && D.pi === g.pi) DRILL[ph.drill].auto(g, ph, D.S, dt);
 }
 function drillAct(n){
@@ -5269,12 +5299,13 @@ function showAct(act, ar){ DK_WORLDS.forEach(w => { w.visible = false; }); KIT.g
 
 /* ---- reading bookmark: how far into the books the player has read. Acts past it stay hidden. ---- */
 const BOOKMARK_DEFAULT = { book:1, ch:36 };
-const getBookmark = (id = player().id) => { let o = {}; try { o = JSON.parse(localStorage.getItem(pkey(id, 'options')) || '{}') || {}; } catch (e) { /* ignore */ } return Object.assign({}, BOOKMARK_DEFAULT, o.bookmark); };
+const getBookmark = (id = player().id) => Object.assign({}, BOOKMARK_DEFAULT, readObj(pkey(id, 'options')).bookmark);
 const reached = (at, bm = getBookmark()) => bm.book > at.book || (bm.book === at.book && bm.ch >= at.ch);
 const actsUnlocked = (id) => { const bm = getBookmark(id); return Object.keys(ACTS).map(Number).filter(n => reached(ACTS[n].at, bm)); };
 
 // Storage for acts added from now on, one key per act (Acts 1 and 2 keep their original keys).
-function loadAct(n, empty = {}){ try { return Object.assign({}, empty, JSON.parse(localStorage.getItem(pk(`act${n}`)) || '{}')); } catch (e) { return { ...empty }; } }
+// Always a fresh runs list: `empty` is shared, so its own list must never be handed out and pushed to.
+function loadAct(n, empty = {}){ const d = Object.assign({}, empty, readObj(pk(`act${n}`))); d.runs = arr(d.runs).filter(r => r.act == null || r.act === n); return d; }
 function saveAct(n, d){ try { localStorage.setItem(pk(`act${n}`), JSON.stringify(d)); return true; } catch (e) { return false; } }
 
 function newGame(src, act = 1, kind = null, preview = false){
@@ -5356,7 +5387,7 @@ function addPoints(base, word){
   if (word) setMsg(`+${Math.round(p)} ${word}`, '#ffb84d', 0.8, 0);
   if (game.mode === 'easy' && game.cap && !game.overCap && game.quota > game.cap){
     game.overCap = true;
-    setMsg("EASE OFF · YOU'LL TEAR THE CARVING", '#ff3b2f', 4, 3);
+    setMsg(actsUnlocked().includes(2) ? "EASE OFF · YOU'LL TEAR THE CARVING" : 'EASE OFF · OVER THE EASY-DAY CAP', '#ff3b2f', 4, 3);
     sfx.miss();
   }
 }
@@ -6746,6 +6777,7 @@ function toCSV(rows){
 
 function setResultCells(vals){ vals.forEach(([v, l], i) => { $(['rQuota', 'rPct', 'rPts', 'rRank'][i]).textContent = v; $(`rL${i + 1}`).textContent = l; }); }
 function showResults(){
+  if (tabsStale) syncTabs();
   const du = lastResult && lastResult.rec.duel; if (du && du.over) duelSeen = du.id;
   renderAll();
   if (!lastResult) return;
@@ -7191,13 +7223,24 @@ let lastT = performance.now(), addSweep = 0;
 // is a visible hitch on the Quest. compileAsync lets the browser do it off the main thread where it can.
 function prewarm(){
   game.warmed = true;
-  const box = new THREE.Group(), geo = new THREE.PlaneGeometry(0.001, 0.001), pgeo = new THREE.BufferGeometry();
+  const extra = [], box = new THREE.Group(), geo = new THREE.PlaneGeometry(0.001, 0.001), pgeo = new THREE.BufferGeometry();
   // the gas puffs carry per-puff alpha (4-component colors), which is a different shader
   pgeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
   pgeo.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1], 4));
   const mgeo = geo.clone(); mgeo.setAttribute('color', new THREE.Float32BufferAttribute(new Array(16).fill(1), 4));   // the hand streaks: meshes with 4-component colors
   for (const m of [...Object.values(mat), getDuckLabel().mat])
     box.add(m.isSpriteMaterial ? new THREE.Sprite(m) : m.isPointsMaterial ? new THREE.Points(m.vertexColors ? pgeo : geo, m) : new THREE.Mesh(m === mat.trail ? mgeo : geo, m));
+  // instanced plants and rocks, lines and the cue tag use shaders of their own; the stand-ins borrow the real geometry, so nothing is uploaded
+  const seen = new Set();
+  scene.traverse(o => {
+    if (!(o.isInstancedMesh || o.isLine || o === CUE.mesh) || Array.isArray(o.material)) return;
+    const k = `${o.material.uuid}${!!o.instanceColor}${o.isInstancedMesh ? 'i' : ''}`; if (seen.has(k)) return; seen.add(k);
+    let m;
+    if (o.isInstancedMesh){ m = new THREE.InstancedMesh(o.geometry, o.material, 1); if (o.instanceColor) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3).fill(1), 3); }
+    else m = o.isLine ? new THREE.Line(o.geometry, o.material) : new THREE.Mesh(o.geometry, o.material);
+    extra.push(m);
+  });
+  extra.forEach(m => box.add(m));
   fixAdditive(box);
   const done = () => { geo.dispose(); pgeo.dispose(); mgeo.dispose(); };
   try { (renderer.compileAsync ? renderer.compileAsync(box, camera, scene) : Promise.resolve(renderer.compile(box, camera, scene))).then(done, done); } catch (e) { done(); }
@@ -7271,7 +7314,7 @@ $('duAR').addEventListener('click', () => duelGo('ar'));
 $('duVR').addEventListener('click', () => duelGo('vr'));
 $('duDesk').addEventListener('click', () => duelGo('desk'));
 $('duCancel').addEventListener('click', (e) => {
-  const b = e.currentTarget;
+  const b = e.currentTarget; if (enterXR.busy) return;
   if (b.dataset.armed !== '1'){ b.dataset.armed = '1'; b.textContent = 'Tap again to cancel'; setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Cancel duel'; }, 3000); return; }
   b.dataset.armed = ''; b.textContent = 'Cancel duel';
   const o = loadDuel(); o.cur = null; saveDuel(o); renderDuel();
@@ -7319,41 +7362,54 @@ function plOpen(mode){
   $('plDel').hidden = mode !== 'edit' || isMain(); $('plDel').textContent = 'Remove player'; $('plName').focus();
 }
 function switchPlayer(id){
-  if (game || !profiles.list.some(x => x.id === id)) return;
-  profiles.cur = id; saveProfiles();
-  optCache = null; for (const k of Object.keys(opts)) delete opts[k]; Object.assign(opts, loadOpts());
+  if (game || enterXR.busy) return;
+  syncProfiles(); if (!profiles.list.some(x => x.id === id)){ syncTabs(); return; }
+  profiles.cur = id; saveProfiles(); freshOpts();
   lastResult = null; $('results').hidden = true; $('lMsg').textContent = ''; $('csvOut').hidden = true;
   plMode = null; $('plForm').hidden = true;
-  $('optMusic').checked = opts.music !== false; audio.on = opts.music !== false;
   applyVolume(); renderPlayers(); renderSettings(); applyBookmark(); renderAll();
 }
+function freshOpts(){ optCache = null; for (const k of Object.keys(opts)) delete opts[k]; Object.assign(opts, loadOpts()); $('optMusic').checked = opts.music !== false; audio.on = opts.music !== false; }
+// The page open twice: when the other tab saves something, show it here too (after the session, if one is running).
+let tabTimer = 0, tabsStale = false;
+function syncTabs(){
+  if (game || enterXR.busy){ tabsStale = true; return; }
+  tabsStale = false;
+  if (!syncProfiles()){ lastResult = null; $('results').hidden = true; }     // this tab's player was removed
+  freshOpts(); renderPlayers(); renderSettings(); applyBookmark(); renderAll();
+}
+window.addEventListener('storage', (e) => { if (e.key && !e.key.startsWith('helldiver.v1')) return; clearTimeout(tabTimer); tabTimer = setTimeout(syncTabs, 60); });
 $('plList').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b && b.dataset.id !== player().id) switchPlayer(b.dataset.id); });
 $('plAdd').addEventListener('click', () => plOpen('add'));
 $('plEdit').addEventListener('click', () => plOpen('edit'));
 $('plForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const name = $('plName').value.trim().replace(/\s+/g, ' ').slice(0, 14); if (!name) return;
+  if (game || enterXR.busy) return;
+  syncProfiles();
   if (plMode === 'edit'){ player().name = name; saveProfiles(); plOpen('edit'); renderPlayers(); renderSettings(); renderDuel(); return; }
+  if (profiles.list.length >= PROF_MAX){ renderPlayers(); $('plNote').textContent = `There’s room for ${PROF_MAX} players.`; return; }
   const id = `p${profiles.next++}`;
   // the room, the sound and the reading bookmark carry over; scores, levels, the plan and the Jarvis link don't
   const o = {}; for (const k of ['space', 'volume', 'fx', 'cv', 'coach', 'music', 'bookmark']) if (opts[k] != null) o[k] = opts[k];
+  // the bookmark is saved first: a player without one would start at the default chapter
+  let ok = true; try { localStorage.setItem(pkey(id, 'options'), JSON.stringify(o)); } catch (err) { ok = false; }
   profiles.list.push({ id, name });
-  if (!saveProfiles()){ profiles.list.pop(); $('plNote').textContent = 'This browser blocked saving, so players can’t be added here.'; return; }
-  try { localStorage.setItem(pkey(id, 'options'), JSON.stringify(o)); } catch (err) { /* ignore */ }
+  if (!ok || !saveProfiles()){ profiles.list.pop(); try { localStorage.removeItem(pkey(id, 'options')); } catch (err) { /* ignore */ } $('plNote').textContent = 'This browser blocked saving, so players can’t be added here.'; return; }
   switchPlayer(id);
   $('plNote').textContent = `${name} is playing. Check the reading bookmark below: it starts where the last player’s was.`;
 });
 $('plDel').addEventListener('click', () => {
-  if (isMain()) return;
+  if (isMain() || game || enterXR.busy) return;
   if (!plArmed){ plArmed = true; $('plDel').textContent = `Tap again: deletes ${player().name}’s scores`; return; }
-  const id = player().id;
+  const id = player().id; syncProfiles();
   Object.keys(localStorage).filter(k => k.startsWith(`helldiver.v1.${id}.`)).forEach(k => localStorage.removeItem(k));
   const du = loadDuel(), n = du.log.length; du.log = du.log.filter(d => !d.p.includes(id)); if (du.cur && du.cur.p.includes(id)) du.cur = null; if (n || localStorage.getItem(DUEL_KEY)) saveDuel(du);
   profiles.list = profiles.list.filter(x => x.id !== id); switchPlayer('p1');
 });
 renderPlayers();
 $('optMusic').checked = opts.music !== false;
-$('optMusic').addEventListener('change', () => { opts.music = $('optMusic').checked; saveOpts(opts); audio.on = opts.music; if (!audio.on) music.stop(); });
+$('optMusic').addEventListener('change', () => { const on = $('optMusic').checked; setOpt('music', on); audio.on = on; if (!on) music.stop(); });
 
 async function checkXR(){
   const st = $('xrStatus');
@@ -7372,6 +7428,8 @@ function applyBookmark(){
   $('bmBook').value = String(bm.book); $('bmCh').value = String(bm.ch);
   $('actLinks').innerHTML = open.map(n => `<a href="#${ACTS[n].section}">${esc(ACTS[n].nav)}</a>`).join('');
   for (const n of Object.keys(ACTS).map(Number)) $(ACTS[n].section).hidden = !open.includes(n);
+  document.querySelectorAll('[data-act2]').forEach(el => { el.hidden = !open.includes(2); }); document.querySelectorAll('[data-no2]').forEach(el => { el.hidden = open.includes(2); });
+  if (lastResult && !open.includes(lastResult.rec.act)) $('results').hidden = true;     // the bookmark moved back past that act
   if ($('wkStrip').children.length){ renderWeek(); renderMix(); renderDuel(); }
   const ahead = Object.keys(ACTS).filter(n => !ACTS[n].extra && !open.includes(+n)).length;
   $('bmNote').textContent = (ahead ? `${ahead} more act${ahead > 1 ? 's' : ''} unlock${ahead > 1 ? '' : 's'} as you read on. ` : '')
@@ -7379,8 +7437,9 @@ function applyBookmark(){
 }
 function saveBookmark(){
   const book = clamp(parseInt($('bmBook').value, 10) || 1, 1, 7), ch = clamp(parseInt($('bmCh').value, 10) || 1, 1, 99);
-  const o = loadOpts(); o.bookmark = { book, ch }; saveOpts(o); opts.bookmark = o.bookmark;
+  const o = loadOpts(); o.bookmark = { book, ch }; const ok = saveOpts(o); if (ok) opts.bookmark = o.bookmark;
   applyBookmark();
+  if (!ok) $('bmNote').textContent = 'This browser blocked saving, so the bookmark didn’t move.';
 }
 $('bmBook').addEventListener('change', saveBookmark);
 $('bmCh').addEventListener('change', saveBookmark);

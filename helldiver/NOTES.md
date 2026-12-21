@@ -2,7 +2,7 @@
 
 A Red Rising–inspired fitness game for Adam's Meta Quest 3, played in the Quest browser (WebXR, three.js r170 from jsDelivr). Everything lives in `index.html`: the page (HTML/CSS) and one `<script type="module">` with the game. No build step.
 
-**Spoilers:** Adam is reading *Red Rising* for the first time (as of Dec 21, 2026, through chapter 36). Never add story content, names, places or reveals from later in the book. Ask how far Adam has read before adding anything new from the story. The page's reading bookmark (below) is the running record; it starts at book 1, chapter 20 (the default for a device that hasn't set one).
+**Spoilers:** Adam is reading *Red Rising* for the first time (as of Dec 21, 2026, through chapter 36). Never add story content, names, places or reveals from later in the book. Ask how far Adam has read before adding anything new from the story. The page's reading bookmark (below) is the running record; a device that hasn't set one starts at book 1, chapter 36 (`BOOKMARK_DEFAULT`).
 
 ## Run it
 
@@ -155,7 +155,7 @@ The mine breaking into your room. All cosmetic; VR and the plain screen preview 
 
 - World: `buildHall` (VR only), a ring of 12 marble pillars with gold capitals, gold floor rings, a dark dome and a bright oculus. The marble texture is drawn on a canvas (`MARBLE`). The act's own pieces (`A3`) show in mixed reality too: 6 lights (`orbs`), a 3×3 floor grid (`tiles`, 0.42 m apart × `spaceK`), and Fitchner as a hologram (`mat.holo`) with a gauntlet fist.
 - Plan (`testingPlan`, about 12 min): calibrate → **The Polemides** 2:30 → two rounds of three trials (reflex 50 s, footwork 50 s, gravity 45 s), each after a 20 s "Proctor review" → **The Draft** 75 s → cool-down 60 s. The quick test (and the desk preview) runs about 3 min and isn't saved.
-- **The Polemides** (`polStep`): 6 positions (high/mid/low on each side, as fractions of H; reach scales with `a3k` = H/1.65, 0.75–1). Watch a pattern light up (0.75 s per step), then touch the same lights in order: 12 cm for the right light, 7 cm for a wrong one, so brushing past doesn't fail you. 3.2 s per step. Patterns start at 3 and grow to 7 after each success, one shorter after a miss.
+- **The Polemides** (`polStep`): 6 positions (high/mid/low on each side, as fractions of H; reach scales with `a3k` = H/1.65, 0.65–1). Watch a pattern light up (0.75 s per step), then touch the same lights in order: 12 cm for the right light, 7 cm for a wrong one, so brushing past doesn't fail you. 3.2 s per step. Patterns start at 3 and grow to 7 after each success, one shorter after a miss.
 - **Reflex** (`reflexStep`): one light at a time from a 4×3 grid within reach. Gold lights must be touched before the ring closes (1.35 s in round I, 1.05 s in round II, × hazard speed × level). Red lights (12% in round I, 25% in round II) must be left alone. Reaction time is logged.
 - **Footwork** (`footStep`): a tile lights up and you step your head over it (within 0.2 m) in 2.3 s / 1.9 s, then step back to the centre.
 - **Gravity** (`gravStep`): slow squats. A rep is good when the descent from 0.93H to 0.8H takes at least 1.8 s. The "G" on the board climbs from 1.0 to 1.5 over the trial; that's only for show.
@@ -172,8 +172,8 @@ Acts 4–7 share one engine instead of each having its own code. A drill phase i
 
 Drills:
 - `pump`: run or march in place; counts arm swings (a hand rising then dropping ≥9 cm relative to the head). Cadence over the last 5 s must stay above `ph.lo` per minute (75% of it earns half). Each swing is logged as 0.8 m of distance.
-- `ambush`: drop below 0.8H, wait 2–5 s without rising above 0.87H ("spotted"), then on the flash rise above 0.86H and touch the light within 1.5 s.
-- `carry`: a crate low on one side (0.3H); hold both hands on it 0.25 s to lift, carry it across and set it on the stack on the other side (base 0.45H, +0.27 m per crate, 4 high). Hands more than 0.65 m apart drops it.
+- `ambush`: drop below 0.8H, wait 2–5 s without rising above 0.87H ("spotted"), then on the flash rise above 0.86H and touch the light within 1.5 s. Not getting down within 7 s counts as a miss.
+- `carry`: a crate low on one side (0.3H); hold both hands on it 0.25 s to lift, carry it across and set it on the stack on the other side (base 0.45H, +0.27 m per crate, up to 4 high but never more than about 15 cm above eye level). Slower than par earns half. Hands more than 0.65 m apart drops it.
 - `hold`: poses from `ph.poses`, one every `ph.each` s. A pose can ask for a head band (fraction of H), hands on lights (17 cm) and stillness (smoothed head speed under `still` m/s). Time in the pose after the first 1.5 s counts. `rams` adds gate hits every 5–7 s.
 - `strike`: punch lights at chest and face height; a hit at ≥2.6 m/s (× reach scale) is full credit, a soft touch 30%.
 - `chop`: the Reaping Dance; a hand to the high light, then touch the low light on the other side at >1.8 m/s within 1.5 s.
@@ -253,13 +253,13 @@ Acts:
 
 **Adaptive levels (`dkAdapt`, `lvl(g, step)`).**
 - Each drill has a level per player, −3 to 6, shown as Level 1–10. 0 (Level 4) is the setting the drills were designed at. At least 90% of a drill's points: up one. Under 55%: down one. Fewer than 3 points at stake: no change. A change applies to the drill's next round, in the same workout too.
-- Saved in `skill` after headset sessions only, including ones stopped early. Easy phases, breathing and stretches don't adapt. "Drills adapt to me" in Settings turns it off.
+- Saved in `skill` after headset sessions only, including ones stopped early (but not a duel turn stopped early). Easy phases, breathing and stretches don't adapt. "Drills adapt to me" in Settings turns it off, except in a duel.
 - `s.e / s.p` is the raw result (tally and level); `s.be` includes ±5% per level and feeds the score. So 1,000 is a clean run at the standard level, and higher levels can go past it.
 - What a level changes: running pace, ambush and cut windows, crate time, how low the wall sit is, strike speed and time, blade-turn and climb pace, Pax's warning and counter window, bow hold, stalking speed, trunk width, stillness. The hold timers and round lengths never change.
 - The tuning report lists the player and level changes.
 
 **Coach (`coach`, `voice/`).**
-- The Quest browser can't be relied on to speak (reports of `speechSynthesis` being missing), so 193 lines are recorded: `voice/coach.mp3` (1.7 MB) plus `voice/coach.json` (start and length of each). To change a line, edit `voice/lines.json` and run `powershell.exe -File voice\make.ps1 -Out <temp folder>`. It uses the Windows voice "Microsoft Mark"; its terms for publishing recordings haven't been checked. Any voice can replace it as long as the line names stay the same.
+- The Quest browser can't be relied on to speak (reports of `speechSynthesis` being missing), so 195 lines are recorded: `voice/coach.mp3` (1.8 MB) plus `voice/coach.json` (start and length of each). To change a line, edit `voice/lines.json` and run `powershell.exe -File voice\make.ps1 -Out <temp folder>`. It uses the Windows voice "Microsoft Mark"; Windows' license doesn't clearly allow publishing its recordings, so a replacement with a clear license is recommended (see the review below). Write "pushups", not "push-ups": Mark spells out "U-P-S". Any voice can replace it as long as the line names stay the same.
 - `say(line, prio, cooldown)`: 1 = names, times and tallies; 2 = cues; 3 = urgent. A higher priority cuts in; an equal or lower one is dropped, except that a new urgent cue always replaces an old one. `seq()` queues lines (what's next, then how to do it, the first time only). Board messages become cues through `COACH_MSG`. Faults (pace, too high, hands off the lights) must last 1–2.5 s before they're called.
 - Music dips to 45% while it speaks. Settings: Full, Short (names, times, tallies) or Off, and a volume.
 
@@ -273,14 +273,14 @@ Acts:
 ## Family duel (Dec 21, 2026)
 
 - In the Daily mix section, for two or more players. Pick who goes first, "Set up a duel", then each player takes a turn (mixed reality or VR). Whoever's turn it is becomes the current player on tapping the button.
-- **Same for both:** six drills (fewer if the bookmarks have unlocked fewer), the place, and the timings. `makeDuel(ids)` picks them from what **both** bookmarks have unlocked, favoring drills the last duel didn't use. `MIX.fix` hands them to the mix's plan.
+- **Same for both:** six drills (fewer if the bookmarks have unlocked fewer), the place, normal hazard speed, and the smaller of the two players' play spaces (`c.space`). `makeDuel(ids)` picks them from what **both** bookmarks have unlocked, favoring drills the last duel didn't use. `MIX.fix` hands them to the mix's plan.
 - **Scoring:** each drill is a round worth 0–100, the share of its points earned at the player's own level (`tally.pct`, no level bonus, warm-up not counted). Highest total wins; equal totals are a draw. That's what lets a child and an adult meet evenly.
 - The second player sees the score to beat on the board, and hears who took each round. The first player only sees "You set the score".
 - A turn counts once the cool-down ends, and only the first finished one. Stopping early lets you replay it. Each turn also saves as that player's daily mix, levels included.
 - Stored for the whole headset in `helldiver.v1.duel` = `{ cur, log }` (last 60). If a player is removed, their duels go too. If a bookmark moves back past a drill in an open duel, the duel is dropped from view (`duelOk`).
 - The finished table (with drill names) only shows to the two who played it.
 - Previews never count. With nobody to chase yet, a preview makes up the other player's scores, and the results page says so.
-- The coach's file is now fetched as `?v=2`: raise `VOICE_V` in index.html and the two URLs in sw.js whenever the recording changes.
+- The coach's file is fetched as `?v=3`: raise `VOICE_V` in index.html, and the two URLs and `CACHE` in sw.js, whenever the recording changes.
 
 **Tested:** both turns in the IWER emulator with forced scores (rounds won, lost and tied; a turn stopped early; handover; winner; history), and a preview against made-up scores. Not yet played on a real headset.
 
@@ -317,7 +317,7 @@ Every hit-or-miss decision notes the measured value and its threshold (all "high
 
 ## Offline and install
 
-`manifest.json`, `icons/` (rendered from icon.svg) and `sw.js`: the page network-first (updates show when online), three.js and Google Fonts cache-first (pinned URLs). Registered only over https. The baked textures aren't cached (about 40 MB for a ~0.5 s bake on desktop); the tuning report's `bake` figure will show the Quest's real bake time.
+`manifest.json`, `icons/` (rendered from icon.svg) and `sw.js`: the page network-first (updates show when online), three.js, Google Fonts and the coach's versioned recording cache-first (pinned URLs). A new version only installs once the page, three.js and the voice have all downloaded. Registered only over https. The baked textures aren't cached (about 40 MB for a ~0.5 s bake on desktop); the tuning report's `bake` figure will show the Quest's real bake time.
 
 ## Comfort settings
 
@@ -355,6 +355,32 @@ Each finding was checked against the code before anything changed.
   - panner node churn
   - bake time
   - headlamp versus breach lighting
+
+## Outside review fixes (Gemini Antigravity, Dec 21, 2026)
+
+Covered players, levels, the coach, the mix and the duel. Each finding was checked against the code first; almost all held up.
+
+**Fixed:**
+- One player's first run could show up for, and be saved to, other players and acts: `loadAct` handed out the shared `DK_EMPTY.runs` list. It now returns a fresh list, and ignores runs that belong to another act.
+- Two tabs: `syncProfiles()` re-reads the player list before changing it, and a `storage` listener (`syncTabs`) refreshes the other tab. Each tab keeps its own current player.
+- Damaged saved data counts as empty (`readObj`, `arr`), `p1` always exists, and ids are never reused. Failed saves say so, and a player isn't added unless their bookmark could be saved.
+- Players can't be switched, added or removed while a headset session is starting.
+- Duel: hazard speed and play space no longer differ between players, levels always apply, quitting a turn doesn't lower your levels, and standing still in the ambush or beside the trunk counts as misses.
+- Warm-ups have their own tally (`march`, a quarter of a drill's weight) and Act 7's run at the walls its own level (`sprint`, at most about 190 a minute). Everything keys by `keyOf(ph)`.
+- Children: reach scales down to 0.65, the crate stack stops near eye level, arm swings and hand speeds scale with height, Pax stands closer, and strike lights sit at least 0.47 m out (nearer, a raised hand was almost on them and a punch couldn't build speed).
+- Pax's grab always gives 0.8 s; the closing rings match the real time left.
+- Act 2 wording is hidden until chapter 13 (`data-act2`, `data-no2`).
+- Coach: "pushups" re-recorded, the rep count stops at 40, level changes are spoken at the cool-down, and faults reset with each pose or deer. One decode at a time, and the MP3 is dropped after it.
+- Preview: the Exit button and the control bar were under the canvas.
+- `sw.js`: an old recording can't be paired with a new list any more.
+
+**Tested:** bot runs of the mix and Acts 4–7 at 1.7 m and 1.0–1.1 m eye height, at the standard level, and spot checks at Levels 1 and 10; Acts 1–3 and a duel in previews; two players' mixes and a quit duel turn in the IWER emulator; damaged data, two tabs and blocked saving; offline with the server stopped. Speech recognition hears "pushups" in the new clips. Not on a real headset.
+
+**Not changed:**
+- The default bookmark stays at chapter 36: it's the family's own device default.
+- Small per-frame allocations in the drills, and `fixAdditive` walking the scene: wait for headset numbers.
+- Act 5's warm-up still shares the blade-turn tally.
+- **Open: the voice.** Kokoro-82M (Apache 2.0) or Piper's `joe` (CC0 data) are free voices with clear licenses.
 
 ## First family test (Dec 20, 2026): "glitchy" in mixed reality
 

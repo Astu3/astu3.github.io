@@ -6,6 +6,7 @@
 
   "name_march": "Warm-up march.", "how_march": "March in place, and swing your arms at an easy pace.",
   "name_pump": "Run in place.", "how_pump": "Run in place, and pump your arms.",
+  "name_sprint": "Rush the walls.", "how_sprint": "Sprint in place, arms pumping, as fast as you can hold.",
   "name_ambush": "The ambush.", "how_ambush": "Crouch low in the grass. When it flashes, spring up and strike.",
   "name_carry": "Haul supplies.", "how_carry": "Squat to lift the crate, carry it across with both hands, and stack it on the far side.",
   "name_strike": "Power strikes.", "how_strike": "Punch the lights hard. Speed counts.",
@@ -39,9 +40,9 @@
   "vent": "Vent. Breathe.", "chains": "Break the chains. Pull apart.", "right": "Right!", "left": "Left!", "venom": "Punch the venom.", "crest": "Hit the crest!", "finishher": "Finish her. Hands high.",
   "smash": "Smash down!", "queendown": "Queen down.", "easeoff": "Ease off. Save it for the hard day.",
 
-  "loosen": "Loosen up.", "m_pushup": "Push-ups. Get on the board.", "m_goblet": "Goblet squats. Three seconds down.", "m_lunge": "Reverse lunges. Step back, knee down.",
-  "m_row": "Rows. Pull the trigger when you're done.", "m_press": "Chest press. Pull the trigger when you're done.", "m_pushup_max": "Max push-ups. As many as you can.",
-  "m_plank": "Get into a plank. Stand up to stop.", "m_wallsit": "Wall sit. Back to a wall, and slide down.", "go": "Go.", "threedown": "Slower. Three seconds down.", "swings": "Headset off. Time for swings.",
+  "loosen": "Loosen up.", "m_pushup": "Pushups. Get on the board.", "m_goblet": "Goblet squats. Three seconds down.", "m_lunge": "Reverse lunges. Step back, knee down.",
+  "m_row": "Rows. Pull the trigger when you're done.", "m_press": "Chest press. Pull the trigger when you're done.", "m_pushup_max": "Max pushups. As many as you can.",
+  "m_plank": "Get into a plank. Pull the trigger, or stand up, to stop.", "m_wallsit": "Wall sit. Back to a wall, and slide down.", "go": "Go.", "threedown": "Slower. Three seconds down.", "swings": "Headset off. Time for swings.",
 
   "watchcopy": "Watch the lights, then copy them.", "yourturn": "Your turn.", "t3_reflex": "Reflex trial. Touch the gold lights. Leave the red.", "t3_foot": "Footwork trial. Step to the lit tile, then back to the center.",
   "t3_gravity": "Gravity trial. Slow squats. Three seconds down.", "t3_draft": "The Draft. Slip his jabs, then step in. Don't punch back.", "stepin": "Step in!", "handsoff": "Hands off the red.",
