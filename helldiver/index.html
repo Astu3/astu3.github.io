@@ -227,6 +227,78 @@ h3{font-size:24px;margin:22px 0 8px}
   <p class="note">About 12 minutes, in the same clear square as Act 1. Matteo's Polemides first: watch the lights, then touch them in the same order. Then two rounds of the admissions trials: touch the gold lights fast and leave the red ones, step onto lit floor tiles and back, and slow squats as the gravity climbs. Last comes the Draft. Fitchner throws jabs: move your head, then step in to kick his shin. Don't punch back. Your score out of 1,000 sets your Draft pick, and clean runs speed the trials up next time.</p>
 </section>
 
+<section id="act4">
+  <h2>Act 4 · Our Dominion</h2>
+  <p id="x4Intro" class="verdict"></p>
+  <div class="kpis">
+    <div><span class="num" id="x4k1">–</span><small id="x4l1"></small></div>
+    <div><span class="num" id="x4k2">–</span><small id="x4l2"></small></div>
+    <div><span class="num" id="x4k3">–</span><small id="x4l3"></small></div>
+    <div><span class="num" id="x4k4">–</span><small id="x4l4"></small></div>
+  </div>
+  <div class="btns">
+    <button id="x4AR" class="primary" disabled>Our Dominion · mixed reality</button>
+    <button id="x4VR" disabled>VR</button>
+    <button id="x4Desk">Preview</button>
+  </div>
+  <div class="btns"><button id="x4Quick" class="ghost" disabled>Quick try · 6 min · not saved</button></div>
+  <p class="note">About 23 minutes, in the same clear square as Act 1. Three legs across the highlands: run in place pumping your arms, drop into the grass and spring an ambush, then squat to lift supply crates and stack them on the far side. It ends holding the wall: sit low with your shields up while the rams hit the gate. Counts as a hard day.</p>
+</section>
+
+<section id="act5">
+  <h2>Act 5 · The House of Rage</h2>
+  <p id="x5Intro" class="verdict"></p>
+  <div class="kpis">
+    <div><span class="num" id="x5k1">–</span><small id="x5l1"></small></div>
+    <div><span class="num" id="x5k2">–</span><small id="x5l2"></small></div>
+    <div><span class="num" id="x5k3">–</span><small id="x5l3"></small></div>
+    <div><span class="num" id="x5k4">–</span><small id="x5l4"></small></div>
+  </div>
+  <div class="btns">
+    <button id="x5AR" class="primary" disabled>The House of Rage · mixed reality</button>
+    <button id="x5VR" disabled>VR</button>
+    <button id="x5Desk">Preview</button>
+  </div>
+  <div class="btns"><button id="x5Quick" class="ghost" disabled>Quick try · 5 min · not saved</button></div>
+  <p class="note">About 13 minutes of power. Three rounds: punch the night-raid lights hard (speed counts), the Reaping Dance (both hands high, then a fast cut down across your body), and Kravat blade turns with your hands together. Then Pax: duck his axe, slip his overhead chop, shove off his grab, and hit his chest when his guard opens. Counts as a hard day.</p>
+</section>
+
+<section id="act6">
+  <h2>Act 6 · The Northwoods</h2>
+  <p id="x6Intro" class="verdict"></p>
+  <div class="kpis">
+    <div><span class="num" id="x6k1">–</span><small id="x6l1"></small></div>
+    <div><span class="num" id="x6k2">–</span><small id="x6l2"></small></div>
+    <div><span class="num" id="x6k3">–</span><small id="x6l3"></small></div>
+    <div><span class="num" id="x6k4">–</span><small id="x6l4"></small></div>
+  </div>
+  <div class="btns">
+    <button id="x6AR" class="primary" disabled>The Northwoods · mixed reality</button>
+    <button id="x6VR" disabled>VR</button>
+    <button id="x6Desk">Preview</button>
+  </div>
+  <div class="btns"><button id="x6Quick" class="ghost" disabled>Quick try · 3 min · not saved</button></div>
+  <p class="note">An easy day, about 11 minutes. Breathe with the light, a slow stretch flow, then hunt: one arm out toward the deer, the other hand drawn to your cheek, and hold steady to loose. End with quiet stalking steps and slow breaths. Doesn’t count as a hard day.</p>
+</section>
+
+<section id="act7">
+  <h2>Act 7 · A Second Test</h2>
+  <p id="x7Intro" class="verdict"></p>
+  <div class="kpis">
+    <div><span class="num" id="x7k1">–</span><small id="x7l1"></small></div>
+    <div><span class="num" id="x7k2">–</span><small id="x7l2"></small></div>
+    <div><span class="num" id="x7k3">–</span><small id="x7l3"></small></div>
+    <div><span class="num" id="x7k4">–</span><small id="x7l4"></small></div>
+  </div>
+  <div class="btns">
+    <button id="x7AR" class="primary" disabled>A Second Test · mixed reality</button>
+    <button id="x7VR" disabled>VR</button>
+    <button id="x7Desk">Preview</button>
+  </div>
+  <div class="btns"><button id="x7Quick" class="ghost" disabled>Quick try · 4 min · not saved</button></div>
+  <p class="note">About 12 minutes of balance. Stand on one leg with your arms out, walk the tree trunk heel to toe (forward, then backward), lie low in the snow without moving, then rush the walls: a sprint in place and a climb, pulling holds down past your chin. In mixed reality you can keep a hand near a wall or chair for the one-leg work.</p>
+</section>
+
 <style>
 .logf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;align-items:end;margin:6px 0 10px}
 .logf label{display:flex;flex-direction:column;gap:6px;color:var(--mute);font-size:15px}
@@ -1630,7 +1702,12 @@ const LEVELS = {
       sigil:{ pad:0.11, cut:650 }, unwrap:{ pad:0.1, cut:500 }, done:{ pad:0.0001, cut:300 } },
   3:{ calib:{ pad:0.06, cut:350 }, warm:{ pad:0.07, cut:600, kick:0.5, hat:0.1, bass:0.1, arp:0.015 }, rest:{ pad:0.09, cut:420, hat:0.05 },
       trial:{ pad:0.05, cut:1000, kick:0.8, clap:0.3, hat:0.15, hat16:true, bass:0.18 }, draft:{ pad:0.06, cut:1300, kick:0.9, clap:0.4, hat:0.16, hat16:true, bass:0.22, arp:0.02 },
-      cool:{ pad:0.09, cut:350 }, done:{ pad:0.0001, cut:300 } }
+      cool:{ pad:0.09, cut:350 }, done:{ pad:0.0001, cut:300 } },
+  4:{ calib:{ pad:0.06, cut:350 }, drill:{ pad:0.05, cut:900, kick:0.8, clap:0.3, hat:0.14, bass:0.18 }, rest:{ pad:0.09, cut:420, hat:0.05 }, cool:{ pad:0.09, cut:350 }, done:{ pad:0.0001, cut:300 } },
+  5:{ calib:{ pad:0.06, cut:350 }, drill:{ pad:0.05, cut:1100, kick:0.9, clap:0.4, hat:0.15, hat16:true, bass:0.22 }, rest:{ pad:0.09, cut:420, hat:0.05 },
+      boss:{ pad:0.06, cut:1300, kick:0.95, clap:0.42, hat:0.16, hat16:true, bass:0.25, arp:0.022 }, cool:{ pad:0.09, cut:350 }, done:{ pad:0.0001, cut:300 } },
+  6:{ calib:{ pad:0.06, cut:350 }, drill:{ pad:0.1, cut:450, hat:0.04 }, rest:{ pad:0.1, cut:380 }, cool:{ pad:0.09, cut:350 }, done:{ pad:0.0001, cut:300 } },
+  7:{ calib:{ pad:0.06, cut:350 }, drill:{ pad:0.07, cut:700, kick:0.5, hat:0.1, bass:0.12, arp:0.015 }, rest:{ pad:0.09, cut:420, hat:0.05 }, cool:{ pad:0.09, cut:350 }, done:{ pad:0.0001, cut:300 } }
 };
 const music = {
   on:false, spb:60 / SHIFT_BPM, beat:0, origin:0, pad:null,
@@ -2512,7 +2589,7 @@ function computeRank(){
   c.sessions.forEach(s => { acts.push(s.date); hard.add(s.date); });
   c.tests.forEach(t => { acts.push(t.date); hard.add(t.date); });
   logs.forEach(l => { if (l.type === 'weight') return; acts.push(l.date); if (l.type === 'run_hard' || l.type === 'tt') hard.add(l.date); });
-  loadAct(3, { runs:[] }).runs.forEach(r => acts.push(r.date));
+  for (let n = 3; n <= 7; n++) loadAct(n, { runs:[] }).runs.forEach(r => { acts.push(r.date); if (n === 4 || n === 5) hard.add(r.date); });
   const thisWeek = weekKey(localDate(new Date()));
   let streak = 0;
   if (acts.length){
@@ -2779,7 +2856,7 @@ const tune = {
     lines.push(`HELLDIVER TUNING v1 · ${localDate(new Date())} · ${what} · ${g.world || g.src} · ${(g.clock / 60).toFixed(1)} min${r.completed === false ? ' · ended early' : ''}`);
     const fps = d.frames ? 1000 / (d.frameMs / d.frames) : 0;
     lines.push(`H ${g.H.toFixed(2)} m · fps ${fps.toFixed(0)} · target ${perf.target || '–'} · slow frames ${d.frames ? (100 * d.slow / d.frames).toFixed(1) : 0}% · hand lost ${d.lost}× · re-centers ${d.recenters} · bake ${BAKE_MS} ms · speed ${opt('speed')} · space ${opt('space')}${opt('seated') ? ' · seated' : ''}`);
-    const UNIT = { punch:'m/s', crest:'m/s', venom:'m/s', duck:'of H', bossDuck:'of H', dodge:'m', bossDodge:'m', squat:'of H', chain:'m', pushup:'m', goblet:'of H', gobletTempo:'s', lunge:'of H', plank:'s', wallsit:'s', orb:'s', tile:'s', slip:'m', slowSquat:'s' };
+    const UNIT = { punch:'m/s', crest:'m/s', venom:'m/s', duck:'of H', bossDuck:'of H', dodge:'m', bossDodge:'m', squat:'of H', chain:'m', pushup:'m', goblet:'of H', gobletTempo:'s', lunge:'of H', plank:'s', wallsit:'s', orb:'s', tile:'s', slip:'m', slowSquat:'s', carry:'s', strike:'m/s', paxDuck:'of H', paxSlip:'m' };
     for (const [k, e] of Object.entries(d.ev)){
       const near = k === 'punch' ? (e.why.slow || 0) + (e.why.wide || 0) : e.vals.filter(v => v < e.thr && v >= 0.7 * e.thr).length;
       let t = `${k.padEnd(11)} ${e.ok}/${e.n} · p10 ${n2(q(e.vals, 0.1))} p50 ${n2(q(e.vals, 0.5))} p90 ${n2(q(e.vals, 0.9))} ${UNIT[k] || ''} (thr ${n2(e.thr)}) · near-miss ${near}`;
@@ -3300,6 +3377,799 @@ function renderAct3(){
   $('x3AR').disabled = $('x3Quick').disabled = !xrAR; $('x3VR').disabled = !xrVR;
 }
 
+/* ================= Acts 4–7: the drill kit =================
+   Acts 4–7 are built from one set of drills (DRILL below). A drill phase is { kind:'drill', drill, name, dur, ...params };
+   each drill keeps its own counters in g.dk.st[drill] and adds earned / possible points (e, p), which make the
+   act's score out of 1,000. An act is then a plan, a world (VR only) and its words (DACT). */
+const DK_EMPTY = { runs:[] };
+const DK_TIPS = ['Shake out your hands', 'Breathe in 4, out 6', 'Roll your shoulders', 'Sip some water', 'Stand tall'];
+const DK_COOL = ['Walk it out slowly', 'Breathe in 4, out 6', 'Reach overhead', 'Calf stretch, each side', 'Quad stretch, each side', 'Stand tall, slow breaths'];
+
+mat.crate = new THREE.MeshStandardMaterial({ color:0x8a5a32, roughness:0.85 });
+mat.strap = new THREE.MeshStandardMaterial({ color:0xc9a04a, metalness:0.8, roughness:0.35 });
+mat.stackPad = new THREE.MeshBasicMaterial({ color:0x45d3cb, transparent:true, opacity:0.35, blending:add, depthWrite:false, side:THREE.DoubleSide });
+mat.sweep = new THREE.MeshBasicMaterial({ color:0xff5a2a, transparent:true, opacity:0.75, blending:add, depthWrite:false });
+mat.axe = new THREE.MeshStandardMaterial({ color:0xb8bcc4, metalness:0.9, roughness:0.25, emissive:0xff5a2a, emissiveIntensity:0.7 });
+mat.bowWood = new THREE.MeshStandardMaterial({ color:0x5a3a22, roughness:0.7 });
+mat.bowString = new THREE.LineBasicMaterial({ color:0xe8e0d0 });
+mat.deer = new THREE.MeshStandardMaterial({ color:0x8a5a34, roughness:0.8, emissive:0x3a2210, emissiveIntensity:0.6 });
+mat.trunk = new THREE.MeshStandardMaterial({ color:0x6a4a2e, roughness:0.85, emissive:0xffa040, emissiveIntensity:0.15 });
+
+// a hologram figure (Pax, the deer's hunter calls, …): body, head, legs and hanging arms in mat.holo
+function holoMan(s){
+  const g = new THREE.Group();
+  const add = (geo, x, y, z, rz = 0) => { const m = new THREE.Mesh(geo, mat.holo); m.position.set(x, y, z); m.rotation.z = rz; g.add(m); return m; };
+  add(new THREE.CapsuleGeometry(0.22, 0.6, 6, 16), 0, 1.15, 0);
+  add(new THREE.SphereGeometry(0.12, 20, 14), 0, 1.68, 0);
+  for (const sx of [-1, 1]){ add(new THREE.CapsuleGeometry(0.07, 0.72, 4, 10), sx * 0.11, 0.42, 0); add(new THREE.CapsuleGeometry(0.055, 0.55, 4, 10), sx * 0.3, 1.12, 0.02, sx * 0.12); }
+  g.scale.setScalar(s);
+  return g;
+}
+
+const KIT = (() => {
+  const group = new THREE.Group(); group.visible = false; playRoot.add(group);
+  const orbs = Array.from({ length:4 }, () => {
+    const o = new THREE.Group(), m = mat.orb.clone(), gm = mat.orbGlow.clone(), rm = mat.orbRing.clone();
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.04, 2), m);
+    const glow = new THREE.Sprite(gm); glow.scale.setScalar(0.24);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.085, 0.1, 40), rm);
+    o.add(core, glow, ring); o.visible = false; group.add(o);
+    return { o, core, glow, ring, m, gm, rm, near:[false, false], t:0, W:1, on:false };
+  });
+  const tiles = Array.from({ length:9 }, (_, i) => {
+    const m = mat.tile.clone(), t = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), m);
+    t.rotation.x = -Math.PI / 2; t.position.y = 0.008; t.visible = false; group.add(t);
+    return { t, m, ix:i % 3 - 1, iz:Math.floor(i / 3) - 1 };
+  });
+  // a supply crate with gold straps, the pad you stack on, and the stack so far
+  const crateG = new THREE.BoxGeometry(0.34, 0.26, 0.26);
+  const mkCrate = () => { const c = new THREE.Group(); c.add(new THREE.Mesh(crateG, mat.crate)); for (const x of [-0.1, 0.1]){ const s = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.27, 0.27), mat.strap); s.position.x = x; c.add(s); } return c; };
+  const crate = mkCrate(); crate.visible = false; group.add(crate);
+  const pad = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.22, 40), mat.stackPad); pad.rotation.x = -Math.PI / 2; pad.visible = false; group.add(pad);
+  const stack = Array.from({ length:4 }, () => { const c = mkCrate(); c.visible = false; group.add(c); return c; });
+  // Pax's axe sweep (a band at head height), his axe for the overhead chop, and his reaching hands
+  const sweep = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.07, 0.07), mat.sweep); sweep.visible = false; group.add(sweep);
+  const axe = new THREE.Group(); group.add(axe); axe.visible = false;
+  axe.add(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.9, 8).translate(0, 0.45, 0), mat.bowWood));
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.28, 0.03), mat.axe); blade.position.set(0.14, 0.8, 0); axe.add(blade);
+  const grab = [0, 1].map(() => { const s = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 10), mat.holo); s.visible = false; group.add(s); return s; });
+  const pax = holoMan(1.2); pax.visible = false; group.add(pax);
+  // the hunter's bow (held in the front hand), its arrow and the deer
+  const bow = new THREE.Group(); group.add(bow); bow.visible = false;
+  const arc = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.014, 6, 32, Math.PI * 0.7).rotateZ(-Math.PI * 0.35).rotateY(-Math.PI / 2).translate(-0.06, 0, -0.42), mat.bowWood); bow.add(arc);
+  const strG = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]);
+  const string = new THREE.Line(strG, mat.bowString); group.add(string); string.visible = false;
+  const arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.7, 6).rotateX(Math.PI / 2), mat.strap); arrow.visible = false; group.add(arrow);
+  const deer = new THREE.Group(); group.add(deer); deer.visible = false;
+  { const add = (geo, x, y, z, rx = 0) => { const m = new THREE.Mesh(geo, mat.deer); m.position.set(x, y, z); m.rotation.x = rx; deer.add(m); };
+    add(new THREE.CapsuleGeometry(0.18, 0.55, 6, 12), 0, 0.95, 0, Math.PI / 2);
+    add(new THREE.CapsuleGeometry(0.07, 0.35, 4, 8), 0, 1.25, -0.42, -0.5);
+    add(new THREE.SphereGeometry(0.1, 14, 10), 0, 1.45, -0.55);
+    for (const [x, z] of [[-0.1, -0.3], [0.1, -0.3], [-0.1, 0.3], [0.1, 0.3]]) add(new THREE.CapsuleGeometry(0.035, 0.6, 4, 8), x, 0.4, z); }
+  // the tree-trunk line for the balance walk
+  const line = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 1, 12).rotateX(Math.PI / 2), mat.trunk); line.visible = false; group.add(line);
+  return { group, orbs, tiles, crate, pad, stack, sweep, axe, grab, pax, bow, string, arrow, deer, line };
+})();
+
+function kitReset(){
+  KIT.orbs.forEach(orbOff);
+  KIT.tiles.forEach(t => { t.t.visible = false; });
+  for (const k of ['crate', 'pad', 'sweep', 'axe', 'pax', 'bow', 'string', 'arrow', 'deer', 'line']) KIT[k].visible = false;
+  KIT.stack.forEach(c => { c.visible = false; }); KIT.grab.forEach(s => { s.visible = false; });
+}
+const kTileAt = (i, out) => { const t = KIT.tiles[i]; return out.set(t.ix * tileStep(), 0, t.iz * tileStep()); };
+function kTiles(lit = -1, hex = 0xffc040){
+  KIT.tiles.forEach((t, i) => { t.t.visible = true; t.t.position.set(t.ix * tileStep(), 0.008, t.iz * tileStep()); t.m.color.setHex(i === lit ? hex : 0x45d3cb); t.m.opacity = i === lit ? 0.85 : i === 4 ? 0.22 : 0.08; });
+}
+const kName = (i) => { const t = KIT.tiles[i]; return [t.iz < 0 ? 'FRONT' : t.iz > 0 ? 'BACK' : '', t.ix < 0 ? 'LEFT' : t.ix > 0 ? 'RIGHT' : ''].filter(Boolean).join(' '); };
+const handsOK = () => hands.every(h => h.valid);
+const midHands = (out) => out.copy(hands[0].local).add(hands[1].local).multiplyScalar(0.5);
+const both = (fn) => { buzz(0, ...fn); buzz(1, ...fn); };
+function orbAt(i, x, y, z, hex = 0xffc040, op = 1){ const o = KIT.orbs[i]; o.o.position.set(x, y, z); o.o.visible = true; o.on = true; o.ring.visible = false; o.near[0] = o.near[1] = false; orbSet(o, hex, op); return o; }
+// a hand is "at" a light when it is within r (no touch event needed: holds and stretches)
+const handAt = (p, r) => hands.some(h => h.valid && h.local.distanceTo(p) < r);
+const handsAt = (ps, r) => ps.every(p => handAt(p, r));
+// score bookkeeping: earned and possible points for the drill that's running
+const dkPts = (g, ph, e, p) => { const s = dks(g, ph); s.e += e; s.p += p; };
+
+/* Each drill: init() → its counters; start(g, ph, S) → phase state; step(g, dt, ph, S); hud(g, ph, S) → [main, sub];
+   auto(g, ph, S) the test bot; row(st) → result rows. */
+const DRILL = {
+  // ---- run / march in place: count arm pumps; the cadence should stay in the band ----
+  pump:{
+    init:() => ({ e:0, p:0, pumps:0, inBand:0, secs:0 }),
+    start:(g, ph) => ({ y:[null, null], dir:[1, 1], times:[], acc:0, cad:0 }),
+    step(g, dt, ph, S){
+      const st = dks(g, ph);
+      hands.forEach((h, i) => {
+        if (!h.valid) return;
+        const y = h.local.y - head.local.y;
+        if (S.y[i] == null){ S.y[i] = y; return; }
+        if (S.dir[i] > 0){ if (y > S.y[i]) S.y[i] = y; else if (y < S.y[i] - 0.09){ S.dir[i] = -1; S.y[i] = y; st.pumps++; S.times.push(g.t); if (st.pumps % 4 === 0) tone(110, 0.05, 'sine', 0.05, 0, audio.sfx); } }
+        else { if (y < S.y[i]) S.y[i] = y; else if (y > S.y[i] + 0.09){ S.dir[i] = 1; S.y[i] = y; } }
+      });
+      while (S.times.length && S.times[0] < g.t - 5) S.times.shift();
+      S.cad = S.times.length * 60 / Math.min(5, Math.max(1, g.t));   // arm swings per minute
+      S.acc += dt;
+      if (S.acc >= 1 && g.t > 3){
+        S.acc -= 1; st.secs++;
+        const ok = S.cad >= ph.lo, close = S.cad >= ph.lo * 0.75;
+        if (ok) st.inBand++;
+        dkPts(g, ph, ok ? 1 : close ? 0.5 : 0, 1);
+      }
+    },
+    hud:(g, ph, S) => [S.cad < ph.lo * 0.75 && g.t > 3 ? 'PUMP YOUR ARMS' : `${Math.round(S.cad)} PER MIN`, `${ph.easy ? 'Easy pace' : 'Keep it above'} ${ph.lo} · ${(dks(g, ph).pumps * 0.8 / 1000).toFixed(2)} km`],
+    auto(g, ph, S){ const k = Math.sin(g.clock * (ph.lo > 150 ? 13 : 9)); for (let i = 0; i < 2; i++) sim.handT[i].set(sim.head.x + (i ? 0.2 : -0.2), sim.head.y - 0.45 + (i ? k : -k) * 0.2, sim.head.z - 0.25); },
+    rows:(s) => [['Distance', `${(s.pumps * 0.8 / 1000).toFixed(2)} km`], ['Time at pace', `${s.inBand} of ${s.secs} s`]]
+  },
+
+  // ---- ambush: drop into the grass, wait, then spring up and strike ----
+  ambush:{
+    init:() => ({ e:0, p:0, n:0, ok:0, rt:[] }),
+    start:() => ({ st:'cue', t:0 }),
+    step(g, dt, ph, S){
+      const st = dks(g, ph), y = head.local.y, H = g.H, o = KIT.orbs[0];
+      S.t += dt;
+      if (S.st === 'cue'){ setMsg('DOWN IN THE GRASS', '#a8d46a', 1, 1); S.st = 'down'; S.t = 0; }
+      else if (S.st === 'down' && y < 0.8 * H){ S.st = 'hide'; S.t = 0; S.wait = (2 + Math.random() * 3) * g.travelMult; }
+      else if (S.st === 'hide'){
+        if (y > 0.87 * H){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); setMsg('SPOTTED · STAY LOW', '#ff9a3a', 1.2, 2); S.st = 'reset'; S.t = 0; }
+        else if (S.t > S.wait){
+          S.st = 'spring'; S.t = 0; sfx.horn();
+          orbAt(0, head.local.x + (Math.random() - 0.5) * 0.3, 0.88 * H, head.local.z - 0.5 * a3k(g), 0xff5a2a);
+          setMsg('NOW · UP AND STRIKE', '#ff5a2a', 1.2, 2);
+        }
+      } else if (S.st === 'spring'){
+        o.ring.visible = true; o.ring.scale.setScalar(1 + 1.5 * Math.max(0, 1 - S.t / 1.5)); o.ring.lookAt(head.world);
+        const hi = touched(o, o.o.position, 0.14);
+        if (hi >= 0 && y > 0.86 * H){
+          st.n++; st.ok++; st.rt.push(S.t); dkPts(g, ph, 1, 1);
+          burst(o.o.position, 0xffc040, 16); sfx.hit(3, o.o.position); buzz(hi, 0.6, 60);
+          setMsg(`${Math.round(S.t * 1000)} MS · AMBUSH`, '#ffb84d', 1, 2); orbOff(o); S.st = 'reset'; S.t = 0;
+        } else if (S.t > 1.5 * g.travelMult){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); setMsg('TOO SLOW', '#ff9a3a', 1, 2); orbOff(o); S.st = 'reset'; S.t = 0; }
+      } else if (S.st === 'reset' && S.t > 1.2) S.st = 'cue';
+    },
+    hud:(g, ph, S) => [{ down:'GET DOWN', hide:'WAIT FOR IT…', spring:'STRIKE', reset:'RESET', cue:'GET DOWN' }[S.st], `Ambushes ${dks(g, ph).ok}/${dks(g, ph).n}`],
+    auto(g, ph, S){
+      sim.vy = 1.6; sim.headT.y = S.st === 'spring' || S.st === 'reset' ? g.H : 0.72 * g.H;
+      if (S.st === 'spring' && S.t > 0.35) sim.handT[1].copy(KIT.orbs[0].o.position);
+    },
+    rows:(s) => [['Ambushes sprung', `${s.ok} of ${s.n}`]]
+  },
+
+  // ---- haul supplies: lift the crate from low on one side, carry it across, stack it high on the other ----
+  carry:{
+    init:() => ({ e:0, p:0, n:0, ok:0, m:0 }),
+    start:(g, ph) => ({ st:'spawn', side:1, t:0, hold:0, stacked:0 }),
+    step(g, dt, ph, S){
+      const st = dks(g, ph), H = g.H, k = spaceK(), c = KIT.crate;
+      S.t += dt;
+      if (S.st === 'spawn'){
+        S.side = -S.side; S.st = 'lift'; S.t = 0; S.hold = 0;
+        S.from = new THREE.Vector3(S.side * 0.5 * k, clamp(0.3 * H, 0.3, 0.55), -0.25);
+        S.to = new THREE.Vector3(-S.side * 0.5 * k, 0, -0.25); S.base = clamp(0.45 * H, 0.45, 0.8);
+        c.position.copy(S.from); c.rotation.set(0, 0, 0); c.visible = true;
+        KIT.pad.position.set(S.to.x, S.base, S.to.z); KIT.pad.visible = true;
+        KIT.stack.forEach((s, i) => { s.visible = i < S.stacked; s.position.set(S.to.x, S.base + 0.13 + i * 0.27, S.to.z); });
+        setMsg(`LIFT · ${S.side < 0 ? 'LEFT' : 'RIGHT'} SIDE · SQUAT DOWN`, '#ffb84d', 1.5, 1);
+      }
+      const top = () => PV.set(S.to.x, S.base + 0.13 + S.stacked * 0.27, S.to.z);
+      if (S.st === 'lift'){
+        const near = hands.filter(h => h.valid && h.local.distanceTo(c.position) < 0.28).length >= (handsOK() ? 2 : 1);
+        S.hold = near ? S.hold + dt : 0;
+        if (S.hold > 0.25){ S.st = 'carry'; S.t = 0; sfx.clank(); both([0.3, 40]); S.last = c.position.clone(); }
+        else if (S.t > 12){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); S.st = 'spawn'; }
+      } else if (S.st === 'carry'){
+        midHands(c.position); c.position.y -= 0.05;
+        st.m += c.position.distanceTo(S.last); S.last.copy(c.position);
+        top(); KIT.pad.material.opacity = 0.3 + 0.25 * Math.sin(g.clock * 8) ** 2;
+        if (handsOK() && hands[0].local.distanceTo(hands[1].local) > 0.65){ st.n++; dkPts(g, ph, 0, 1); sfx.thud(c.position); setMsg('DROPPED IT · BOTH HANDS', '#ff9a3a', 1.2, 2); S.st = 'spawn'; }
+        else if (c.position.distanceTo(PV) < 0.22){
+          st.n++; st.ok++; dkPts(g, ph, 1, 1); S.stacked = (S.stacked + 1) % 4;
+          sfx.clank(); burst(c.position, 0xffc040, 12); both([0.4, 50]); setMsg(`STACKED · ${st.ok} CRATES`, '#45d3cb', 1, 2);
+          tune.note('carry', S.t, 0, { ok:true }); S.st = 'spawn';
+        } else if (S.t > 14){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); S.st = 'spawn'; }
+      }
+    },
+    hud:(g, ph, S) => [S.st === 'carry' ? `STACK IT · ${S.to.x < 0 ? 'LEFT' : 'RIGHT'}` : 'LIFT WITH YOUR LEGS', `Crates ${dks(g, ph).ok} · carried ${Math.round(dks(g, ph).m)} m`],
+    auto(g, ph, S){
+      const c = KIT.crate;
+      if (S.st === 'lift'){ sim.headT.x = c.position.x * 0.6; sim.headT.y = clamp(c.position.y + 0.55, 0.65 * g.H, g.H); sim.handT[0].copy(c.position).x -= 0.1; sim.handT[1].copy(c.position).x += 0.1; }
+      if (S.st === 'carry'){ sim.headT.y = g.H; sim.headT.x = S.to.x * 0.6; const y = S.base + 0.13 + S.stacked * 0.27 + 0.05; sim.handT[0].set(S.to.x - 0.1, y, S.to.z); sim.handT[1].set(S.to.x + 0.1, y, S.to.z); }
+    },
+    rows:(s) => [['Crates stacked', `${s.ok} of ${s.n}`], ['Carried', `${Math.round(s.m)} m`]]
+  },
+
+  // ---- hold a pose: head in a band, hands on the lights, optionally still. ph.poses cycles every ph.each seconds ----
+  hold:{
+    init:() => ({ e:0, p:0, held:0, secs:0 }),
+    start:(g, ph) => ({ i:-1, t:0, ax:head.local.x, az:head.local.z, prev:head.local.clone(), sway:0, ram:4, okBand:true, okHands:true, okStill:true }),
+    step(g, dt, ph, S){
+      const st = dks(g, ph), H = g.H, k = a3k(g), poses = ph.poses, i = Math.min(poses.length - 1, Math.floor(g.t / ph.each));
+      const P = poses[i];
+      if (i !== S.i){
+        S.i = i; S.t = 0; KIT.orbs.forEach(orbOff);
+        (P.at || []).forEach(([x, y, z], j) => orbAt(j, S.ax + x * k, y * H, S.az + z * k, ph.hex || 0x45d3cb, 0.9));
+        setMsg(P.cue, '#45d3cb', 2, 2); if (i) sfx.beep();
+      }
+      S.t += dt;
+      // sway: smoothed horizontal head speed
+      const v = Math.hypot(head.local.x - S.prev.x, head.local.z - S.prev.z) / Math.max(dt, 1e-3); S.prev.copy(head.local);
+      S.sway += (v - S.sway) * Math.min(1, dt * 3);
+      const y = head.local.y / H;
+      S.okBand = !P.band || (y >= P.band[0] && y <= P.band[1]);
+      S.okHands = !P.at || handsAt(KIT.orbs.slice(0, P.at.length).map(o => o.o.position), 0.17);
+      S.okStill = !P.still || S.sway < P.still;
+      S.ok = S.okBand && S.okHands && S.okStill;
+      KIT.orbs.forEach(o => { if (o.on) o.m.emissiveIntensity = S.ok ? 1.4 : 0.5; });
+      if (S.t > 1.5){ st.secs += dt; if (S.ok) st.held += dt; dkPts(g, ph, S.ok ? dt : 0, dt); }
+      if (ph.rams){ S.ram -= dt; if (S.ram <= 0){ S.ram = 5 + Math.random() * 2; sfx.thud(PV.set(0, 1, -2)); both([S.ok ? 0.3 : 0.8, 120]); setMsg(S.ok ? 'THE GATE HOLDS' : 'BRACE · SHIELDS UP, SIT LOW', S.ok ? '#45d3cb' : '#ff9a3a', 1, 1); } }
+    },
+    hud(g, ph, S){
+      const P = ph.poses[Math.max(0, S.i)], left = Math.ceil(ph.each - S.t);
+      const fix = !S.okBand ? (head.local.y / g.H > P.band[1] ? 'LOWER' : 'A LITTLE HIGHER') : !S.okHands ? 'HANDS ON THE LIGHTS' : !S.okStill ? 'STEADY' : 'HOLD';
+      return [S.t < 1.5 ? P.cue : `${fix} · ${Math.max(0, left)}`, `${P.cue.charAt(0) + P.cue.slice(1).toLowerCase()} · held ${mmss(dks(g, ph).held)}`];
+    },
+    auto(g, ph, S){
+      const P = ph.poses[Math.max(0, S.i)];
+      if (P.band) sim.headT.y = g.H * (P.band[0] + P.band[1]) / 2;
+      sim.vy = 1.4;
+      KIT.orbs.forEach((o, j) => { if (o.on && j < 2) sim.handT[j].copy(o.o.position); });
+    },
+    rows:(s) => [[s.label || 'Holds', `${mmss(s.held)} of ${mmss(s.secs)}`]]
+  },
+
+  // ---- power strikes: punch the lights hard (hand speed at contact) ----
+  strike:{
+    init:() => ({ e:0, p:0, n:0, ok:0, soft:0, sp:[] }),
+    start:(g) => ({ cur:null, gap:0.8, last:-1, ax:head.local.x, az:head.local.z }),
+    step(g, dt, ph, S){
+      const st = dks(g, ph), o = KIT.orbs[0], k = a3k(g), thr = 2.6 * k;
+      if (!S.cur){
+        S.gap -= dt; if (S.gap > 0) return;
+        let n; do n = Math.floor(Math.random() * 6); while (n === S.last); S.last = n;
+        orbAt(0, S.ax + [-0.3, 0, 0.3][n % 3] * k, (n < 3 ? 0.97 : 0.8) * g.H, S.az - 0.55 * k, 0xff7a2a); o.ring.visible = true; o.t = 0; o.W = 1.6 * g.travelMult;
+        S.cur = o; return;
+      }
+      o.t += dt; o.ring.scale.setScalar(1 + 1.6 * (1 - clamp(o.t / o.W, 0, 1))); o.ring.lookAt(head.world);
+      const hi = touched(o, o.o.position, 0.14);
+      if (hi >= 0){
+        const v = hands[hi].speed; st.n++;
+        tune.note('strike', v, thr, { ok:v >= thr });
+        if (v >= thr){ st.ok++; st.sp.push(v); dkPts(g, ph, 1, 1); burst(o.o.position, 0xffc040, 18); shock(o.o.position, 0xffd36b, 0.8); sfx.hit(v, o.o.position); buzz(hi, 0.8, 70); setMsg(`${v.toFixed(1)} M/S`, '#ffb84d', 0.6, 0); }
+        else { st.soft++; dkPts(g, ph, 0.3, 1); sfx.thud(o.o.position); buzz(hi, 0.3, 40); setMsg('HARDER', '#ff9a3a', 0.6, 1); }
+        orbOff(o); S.cur = null; S.gap = 0.3 + Math.random() * 0.3;
+      } else if (o.t > o.W){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); orbOff(o); S.cur = null; S.gap = 0.4; }
+    },
+    hud:(g, ph, S) => { const s = dks(g, ph), m = mean3(s.sp); return ['STRIKE HARD', `Hard hits ${s.ok}/${s.n}${m ? ` · avg ${m.toFixed(1)} m/s` : ''}`]; },
+    auto(g, ph, S){ const o = KIT.orbs[0]; if (S.cur && o.t > 0.3) sim.handT[o.o.position.x < sim.head.x ? 0 : 1].copy(o.o.position).add(SV.set(0, 0, -0.25)); },
+    rows:(s) => [['Hard strikes', `${s.ok} of ${s.n}`], ['Strike speed', (Array.isArray(s.sp) ? mean3(s.sp) : s.sp) ? `${(+(Array.isArray(s.sp) ? mean3(s.sp) : s.sp)).toFixed(1)} m/s` : '–']]
+  },
+
+  // ---- the Reaping Dance: both hands to the high light, then a fast diagonal cut to the low light on the other side ----
+  chop:{
+    init:() => ({ e:0, p:0, n:0, ok:0 }),
+    start:(g) => ({ st:'set', side:1, t:0, ax:head.local.x, az:head.local.z }),
+    step(g, dt, ph, S){
+      const st = dks(g, ph), k = a3k(g), H = g.H, [hiO, loO] = KIT.orbs;
+      S.t += dt;
+      if (S.st === 'set'){
+        S.side = -S.side; S.st = 'high'; S.t = 0;
+        orbAt(0, S.ax + S.side * 0.38 * k, H + 0.12 * k, S.az - 0.35 * k, 0xffc040);
+        orbAt(1, S.ax - S.side * 0.32 * k, 0.5 * H, S.az - 0.35 * k, 0x45d3cb, 0.35);
+      } else if (S.st === 'high'){
+        if (handAt(hiO.o.position, 0.16)){ S.st = 'cut'; S.t = 0; orbSet(hiO, 0xffc040, 0.3); orbSet(loO, 0xffc040, 1); tone(660, 0.08, 'triangle', 0.08, 0, audio.sfx); }
+        else if (S.t > 4){ st.n++; dkPts(g, ph, 0, 1); S.st = 'set'; }
+      } else if (S.st === 'cut'){
+        const hi = touched(loO, loO.o.position, 0.17);
+        if (hi >= 0){
+          const fast = hands[hi].speed > 1.8; st.n++; if (fast) st.ok++; dkPts(g, ph, fast ? 1 : 0.4, 1);
+          emit(sparks, loO.o.position, 0xffc040, 16, 2, 1, 0.5); sfx.hit(hands[hi].speed, loO.o.position); buzz(hi, 0.6, 60);
+          setMsg(fast ? 'REAPED' : 'FASTER CUT', fast ? '#ffb84d' : '#ff9a3a', 0.6, 0); S.st = 'set';
+        } else if (S.t > 1.5){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); S.st = 'set'; }
+      }
+    },
+    hud:(g, ph, S) => [S.st === 'cut' ? 'CUT DOWN' : 'BOTH HANDS UP', `Reaping cuts ${dks(g, ph).ok}/${dks(g, ph).n}`],
+    auto(g, ph, S){ const [hiO, loO] = KIT.orbs; const t = S.st === 'cut' && S.t > 0.15 ? loO : hiO; for (let i = 0; i < 2; i++) sim.handT[i].copy(t.o.position).x += i ? 0.05 : -0.05; },
+    rows:(s) => [['Reaping cuts', `${s.ok} of ${s.n}`]]
+  },
+
+  // ---- Kravat blade turns: hands together, turn your trunk to touch the left light, then the right ----
+  twist:{
+    init:() => ({ e:0, p:0, turns:0 }),
+    start:(g) => ({ side:-1, ax:head.local.x, az:head.local.z, n:0 }),
+    step(g, dt, ph, S){
+      const st = dks(g, ph), k = a3k(g), y = 0.75 * g.H;
+      if (!KIT.orbs[0].on){ orbAt(0, S.ax - 0.5 * k, y, S.az - 0.15 * k); orbAt(1, S.ax + 0.5 * k, y, S.az - 0.15 * k); }
+      const want = KIT.orbs[S.side < 0 ? 0 : 1], other = KIT.orbs[S.side < 0 ? 1 : 0];
+      orbSet(want, 0xffc040, 1); orbSet(other, 0x45d3cb, 0.3);
+      const together = !handsOK() || hands[0].local.distanceTo(hands[1].local) < 0.25;
+      midHands(PV); if (!handsOK()) PV.copy(hands.find(h => h.valid)?.local || PV);
+      if (PV.distanceTo(want.o.position) < 0.17){
+        if (together){ st.turns++; S.n++; burst(want.o.position, 0xffc040, 8); tone(S.side < 0 ? 523 : 659, 0.1, 'triangle', 0.08, 0, audio.sfx); S.side = -S.side; }
+        else setMsg('HANDS TOGETHER · ONE BLADE', '#ff9a3a', 0.8, 1);
+      }
+    },
+    finish(g, ph, S){ const target = Math.round(ph.dur / (ph.easy ? 3 : 1.8)); dkPts(g, ph, Math.min(S.n, target), target); },
+    hud:(g, ph, S) => [`TURN ${S.side < 0 ? 'LEFT' : 'RIGHT'}`, `Blade turns ${S.n} of ${Math.round(ph.dur / (ph.easy ? 3 : 1.8))}`],
+    auto(g, ph, S){ const w = KIT.orbs[S.side < 0 ? 0 : 1]; if (w.on){ sim.handT[0].copy(w.o.position).x -= 0.06; sim.handT[1].copy(w.o.position).x += 0.06; } },
+    rows:(s) => [['Blade turns', s.turns]]
+  },
+
+  // ---- boss: Pax. He sweeps his axe (duck), chops overhead (slip), grabs (shove him off); each save opens his guard for a counter ----
+  pax:{
+    init:() => ({ e:0, p:0, att:0, def:0, counters:0, won:false }),
+    start(g, ph){ const s = clamp(g.H / 1.6, 0.7, 1.15) * 1.2; KIT.pax.position.set(0, 0, -1.6); KIT.pax.scale.setScalar(s); KIT.pax.visible = true; mat.holo.uniforms.color.value.setHex(0xa02a18); setMsg('PAX AU TELEMANUS', '#ff5a2a', 2.5, 2); sfx.roar(KIT.pax.position); return { st:'idle', t:0, next:2.5, hp:10, aim:new THREE.Vector3(), from:new THREE.Vector3() }; },
+    step(g, dt, ph, S){
+      const st = dks(g, ph), H = g.H, sc = KIT.pax.scale.x, chest = PV.set(0, 1.2 * sc, KIT.pax.position.z + 0.25 * sc);
+      S.t += dt;
+      const fail = (txt) => { dkPts(g, ph, 0, 3); emit(sparks, head.local, 0xff3020, 14, 2, 1, 0.4); sfx.thud(head.local); both([0.8, 150]); setMsg(txt, '#ff3b2f', 1.1, 2); S.st = 'recover'; S.t = 0; KIT.sweep.visible = KIT.axe.visible = false; KIT.grab.forEach(m => { m.visible = false; }); };
+      const save = (txt) => { st.def++; S.st = 'open'; S.t = 0; sfx.good(); setMsg(txt + ' · HIT HIS CHEST', '#45d3cb', 1.2, 2); KIT.sweep.visible = KIT.axe.visible = false; KIT.grab.forEach(m => { m.visible = false; }); orbAt(0, chest.x, chest.y, chest.z + 0.1, 0xffc040); KIT.orbs[0].ring.visible = true; };
+      if (S.st === 'idle'){
+        if (S.t > S.next){ S.att = ['sweep', 'chop', 'grab'][Math.floor(Math.random() * 3)]; S.st = 'tell'; S.t = 0; st.att++; S.W = 0.9 * g.travelMult;
+          if (S.att === 'sweep'){ KIT.sweep.visible = true; KIT.sweep.position.set(0, 0.93 * H, KIT.pax.position.z + 0.3); setMsg('AXE · DUCK', '#ff5a2a', S.W, 2); }
+          if (S.att === 'chop'){ KIT.axe.visible = true; setMsg('OVERHEAD · SLIP', '#ff5a2a', S.W, 2); }
+          if (S.att === 'grab'){ KIT.grab.forEach(m => { m.visible = true; }); setMsg('HE GRABS · SHOVE', '#ff5a2a', S.W + 0.6, 2); }
+          tone(98, S.W, 'sawtooth', 0.08, 70, audio.at(KIT.pax.position));
+        }
+      } else if (S.st === 'tell'){
+        const u = S.t / S.W;
+        if (S.att === 'sweep') KIT.sweep.material.opacity = 0.35 + 0.5 * Math.sin(S.t * 20) ** 2;
+        if (S.att === 'chop'){ if (S.t < S.W - 0.25) S.aim.copy(head.local); KIT.axe.position.set(0.55 * sc, 1.45 * sc + 0.25 * u, KIT.pax.position.z + 0.2); KIT.axe.rotation.set(-0.4 - u * 0.8, 0, 0); }
+        if (S.att === 'grab'){ KIT.grab.forEach((m, i) => m.position.set((i ? 0.22 : -0.22) + head.local.x * u, 1.25 * sc + (head.local.y - 0.25 - 1.25 * sc) * u, KIT.pax.position.z + 0.3 + (head.local.z - 0.35 - KIT.pax.position.z - 0.3) * u)); if (S.t > 0.25 && hands.filter(h => h.valid && h.speed > 1.6 && h.local.z < head.local.z - 0.2).length >= (handsOK() ? 2 : 1)) return save('SHOVED OFF'); }
+        if (S.t >= S.W){ S.st = 'strike'; S.t = 0; S.from.copy(KIT.axe.position); }
+      } else if (S.st === 'strike'){
+        if (S.att === 'sweep'){
+          const z = KIT.pax.position.z + 0.3 + (head.local.z + 0.4 - KIT.pax.position.z - 0.3) * clamp(S.t / 0.45, 0, 1);
+          KIT.sweep.position.z = z;
+          if (z >= head.local.z){ const d = head.local.y / H; tune.note('paxDuck', d, 0.86); return d < 0.86 ? save('DUCKED') : fail('AXE CAUGHT YOU · DUCK'); }
+        }
+        if (S.att === 'chop'){
+          const u = clamp(S.t / 0.22, 0, 1); KIT.axe.position.lerpVectors(S.from, SV.copy(S.aim).add(WP.set(0, 0.3, 0)), u); KIT.axe.rotation.x = -1.2 - u * 1.2;
+          if (u >= 1){ const off = Math.hypot(head.local.x - S.aim.x, head.local.z - S.aim.z); tune.note('paxSlip', off, 0.18); return off >= 0.18 ? save('SLIPPED') : fail('CHOPPED · MOVE YOUR HEAD'); }
+        }
+        if (S.att === 'grab') return fail('HE HAS YOU · SHOVE HARDER');
+      } else if (S.st === 'open'){
+        const o = KIT.orbs[0]; o.ring.scale.setScalar(1 + 1.5 * Math.max(0, 1 - S.t / 1.4)); o.ring.lookAt(head.world);
+        const hi = touched(o, o.o.position, 0.16);
+        if (hi >= 0 && hands[hi].speed > 1.6){
+          st.counters++; S.hp--; dkPts(g, ph, 3, 3); orbOff(o);
+          mat.holo.uniforms.color.value.setHex(0xff8a3a); burst(o.o.position, 0xffc040, 22); shock(o.o.position, 0xffd36b, 1); sfx.hit(4, o.o.position); buzz(hi, 1, 90);
+          if (S.hp <= 0){ st.won = true; S.st = 'down'; S.t = 0; sfx.roar(KIT.pax.position); setMsg('PAX YIELDS', '#ffb84d', 4, 3); g.t = Math.max(g.t, ph.dur - 4); return; }
+          setMsg(`COUNTER · ${S.hp} TO GO`, '#ffb84d', 0.9, 1); S.st = 'recover'; S.t = 0;
+        } else if (S.t > 1.4 * g.travelMult){ dkPts(g, ph, 1, 3); orbOff(KIT.orbs[0]); S.st = 'recover'; S.t = 0; setMsg('COUNTER FASTER', '#ff9a3a', 0.8, 1); }
+      } else if (S.st === 'recover'){
+        if (S.t > 0.4) mat.holo.uniforms.color.value.setHex(0xa02a18);
+        if (S.t > 0.7){ S.st = 'idle'; S.t = 0; S.next = (0.9 + Math.random() * 0.8) * g.travelMult; }
+      } else if (S.st === 'down'){ KIT.pax.position.y = -Math.min(0.5, S.t * 0.3); KIT.pax.rotation.x = -Math.min(0.5, S.t * 0.3); }
+    },
+    finish(){ KIT.pax.position.y = 0; KIT.pax.rotation.x = 0; },
+    hud:(g, ph, S) => [{ idle:'WATCH HIS AXE', tell:{ sweep:'DUCK', chop:'SLIP', grab:'SHOVE' }[S.att], strike:{ sweep:'DUCK', chop:'SLIP', grab:'SHOVE' }[S.att], open:'HIT HIS CHEST', recover:'RESET', down:'PAX YIELDS' }[S.st], `Pax ${'■'.repeat(Math.max(0, S.hp))}${'□'.repeat(10 - Math.max(0, S.hp))} · saves ${dks(g, ph).def}/${dks(g, ph).att}`],
+    auto(g, ph, S){
+      sim.vy = 2.5; sim.headT.y = g.H; sim.headT.x = 0;
+      if (S.st === 'tell' && S.att === 'sweep' && S.t > S.W - 0.4) sim.headT.y = 0.75 * g.H;
+      if (S.st === 'strike' && S.att === 'sweep') sim.headT.y = 0.75 * g.H;
+      if ((S.st === 'tell' && S.att === 'chop' && S.t > S.W - 0.2) || (S.st === 'strike' && S.att === 'chop')) sim.headT.x = 0.35;
+      if (S.st === 'tell' && S.att === 'grab' && S.t > 0.3){ const f = Math.floor(g.clock * 4) % 2; for (let i = 0; i < 2; i++) sim.handT[i].set(sim.head.x + (i ? 0.2 : -0.2), sim.head.y - 0.3, sim.head.z - (f ? 0.75 : 0.15)); }
+      if (S.st === 'open' && S.t > 0.25) sim.handT[1].copy(KIT.orbs[0].o.position).add(SV.set(0, 0, -0.3));
+    },
+    rows:(s) => [['Pax’s attacks survived', `${s.def} of ${s.att}`], ['Counters landed', `${s.counters} of 10`], ['Pax', s.won ? 'Yielded' : 'Still standing']]
+  },
+
+  // ---- breathing with the light: raise your arms as it grows (in 4), lower them as it shrinks (out 6) ----
+  breathe:{
+    init:() => ({ e:0, p:0, ok:0, n:0 }),
+    start:(g) => { const o = orbAt(0, head.local.x, 0.8 * g.H, head.local.z - 0.7, 0x8ad8ff, 0.6); return { o, ph:'in', t:0, good:true }; },
+    step(g, dt, ph, S){
+      const st = dks(g, ph), IN = 4, OUT = 6; S.t += dt;
+      const u = S.ph === 'in' ? S.t / IN : 1 - S.t / OUT;
+      S.o.core.scale.setScalar(1 + 2.2 * clamp(u, 0, 1)); S.o.glow.scale.setScalar(0.24 + 0.5 * clamp(u, 0, 1));
+      const hy = hands.filter(h => h.valid).map(h => h.local.y - head.local.y);
+      if (hy.length && S.t > (S.ph === 'in' ? 2.5 : 3.5)){ const up = Math.min(...hy) > -0.3, down = Math.max(...hy) < -0.5; if (S.ph === 'in' ? !up : !down) S.good = false; }
+      if (S.ph === 'in' && S.t >= IN){ S.ph = 'out'; S.t = 0; S.goodIn = S.good; S.good = true; tone(220, 0.6, 'sine', 0.05, 0, audio.sfx); }
+      else if (S.ph === 'out' && S.t >= OUT){ st.n++; const ok = S.goodIn && S.good; if (ok) st.ok++; dkPts(g, ph, ok ? 1 : 0.4, 1); S.ph = 'in'; S.t = 0; S.good = true; tone(330, 0.6, 'sine', 0.05, 0, audio.sfx); }
+    },
+    hud:(g, ph, S) => [S.ph === 'in' ? `BREATHE IN · ARMS UP · ${Math.ceil(4 - S.t)}` : `BREATHE OUT · ARMS DOWN · ${Math.ceil(6 - S.t)}`, `Breaths with the light ${dks(g, ph).ok}/${dks(g, ph).n}`],
+    auto(g, ph, S){ const up = S.ph === 'in'; for (let i = 0; i < 2; i++) sim.handT[i].set(sim.head.x + (i ? 0.35 : -0.35), sim.head.y + (up ? 0.1 : -0.75), sim.head.z - 0.1); },
+    rows:(s) => [['Breaths in time', `${s.ok} of ${s.n}`]]
+  },
+
+  // ---- the bow: front arm out toward the deer, back hand to your cheek, hold steady to loose ----
+  bow:{
+    init:() => ({ e:0, p:0, n:0, ok:0 }),
+    start:() => ({ st:'spawn', t:0, hold:0, side:1 }),
+    step(g, dt, ph, S){
+      const st = dks(g, ph), dr = KIT.deer; S.t += dt;
+      if (S.st === 'spawn'){
+        S.side = -S.side; S.ang = S.side * (0.15 + Math.random() * 0.45); S.st = 'draw'; S.t = 0; S.hold = 0;
+        dr.position.set(Math.sin(S.ang) * 4.5, 0, -Math.cos(S.ang) * 4.5); dr.rotation.y = S.ang + Math.PI / 2 * (Math.random() < 0.5 ? 1 : -1); dr.scale.setScalar(1.15); dr.visible = true;
+        mat.holo.uniforms.color.value.setHex(0x45d3cb); setMsg(`DEER · ${S.side < 0 ? 'LEFT' : 'RIGHT'}`, '#45d3cb', 1.5, 1);
+      }
+      if (S.st === 'draw'){
+        const hv = hands.filter(h => h.valid);
+        let front = null, back = null;
+        if (hv.length === 2){ const d0 = hands[0].local.distanceTo(head.local), d1 = hands[1].local.distanceTo(head.local); front = d0 > d1 ? hands[0] : hands[1]; back = front === hands[0] ? hands[1] : hands[0]; }
+        S.drawn = false;
+        if (front){
+          SV.subVectors(front.local, head.local); const reach = SV.length();
+          const bear = Math.atan2(SV.x, -SV.z), want = Math.atan2(dr.position.x - head.local.x, -(dr.position.z - head.local.z));
+          S.aimErr = Math.abs(bear - want); S.reach = reach;
+          S.drawn = reach > 0.42 * a3k(g) && S.aimErr < 0.26 && back.local.distanceTo(head.local) < 0.27 && Math.abs(SV.y) < 0.3;
+          KIT.bow.visible = KIT.string.visible = true; KIT.bow.position.copy(front.local); KIT.bow.lookAt(PV.copy(front.local).add(SV.normalize()));
+          const p = KIT.string.geometry.attributes.position; KIT.bow.updateMatrixWorld();
+          const top = WP.set(-0.06, 0.37, -0.23).applyMatrix4(KIT.bow.matrix); p.setXYZ(0, top.x, top.y, top.z);
+          p.setXYZ(1, S.drawn ? back.local.x : front.local.x, S.drawn ? back.local.y : front.local.y, S.drawn ? back.local.z : front.local.z);
+          const bot = WP.set(-0.06, -0.37, -0.23).applyMatrix4(KIT.bow.matrix); p.setXYZ(2, bot.x, bot.y, bot.z); p.needsUpdate = true;
+          S.front = front;
+        }
+        const steady = S.drawn && S.front.speed < 0.35;
+        S.hold = steady ? S.hold + dt : Math.max(0, S.hold - dt * 2);
+        if (S.hold >= 2.5){
+          st.n++; st.ok++; dkPts(g, ph, 1, 1); S.st = 'fly'; S.t = 0; KIT.arrow.visible = true; KIT.arrow.position.copy(S.front.local); KIT.arrow.lookAt(dr.position.x, 1.1, dr.position.z);
+          noiseHit(0.15, 0.1, 2400, 'bandpass', audio.sfx); buzz(0, 0.5, 40); buzz(1, 0.5, 40);
+        } else if (S.t > 9){ st.n++; dkPts(g, ph, 0, 1); setMsg('THE DEER BOLTS', '#ff9a3a', 1.2, 2); S.st = 'bolt'; S.t = 0; }
+      } else if (S.st === 'fly'){
+        KIT.arrow.position.lerp(PV.set(dr.position.x, 1.1, dr.position.z), Math.min(1, dt * 9));
+        if (S.t > 0.45){ KIT.arrow.visible = false; burst(PV.set(dr.position.x, 1.1, dr.position.z), 0x8afff4, 18); sfx.good(); setMsg('CLEAN SHOT · DINNER', '#45d3cb', 1.2, 2); S.st = 'bolt'; S.t = 0; }
+      } else if (S.st === 'bolt'){ KIT.bow.visible = KIT.string.visible = false; dr.scale.setScalar(Math.max(0.01, 1.15 - S.t * 1.6)); if (S.t > 1.4){ dr.visible = false; S.st = 'spawn'; } }
+    },
+    hud(g, ph, S){ return [S.st === 'draw' ? (S.drawn ? `HOLD · ${Math.max(0, 2.5 - S.hold).toFixed(1)}` : S.reach < 0.42 ? 'ARM OUT TO THE DEER' : S.aimErr > 0.26 ? 'AIM AT THE DEER' : 'DRAW TO YOUR CHEEK') : S.st === 'fly' ? 'LOOSE' : 'NEXT DEER', `Deer ${dks(g, ph).ok}/${dks(g, ph).n} · draw with your ${S.side < 0 ? 'left' : 'right'} arm out`]; },
+    auto(g, ph, S){
+      if (S.st !== 'draw') return;
+      const dr = KIT.deer, f = S.side < 0 ? 0 : 1; SV.set(dr.position.x - sim.head.x, 0, dr.position.z - sim.head.z).normalize().multiplyScalar(0.6);
+      sim.handT[f].copy(sim.head).add(SV); sim.handT[1 - f].copy(sim.head).add(WP.set(f ? -0.12 : 0.12, -0.05, 0.05));
+    },
+    rows:(s) => [['Steady draws', `${s.ok} of ${s.n}`]]
+  },
+
+  // ---- stalking: creep to the lit tile, low and slow; moving fast snaps a twig ----
+  stalk:{
+    init:() => ({ e:0, p:0, n:0, ok:0 }),
+    start:() => { kTiles(); return { st:'gap', t:0, gap:1, tile:-1, prev:head.local.clone(), v:0 }; },
+    step(g, dt, ph, S){
+      const st = dks(g, ph), H = g.H; S.t += dt;
+      const v = Math.hypot(head.local.x - S.prev.x, head.local.z - S.prev.z) / Math.max(dt, 1e-3); S.prev.copy(head.local); S.v += (v - S.v) * Math.min(1, dt * 4);
+      const dist = (i) => { kTileAt(i, PV); return Math.hypot(head.local.x - PV.x, head.local.z - PV.z); };
+      if (S.st === 'gap'){ S.gap -= dt; if (S.gap <= 0){ let n; do n = Math.floor(Math.random() * 9); while (n === 4 || n === S.tile); S.tile = n; kTiles(n, 0x8ad8ff); S.st = 'out'; S.t = 0; setMsg(`CREEP ${kName(n)} · LOW AND SLOW`, '#8ad8ff', 1.5, 1); } }
+      else if (S.st === 'out' || S.st === 'back'){
+        const target = S.st === 'out' ? S.tile : 4;
+        if (S.v > 0.6){ st.n += S.st === 'out' ? 1 : 0; if (S.st === 'out') dkPts(g, ph, 0, 1); sfx.miss(); setMsg('SNAP · A TWIG · SLOWER', '#ff9a3a', 1.2, 2); kTiles(); S.st = 'reset'; S.t = 0; }
+        else if (dist(target) < 0.2 && head.local.y < 0.92 * H){
+          if (S.st === 'out'){ st.n++; st.ok++; dkPts(g, ph, 1, 1); sfx.good(); setMsg('UNSEEN · CREEP BACK', '#45d3cb', 1, 1); kTiles(4, 0x8ad8ff); S.st = 'back'; S.t = 0; }
+          else { kTiles(); S.st = 'gap'; S.gap = 0.8; }
+        } else if (dist(target) < 0.2) setMsg('LOWER · STAY HIDDEN', '#ff9a3a', 0.5, 0);
+        else if (S.t > 9){ if (S.st === 'out'){ st.n++; dkPts(g, ph, 0, 1); } kTiles(); S.st = 'reset'; S.t = 0; }
+      } else if (S.st === 'reset' && (dist(4) < 0.2 || S.t > 4)){ kTiles(); S.st = 'gap'; S.gap = 0.8; }
+    },
+    hud:(g, ph, S) => [S.st === 'out' ? `CREEP ${kName(S.tile)}` : S.st === 'back' ? 'CREEP BACK' : S.st === 'reset' ? 'BACK TO THE MIDDLE' : 'LISTEN…', `Unseen ${dks(g, ph).ok}/${dks(g, ph).n} · knees bent, slow steps`],
+    auto(g, ph, S, dt){ sim.headT.y = 0.85 * g.H; sim.vy = 1; const t = S.st === 'out' ? S.tile : 4; kTileAt(t, PV); const k = 0.35 * dt; sim.headT.x = sim.head.x + clamp(PV.x - sim.head.x, -k, k); sim.headT.z = sim.head.z + clamp(PV.z - sim.head.z, -k, k); },
+    rows:(s) => [['Stalks unseen', `${s.ok} of ${s.n}`]]
+  },
+
+  // ---- the trunk walk: heel to toe along the line, forward then backward, without stepping off ----
+  line:{
+    init:() => ({ e:0, p:0, n:0, ok:0 }),
+    start:() => { const k = spaceK(); KIT.line.visible = true; return { st:'toStart', t:0, zA:0.45 * k, zB:-0.65 * k, worst:0 }; },
+    step(g, dt, ph, S){
+      const st = dks(g, ph), x = head.local.x, z = head.local.z; S.t += dt;
+      KIT.line.position.set(0, 0.04, (S.zA + S.zB) / 2); KIT.line.scale.z = S.zA - S.zB + 0.25;
+      if (S.st === 'toStart'){ if (Math.abs(x) < 0.1 && z > S.zA - 0.1){ S.st = 'fwd'; S.t = 0; S.worst = 0; setMsg('HEEL TO TOE · FORWARD', '#ffb84d', 1.5, 1); } return; }
+      S.worst = Math.max(S.worst, Math.abs(x));
+      mat.trunk.emissive.setHex(Math.abs(x) > 0.1 ? 0xff3020 : 0xffa040); mat.trunk.emissiveIntensity = Math.abs(x) > 0.1 ? 0.6 : 0.15;
+      const end = S.st === 'fwd' ? z < S.zB : z > S.zA;
+      if (Math.abs(x) > 0.15){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); both([0.5, 80]); setMsg('OFF THE TRUNK · BACK TO THE START', '#ff9a3a', 1.4, 2); S.st = 'toStart'; S.t = 0; }
+      else if (end && S.t < 2.5){ st.n++; dkPts(g, ph, 0.4, 1); setMsg('SLOWER · HEEL TO TOE', '#ff9a3a', 1.3, 2); S.st = S.st === 'fwd' ? 'bwd' : 'fwd'; S.t = 0; }
+      else if (end){ st.n++; st.ok++; dkPts(g, ph, 1, 1); sfx.good(); S.st = S.st === 'fwd' ? 'bwd' : 'fwd'; S.t = 0; S.worst = 0; setMsg(S.st === 'bwd' ? 'NOW BACKWARD · TOE TO HEEL' : 'FORWARD AGAIN', '#45d3cb', 1.3, 1); }
+      else if (S.t > 16){ st.n++; dkPts(g, ph, 0, 1); S.st = 'toStart'; }
+    },
+    hud:(g, ph, S) => [S.st === 'toStart' ? 'STAND ON THE NEAR END' : S.st === 'fwd' ? 'FORWARD · HEEL TO TOE' : 'BACKWARD · TOE TO HEEL', `Trunk crossings ${dks(g, ph).ok}/${dks(g, ph).n} · eyes ahead, arms out`],
+    auto(g, ph, S, dt){ sim.headT.x = 0; sim.headT.y = g.H; const z = S.st === 'fwd' ? S.zB - 0.1 : S.st === 'bwd' ? S.zA + 0.1 : S.zA + 0.02; sim.headT.z = sim.head.z + clamp(z - sim.head.z, -0.35 * dt, 0.35 * dt); },
+    rows:(s) => [['Trunk crossings', `${s.ok} of ${s.n}`]]
+  },
+
+  // ---- climb: grab the high hold, pull it down past your chin; alternate hands ----
+  climb:{
+    init:() => ({ e:0, p:0, pulls:0 }),
+    start:(g) => ({ side:-1, st:'reach', t:0, n:0, ax:head.local.x, az:head.local.z }),
+    step(g, dt, ph, S){
+      const st = dks(g, ph), H = g.H, k = a3k(g), o = KIT.orbs[0]; S.t += dt;
+      if (S.st === 'reach'){
+        if (!o.on){ orbAt(0, S.ax + S.side * 0.2 * k, H + 0.28 * k, S.az - 0.2 * k, 0xffc040); S.t = 0; }
+        const hi = touched(o, o.o.position, 0.15);
+        if (hi >= 0){ S.st = 'pull'; S.hand = hi; S.t = 0; orbSet(o, 0x45d3cb, 0.5); sfx.clank(); }
+      } else if (S.st === 'pull'){
+        o.o.position.copy(hands[S.hand].local);
+        if (hands[S.hand].local.y < head.local.y - 0.3){ st.pulls++; S.n++; burst(o.o.position, 0xffc040, 8); buzz(S.hand, 0.4, 40); tone(392 + 40 * (S.n % 5), 0.08, 'triangle', 0.07, 0, audio.sfx); orbOff(o); S.side = -S.side; S.st = 'reach'; }
+        else if (S.t > 2.5){ orbOff(o); S.st = 'reach'; }
+      }
+    },
+    finish(g, ph, S){ const target = Math.round(ph.dur / 1.6); dkPts(g, ph, Math.min(S.n, target), target); },
+    hud:(g, ph, S) => [S.st === 'reach' ? `REACH ${S.side < 0 ? 'LEFT' : 'RIGHT'}` : 'PULL DOWN', `Pulls ${S.n} of ${Math.round(ph.dur / 1.6)} · up the wall`],
+    auto(g, ph, S){ const o = KIT.orbs[0]; const i = S.side < 0 ? 0 : 1; if (S.st === 'reach' && o.on) sim.handT[i].copy(o.o.position); if (S.st === 'pull') sim.handT[S.hand].set(sim.head.x, sim.head.y - 0.5, sim.head.z - 0.2); },
+    rows:(s) => [['Wall pulls', s.pulls]]
+  }
+};
+
+/* ---- worlds for Acts 4–7 (VR only; mixed reality shows just the kit) ---- */
+mat.meadow = new THREE.MeshStandardMaterial({ color:0x5c6a34, roughness:1 });
+mat.grass = new THREE.MeshStandardMaterial({ color:0x8a9446, roughness:0.9, side:THREE.DoubleSide });
+mat.hill = new THREE.MeshStandardMaterial({ color:0x45523e, roughness:1 });
+mat.fortStone = new THREE.MeshStandardMaterial({ color:0x6a625a, roughness:0.95 });
+mat.sun = new THREE.SpriteMaterial({ map:TX.glow, color:0xffd0a0, blending:add, depthWrite:false, transparent:true, fog:false });
+mat.ash = new THREE.MeshStandardMaterial({ color:0x1e1814, roughness:1 });
+mat.char = new THREE.MeshStandardMaterial({ color:0x0e0b09, roughness:0.95 });
+mat.ember = new THREE.PointsMaterial({ color:0xff8a3a, size:0.05, transparent:true, opacity:0.9, blending:add, depthWrite:false });
+mat.fireGlow = new THREE.SpriteMaterial({ map:TX.glow, color:0xff7a2a, blending:add, depthWrite:false, transparent:true });
+mat.snowGround = new THREE.MeshStandardMaterial({ color:0xe6ecf2, roughness:0.85, emissive:0x9aa6b8, emissiveIntensity:0.55 });
+mat.pine = new THREE.MeshStandardMaterial({ color:0x1f3b2c, roughness:0.9 });
+mat.bark = new THREE.MeshStandardMaterial({ color:0x3a2a1e, roughness:1 });
+mat.flake = new THREE.PointsMaterial({ color:0xffffff, size:0.035, transparent:true, opacity:0.85, depthWrite:false });
+mat.keepStone = new THREE.MeshStandardMaterial({ color:0x4c4a4e, roughness:0.95 });
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+const ringPos = (r0, r1) => { const a = Math.random() * Math.PI * 2, r = Math.sqrt(rnd(r0 * r0, r1 * r1)); return [Math.sin(a) * r, Math.cos(a) * r]; };
+function driftPts(n, w, h, m){
+  const p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++){ p[i * 3] = rnd(-w, w); p[i * 3 + 1] = rnd(0, h); p[i * 3 + 2] = rnd(-w, w); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const pts = new THREE.Points(geo, m); pts.frustumCulled = false; pts.userData = { w, h }; return pts;
+}
+
+// Act 4: the highlands at dawn, long grass, far hills and a fort on the skyline
+const W4 = (() => {
+  const g = new THREE.Group(); g.visible = false; playRoot.add(g);
+  const gr = new THREE.Mesh(new THREE.CircleGeometry(80, 48), mat.meadow); gr.rotation.x = -Math.PI / 2; g.add(gr);
+  const blade = new THREE.PlaneGeometry(0.05, 0.45).translate(0, 0.22, 0), N = 2600;
+  const grass = new THREE.InstancedMesh(blade, mat.grass, N), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
+  for (let i = 0; i < N; i++){ const [x, z] = ringPos(1.9, 16); const s = rnd(0.6, 1.5); M.compose(SV.set(x, 0, z), Q.setFromEuler(E.set(rnd(-0.2, 0.2), rnd(0, 6.3), rnd(-0.2, 0.2))), WP.set(s, s * rnd(0.7, 1.4), s)); grass.setMatrixAt(i, M); }
+  g.add(grass);
+  for (let i = 0; i < 9; i++){ const a = i / 9 * Math.PI * 2 + 0.3, r = rnd(45, 60), h = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8), mat.hill); h.position.set(Math.sin(a) * r, -2, Math.cos(a) * r); h.scale.set(rnd(16, 26), rnd(5, 9), rnd(16, 26)); g.add(h); }
+  const fort = new THREE.Group(); fort.position.set(10, 0, -40); fort.rotation.y = -0.25; g.add(fort);
+  const keep = new THREE.Mesh(new THREE.BoxGeometry(14, 5, 6), mat.fortStone); keep.position.y = 2.5; fort.add(keep);
+  for (const x of [-7.5, 7.5]){ const t = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.8, 8, 12), mat.fortStone); t.position.set(x, 4, 0); fort.add(t); }
+  for (let i = 0; i < 7; i++){ const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 0.9), mat.fortStone); b.position.set(-6 + i * 2, 5.4, 2.6); fort.add(b); }
+  const sun = new THREE.Sprite(mat.sun); sun.position.set(-25, 5, -70); sun.scale.setScalar(30); g.add(sun);
+  return g;
+})();
+
+// Act 5: a burned clearing at night, charred trunks, embers drifting up, a moon
+const W5 = (() => {
+  const g = new THREE.Group(); g.visible = false; playRoot.add(g);
+  const gr = new THREE.Mesh(new THREE.CircleGeometry(60, 48), mat.ash); gr.rotation.x = -Math.PI / 2; g.add(gr);
+  for (let i = 0; i < 46; i++){
+    const [x, z] = ringPos(3.6, 18), h = rnd(2, 7), t = new THREE.Mesh(new THREE.CylinderGeometry(rnd(0.06, 0.14), rnd(0.15, 0.3), h, 7), mat.char);
+    t.position.set(x, h / 2 - 0.1, z); t.rotation.set(rnd(-0.18, 0.18), 0, rnd(-0.18, 0.18)); g.add(t);
+  }
+  for (const [x, z, s] of [[-6, -9, 3], [7, -12, 4], [-11, 4, 3.5], [9, 7, 3]]){ const f = new THREE.Sprite(mat.fireGlow); f.position.set(x, 0.6, z); f.scale.setScalar(s); g.add(f); }
+  const moon = new THREE.Sprite(mat.sun.clone()); moon.material.color.setHex(0xc8d8ff); moon.position.set(-20, 26, -55); moon.scale.setScalar(10); g.add(moon);
+  const emb = driftPts(260, 7, 6, mat.ember); g.add(emb); g.userData.rise = emb;
+  return g;
+})();
+
+// Acts 6 and 7: the Northwoods in winter, pines, snow falling; Act 7 adds the castle walls on the skyline
+const W6 = (() => {
+  const g = new THREE.Group(); g.visible = false; playRoot.add(g);
+  const gr = new THREE.Mesh(new THREE.CircleGeometry(70, 48), mat.snowGround); gr.rotation.x = -Math.PI / 2; g.add(gr);
+  const cone = new THREE.ConeGeometry(1, 1, 9), trunkG = new THREE.CylinderGeometry(0.1, 0.16, 1, 7);
+  for (let i = 0; i < 60; i++){
+    const [x, z] = ringPos(4.2, 24), s = rnd(0.8, 1.6), t = new THREE.Group(); t.position.set(x, 0, z); t.scale.setScalar(s); g.add(t);
+    const tr = new THREE.Mesh(trunkG, mat.bark); tr.position.y = 0.5; t.add(tr);
+    for (let k = 0; k < 3; k++){ const c = new THREE.Mesh(cone, k === 2 ? mat.snowGround : mat.pine); c.position.y = 1.4 + k * 1.1; c.scale.set(1.4 - k * 0.4, 2, 1.4 - k * 0.4); if (k === 2){ c.scale.multiplyScalar(0.45); c.position.y += 0.75; } t.add(c); }
+  }
+  const fire = new THREE.Sprite(mat.fireGlow); fire.position.set(-2.4, 0.35, -3.2); fire.scale.setScalar(1.6); g.add(fire); g.userData.fire = fire;
+  const walls = new THREE.Group(); walls.position.set(0, 0, -26); walls.visible = false; g.add(walls); g.userData.walls = walls;
+  const w = new THREE.Mesh(new THREE.BoxGeometry(60, 9, 2.5), mat.keepStone); w.position.y = 4.5; walls.add(w);
+  for (let i = 0; i < 24; i++){ const b = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1, 1), mat.keepStone); b.position.set(-29 + i * 2.5, 9.5, 0.8); walls.add(b); }
+  for (const x of [-18, -6, 6, 18]){ const t = new THREE.Sprite(mat.fireGlow); t.position.set(x, 7, 1.6); t.scale.setScalar(2); walls.add(t); }
+  const snow = driftPts(1300, 12, 9, mat.flake); g.add(snow); g.userData.fall = snow;
+  return g;
+})();
+const DK_WORLDS = [W4, W5, W6];
+
+function worldTick(g, dt){
+  for (const [w, key, v] of [[W5, 'rise', 0.5], [W6, 'fall', -0.7]]){
+    if (!w.visible) continue;
+    const pts = w.userData[key], a = pts.geometry.attributes.position, { w:ww, h } = pts.userData, t = g.clock;
+    for (let i = 0; i < a.count; i++){
+      let y = a.getY(i) + v * dt * (0.6 + (i % 7) * 0.08);
+      if (y < 0) y += h; else if (y > h) y -= h;
+      a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(t * 0.7 + i) * 0.12 * dt);
+    }
+    a.needsUpdate = true;
+  }
+  if (W6.visible) W6.userData.fire.scale.setScalar(1.5 + 0.2 * Math.sin(g.clock * 11) + 0.1 * Math.sin(g.clock * 23));
+}
+
+/* ---- the acts: plans and words ---- */
+const DESC = {
+  pump:'Run in place and pump your arms', ambush:'Crouch low in the grass. When it flashes, spring up and strike',
+  carry:'Squat to lift the crate, carry it across with both hands, stack it on the far side', strike:'Punch the lights hard: speed counts',
+  chop:'Both hands up to the gold light, then a fast cut down across to the low one', twist:'Hands together like one blade. Turn to the left light, then the right',
+  pax:'Duck his axe, slip his overhead chop, shove off his grab, then hit his chest', breathe:'Arms rise as the light grows, lower as it shrinks',
+  bow:'One arm out toward the deer, the other hand drawn to your cheek. Hold steady', stalk:'Creep to the lit tile with your knees bent, slowly',
+  line:'Walk heel to toe along the line, then back toe to heel', climb:'Reach up, grab the hold, pull it down past your chin. Alternate hands'
+};
+const PD = (drill, name, dur, x = {}) => ({ kind:'drill', drill, name, dur, ...x });
+const WALL = { cue:'SHIELDS UP · SIT LOW', band:[0.68, 0.9], at:[[-0.18, 0.72, -0.4], [0.18, 0.72, -0.4]] };
+const STRETCH = [
+  { cue:'REACH UP TALL', at:[[-0.15, 1.2, -0.1], [0.15, 1.2, -0.1]] },
+  { cue:'SIDE BEND LEFT', at:[[-0.45, 1.08, -0.05], [-0.28, 1.16, -0.05]] },
+  { cue:'SIDE BEND RIGHT', at:[[0.45, 1.08, -0.05], [0.28, 1.16, -0.05]] },
+  { cue:'FOLD FORWARD · HANDS LOW', at:[[-0.12, 0.45, -0.35], [0.12, 0.45, -0.35]] },
+  { cue:'ARMS WIDE · OPEN YOUR CHEST', at:[[-0.72, 0.85, 0.05], [0.72, 0.85, 0.05]] },
+  { cue:'REACH FORWARD · ROUND YOUR BACK', at:[[-0.1, 0.8, -0.62], [0.1, 0.8, -0.62]] },
+  { cue:'TWIST LEFT', at:[[-0.55, 0.78, 0.05], [-0.35, 0.78, -0.28]] },
+  { cue:'TWIST RIGHT', at:[[0.55, 0.78, 0.05], [0.35, 0.78, -0.28]] },
+  { cue:'DEEP SQUAT · HANDS TOGETHER', band:[0.5, 0.8], at:[[-0.06, 0.6, -0.3], [0.06, 0.6, -0.3]] },
+  { cue:'REACH UP TALL', at:[[-0.15, 1.2, -0.1], [0.15, 1.2, -0.1]] },
+  { cue:'ARMS WIDE · SLOW BREATHS', at:[[-0.72, 0.85, 0], [0.72, 0.85, 0]] }
+];
+const BAL = (side) => ({ cue:`STAND ON YOUR ${side} FOOT`, still:0.12, at:[[-0.6, 0.85, 0], [0.6, 0.85, 0]] });
+const HIDE = { cue:'DOWN IN THE SNOW · STAY STILL', band:[0.3, 0.74], still:0.12 };
+const pdur = (q, x, min = 12) => q ? Math.max(min, Math.round(x * 0.25)) : x;
+const statOf = (rec, k) => (rec.stats && rec.stats[k]) || {};
+const bestOf = (runs, f) => runs.length ? Math.max(...runs.map(f)) : null;
+
+const DACT = {
+  4:{ title:'Our Dominion', at:{ book:1, ch:25 }, bpm:128, hard:true, world:W4, color:'#a8d46a', fog:[0xd9a080, 0.014], hemi:0.95,
+      intro:'Endurance: about 23 minutes across the highlands, scored out of 1,000.',
+      plan(q){
+        const L = [PD('pump', 'Dawn march', pdur(q, 120), { lo:70, easy:true })], legs = q ? 1 : 3;
+        for (let i = 1; i <= legs; i++){ const t = legs > 1 ? ` · leg ${i}` : ''; L.push(PD('pump', 'Run the highlands' + t, pdur(q, 150), { lo:130 }), PD('ambush', 'Ambush in the grass' + t, pdur(q, 60, 20)), PD('carry', 'Haul supplies' + t, pdur(q, 75, 25))); }
+        for (const s of q ? [''] : ['', ' · again']) L.push(PD('hold', 'Hold the wall' + s, pdur(q, 45, 15), { key:'wall', label:'Wall held', poses:[WALL], each:999, rams:true }));
+        return L;
+      },
+      cells:(r) => [[`${((statOf(r, 'pump').pumps || 0) * 0.8 / 1000).toFixed(2)} km`, 'Distance marched'], [statOf(r, 'carry').ok || 0, 'Crates stacked'], [mmss(statOf(r, 'wall').held || 0), 'Wall held']],
+      verdict:(r) => r.score >= 850 ? 'Supplies stacked, the wall held, and you never stopped moving. That’s how you take a valley.' : r.score >= 600 ? 'A solid march. Keep the arms pumping between the drills and the score climbs.' : 'A long day in the highlands. Steady beats fast: keep moving and the score follows.',
+      jline:(r) => `${((statOf(r, 'pump').pumps || 0) * 0.8 / 1000).toFixed(2)} km · ${statOf(r, 'carry').ok || 0} crates`,
+      kpis:(runs) => [[bestOf(runs, r => (statOf(r, 'pump').pumps || 0) * 0.8 / 1000)?.toFixed(2) ?? '–', 'Longest march (km)'], [bestOf(runs, r => statOf(r, 'carry').ok || 0) ?? '–', 'Most crates'], [runs.length, 'Runs']],
+      note:'About 23 minutes, in the same clear square as Act 1. Three legs across the highlands: run in place pumping your arms, drop into the grass and spring an ambush, then squat to lift supply crates and stack them on the far side. It ends holding the wall: sit low with your shields up while the rams hit the gate. Counts as a hard day.' },
+  5:{ title:'The House of Rage', at:{ book:1, ch:31 }, bpm:124, hard:true, world:W5, color:'#ff7a3a', fog:[0x0e0b12, 0.045], hemi:0.4,
+      intro:'Power and core: about 13 minutes, and Pax at the end.',
+      plan(q){
+        const L = [PD('twist', 'Kravat warm-up', pdur(q, 60), { easy:true })], rounds = q ? 1 : 3;
+        for (let i = 1; i <= rounds; i++){ const t = rounds > 1 ? ` · ${['I', 'II', 'III'][i - 1]}` : ''; L.push(PD('strike', 'The night raid' + t, pdur(q, 45, 15)), PD('chop', 'The Reaping Dance' + t, pdur(q, 45, 15)), PD('twist', 'Kravat: blade turns' + t, pdur(q, 40, 15))); }
+        L.push(PD('pax', 'Pax au Telemanus', q ? 45 : 100, { theme:'boss' }));
+        return L;
+      },
+      cells:(r) => [[statOf(r, 'strike').sp ? `${statOf(r, 'strike').sp} m/s` : '–', 'Strike speed'], [`${statOf(r, 'pax').counters || 0} of 10`, 'Counters on Pax'], [statOf(r, 'pax').won ? 'Yielded' : 'Standing', 'Pax']],
+      verdict:(r) => statOf(r, 'pax').won ? 'Pax yields. Big, loud and beaten by speed and good feet.' : r.score >= 700 ? 'Strong rounds, but Pax is still standing. Duck early, counter fast.' : 'Pax is still standing. Power comes from your legs and hips: turn into every strike.',
+      jline:(r) => `Pax ${statOf(r, 'pax').won ? 'yielded' : 'standing'} · strikes ${statOf(r, 'strike').sp || '–'} m/s`,
+      kpis:(runs) => [[bestOf(runs, r => +statOf(r, 'strike').sp || 0) ? `${bestOf(runs, r => +statOf(r, 'strike').sp || 0)} m/s` : '–', 'Fastest strike average'], [runs.filter(r => statOf(r, 'pax').won).length, 'Times Pax yielded'], [runs.length, 'Runs']],
+      note:'About 13 minutes of power. Three rounds: punch the night-raid lights hard (speed counts), the Reaping Dance (both hands high, then a fast cut down across your body), and Kravat blade turns with your hands together. Then Pax: duck his axe, slip his overhead chop, shove off his grab, and hit his chest when his guard opens. Counts as a hard day.' },
+  6:{ title:'The Northwoods', at:{ book:1, ch:34 }, bpm:72, hard:false, world:W6, walls:false, color:'#8ad8ff', fog:[0x9aa6b6, 0.035], hemi:0.9,
+      intro:'An easy day: about 11 minutes of breathing, stretching and a quiet hunt.',
+      plan(q){
+        const each = q ? 5 : 15;
+        return [PD('breathe', 'The cave · breathe', pdur(q, 90, 20), { easy:true }), PD('hold', 'Stretch flow', STRETCH.length * each, { key:'stretch', label:'Stretch holds', poses:STRETCH, each, easy:true }),
+          PD('bow', 'The hunt', pdur(q, 150, 30)), PD('stalk', 'Quiet steps', pdur(q, 120, 25)), PD('breathe', 'Winter breath', pdur(q, 60, 20), { easy:true })];
+      },
+      cells:(r) => [[`${statOf(r, 'bow').ok || 0} of ${statOf(r, 'bow').n || 0}`, 'Deer taken'], [mmss(statOf(r, 'stretch').held || 0), 'Stretch holds'], [statOf(r, 'breathe').ok || 0, 'Breaths in time']],
+      verdict:(r) => r.score >= 800 ? 'Rested and fed. Easy days are how the hard ones get better.' : 'An easy day done is an easy day banked. Slow and steady is the whole point.',
+      jline:(r) => `easy day · ${statOf(r, 'bow').ok || 0} deer`,
+      kpis:(runs) => [[runs.reduce((a, r) => a + (statOf(r, 'bow').ok || 0), 0), 'Deer taken, all time'], [runs.length, 'Easy days'], [runs.length ? shortDate(runs[runs.length - 1].date) : '–', 'Last easy day']],
+      note:'An easy day, about 11 minutes. Breathe with the light, a slow stretch flow, then hunt: one arm out toward the deer, the other hand drawn to your cheek, and hold steady to loose. End with quiet stalking steps and slow breaths. Doesn’t count as a hard day.' },
+  7:{ title:'A Second Test', at:{ book:1, ch:36 }, bpm:100, hard:false, world:W6, walls:true, color:'#c8b8ff', fog:[0x2c3448, 0.03], hemi:0.6,
+      intro:'Balance and coordination: about 12 minutes in the snow.',
+      plan(q){
+        const L = [PD('pump', 'Walk the keep', pdur(q, 60, 15), { lo:70, easy:true })], rounds = q ? 1 : 2;
+        for (let i = 1; i <= rounds; i++){ const t = rounds > 1 ? ` · ${['I', 'II'][i - 1]}` : '', bal = pdur(q, 30, 10);
+          L.push(PD('hold', 'One-leg balance' + t, 2 * bal, { key:'balance', label:'Steady on one leg', poses:[BAL('LEFT'), BAL('RIGHT')], each:bal }),
+            PD('line', 'The tree-trunk ramp' + t, pdur(q, 60, 20)), PD('hold', 'Buried in snow' + t, pdur(q, 40, 15), { key:'hide', label:'Still in the snow', poses:[HIDE], each:999 }),
+            PD('pump', 'Rush the walls' + t, pdur(q, 30, 12), { lo:180 }), PD('climb', 'Up the wall' + t, pdur(q, 40, 15))); }
+        return L;
+      },
+      cells:(r) => { const b = statOf(r, 'balance'); return [[b.secs ? `${Math.round(100 * b.held / b.secs)}%` : '–', 'Steady on one leg'], [statOf(r, 'line').ok || 0, 'Trunk crossings'], [statOf(r, 'climb').pulls || 0, 'Wall pulls']]; },
+      verdict:(r) => r.score >= 800 ? 'Steady feet, quiet body, fast hands on the wall. That’s a test passed.' : 'Balance improves fast with practice. A few minutes on one leg while brushing your teeth helps too.',
+      jline:(r) => { const b = statOf(r, 'balance'); return `balance ${b.secs ? Math.round(100 * b.held / b.secs) : 0}% · ${statOf(r, 'climb').pulls || 0} pulls`; },
+      kpis:(runs) => [[bestOf(runs, r => { const b = statOf(r, 'balance'); return b.secs ? Math.round(100 * b.held / b.secs) : 0; }) != null ? `${bestOf(runs, r => { const b = statOf(r, 'balance'); return b.secs ? Math.round(100 * b.held / b.secs) : 0; })}%` : '–', 'Steadiest one-leg'], [bestOf(runs, r => statOf(r, 'line').ok || 0) ?? '–', 'Most trunk crossings'], [runs.length, 'Runs']],
+      note:'About 12 minutes of balance. Stand on one leg with your arms out, walk the tree trunk heel to toe (forward, then backward), lie low in the snow without moving, then rush the walls: a sprint in place and a climb, pulling holds down past your chin. In mixed reality you can keep a hand near a wall or chair for the one-leg work.' }
+};
+const DRILL_ACTS = [4, 5, 6, 7];
+
+// rests between drills, a calibration first and a cool-down last
+function dkPlan(n, q){
+  const L = DACT[n].plan(q), p = [{ kind:'calib', name:'Calibrate', dur:5 }];
+  L.forEach((ph, i) => { if (i) p.push({ kind:'rest', name:'Rest', dur:q ? 6 : ph.drill === 'pax' ? 25 : DACT[n].hard ? 20 : 12, nextName:ph.name, nextDesc:DESC[ph.drill] }); p.push(ph); });
+  p.push({ kind:'cool', name:'Cool-down', dur:q ? 10 : 60 });
+  return p;
+}
+const dks = (g, ph) => g.dk.st[ph.key || ph.drill];
+function dkClose(g){ const D = g.dk; if (D.S && !D.closed && D.ph && D.ph.kind === 'drill' && DRILL[D.ph.drill].finish) DRILL[D.ph.drill].finish(g, D.ph, D.S); D.closed = true; }
+function dkSync(g, ph){
+  const D = g.dk;
+  if (D.pi === g.pi) return;
+  dkClose(g);
+  D.pi = g.pi; D.ph = ph; D.S = null; D.closed = false; kitReset(); g.msg.t = 0;
+  if (ph.kind === 'rest') setMsg('REST · SHAKE IT OUT', '#45d3cb', 2, 1);
+  if (ph.kind === 'cool') setMsg(`${DACT[D.n].title.toUpperCase()} · DONE · WALK IT OUT`, '#45d3cb', 2.5, 1);
+  if (ph.kind === 'drill'){
+    const key = ph.key || ph.drill;
+    if (!D.st[key]) D.st[key] = Object.assign(DRILL[ph.drill].init(), { drill:ph.drill, label:ph.label || null });
+    setMsg(ph.name.toUpperCase(), DACT[D.n].color, 2, 1); if (!ph.easy) sfx.horn();
+    D.S = DRILL[ph.drill].start(g, ph) || {};
+  }
+}
+function dkScore(g){
+  let a = 0, w = 0;
+  for (const [k, s] of Object.entries(g.dk.st)) if (s.p > 0){ const wt = (DACT[g.dk.n].w || {})[k] ?? 1; a += wt * Math.min(1, s.e / s.p); w += wt; }
+  return w ? Math.round(1000 * a / w) : 1000;
+}
+function dkStep(g, dt, ph){
+  dkSync(g, ph);
+  mat.holo.uniforms.time.value = g.clock; worldTick(g, dt);
+  const y = clamp(g.H + (ph.drill === 'pax' ? 0.9 : 0.05), 1.2, 2.6);
+  hud.mesh.position.lerp(PV.set(0, y, -1.6), Math.min(1, dt * 2)); hud.mesh.rotation.set(0, 0, 0);
+  if (ph.kind === 'drill' && g.dk.S) DRILL[ph.drill].step(g, dt, ph, g.dk.S);
+}
+function dkHud(g, ph, T){
+  let { title, time, main, sub, bar, barColor, left, right } = T;
+  const D = g.dk, C = DACT[D.n];
+  if (ph.kind !== 'done') dkSync(g, ph);
+  if (ph.kind === 'drill' && D.S){ [main, sub] = DRILL[ph.drill].hud(g, ph, D.S); bar = g.t / ph.dur; barColor = ph.theme === 'boss' ? '#ff3b2f' : C.color; }
+  if (ph.kind === 'rest'){ main = g.t < 4 ? 'REST · SHAKE IT OUT' : DK_TIPS[Math.floor(g.clock / 30) % DK_TIPS.length].toUpperCase(); sub = `Next: ${ph.nextName}. ${ph.nextDesc}.`; bar = 1 - g.t / ph.dur; barColor = '#45d3cb'; }
+  if (ph.kind === 'cool'){ main = DK_COOL[Math.floor(g.t / 15) % DK_COOL.length]; bar = g.t / ph.dur; barColor = '#8a7a74'; }
+  if (ph.kind !== 'calib'){ left = `Score|${fmt(dkScore(g))}`; right = [D.best != null ? `Best ${fmt(D.best)}` : C.title, '#c9b0a2']; }
+  return { title, time, main, sub, bar, barColor, left, right };
+}
+function dkFinish(g, completed){
+  dkClose(g); kitReset(); KIT.pax.position.y = 0; KIT.pax.rotation.x = 0;
+  const n = g.dk.n, d = loadAct(n, DK_EMPTY), stats = {};
+  for (const [k, s] of Object.entries(g.dk.st)){ const o = {}; for (const [a, v] of Object.entries(s)) o[a] = Array.isArray(v) ? (v.length ? +mean3(v).toFixed(2) : null) : typeof v === 'number' ? +v.toFixed(2) : v; stats[k] = o; }
+  g.result = { act:n, kind:g.kind, preview:g.noSave, completed, ts:Date.now(), date:localDate(new Date()), minutes:+(g.clock / 60).toFixed(1), score:dkScore(g), stats,
+    best:d.runs.length ? Math.max(...d.runs.map(r => r.score)) : null };
+  if (completed && g.kind === 'full' && !g.noSave){ d.runs.push(g.result); d.runs = d.runs.slice(-60); g.saved = saveAct(n, d); }
+}
+function dkResults(rec, saved){
+  const C = DACT[rec.act];
+  $('rTitle').textContent = !rec.completed ? `${C.title} ended early` : rec.kind === 'quick' ? 'Quick try complete' : rec.preview ? `${C.title} preview complete` : `${C.title} complete`;
+  setResultCells([[fmt(rec.score), 'Score (of 1,000)'], ...C.cells(rec)]);
+  let v;
+  if (!rec.completed) v = 'Not saved. A run counts once you finish the cool-down.';
+  else if (rec.kind === 'quick') v = 'Quick tries aren’t saved. Pick the full act when you’re ready for a score.';
+  else if (rec.preview) v = 'Previews on this screen aren’t saved. Play in the headset for a scored run.';
+  else if (!saved) v = 'This browser blocked saving, so this run isn’t in your history.';
+  else v = (rec.best != null && rec.score > rec.best ? 'New best. ' : '') + C.verdict(rec);
+  const rows = [];
+  for (const s of Object.values(rec.stats || {})) if (DRILL[s.drill]) rows.push(...DRILL[s.drill].rows(s));
+  rows.push(['Time', `${rec.minutes} min`]);
+  return { v, rows };
+}
+function dkAuto(dt){
+  const g = game, D = g.dk, ph = g.phase;
+  if (!D) return;
+  sim.vy = 1.4; sim.headT.set(0, g.H, 0);
+  for (let i = 0; i < 2; i++) sim.handT[i].set(sim.head.x + (i ? 0.22 : -0.22), sim.head.y - 0.4, sim.head.z - 0.25);
+  if (ph.kind === 'drill' && D.S && D.pi === g.pi) DRILL[ph.drill].auto(g, ph, D.S, dt);
+}
+function drillAct(n){
+  const C = DACT[n];
+  return {
+    name:C.title, nav:`Act ${n}`, at:C.at, section:`act${n}`, bpm:C.bpm, deskPreview:true, kit:true,
+    plan:(g) => dkPlan(n, g.preview || g.kind === 'quick'),
+    setup(g){ const d = loadAct(n, DK_EMPTY); g.dk = { n, pi:-1, st:{}, S:null, ph:null, closed:true, best:d.runs.length ? Math.max(...d.runs.map(r => r.score)) : null }; },
+    show(on, ar){
+      if (!on) return;
+      KIT.group.visible = true; C.world.visible = !ar;
+      if (C.world === W6) W6.userData.walls.visible = !!C.walls, W6.userData.fire.visible = !C.walls;
+      if (!ar){ scene.fog = new THREE.FogExp2(C.fog[0], C.fog[1]); scene.background = new THREE.Color(C.fog[0]); hemi.intensity = C.hemi; }
+    },
+    enter(){ kitReset(); hud.mesh.position.set(0, 1.75, -1.6); hud.mesh.rotation.set(0, 0, 0); },
+    step:dkStep, hud:dkHud, finish:dkFinish, results:dkResults, autopilot:(dt) => dkAuto(dt),
+    jarvis:(r) => ({ what:r.kind === 'quick' ? `${C.title} quick try` : C.title, hard:C.hard, line:`${C.title} · score ${fmt(r.score)} · ${C.jline(r)} · ${r.minutes} min` }),
+    done:(r) => ({ main:`SCORE ${fmt(r.score)}`, sub:C.title })
+  };
+}
+function renderDrillActs(){
+  for (const n of DRILL_ACTS){
+    const C = DACT[n], runs = loadAct(n, DK_EMPTY).runs, last = runs[runs.length - 1];
+    const k = [[bestOf(runs, r => r.score) != null ? fmt(bestOf(runs, r => r.score)) : '–', 'Best score'], ...C.kpis(runs)];
+    k.forEach(([v, l], i) => { $(`x${n}k${i + 1}`).textContent = v; $(`x${n}l${i + 1}`).textContent = l; });
+    $(`x${n}Intro`).textContent = last ? `Last run ${shortDate(last.date)}: ${fmt(last.score)}. ${runs.length} run${runs.length === 1 ? '' : 's'} so far.` : C.intro;
+    $(`x${n}AR`).disabled = $(`x${n}Quick`).disabled = !xrAR; $(`x${n}VR`).disabled = !xrVR;
+  }
+}
+
 /* ================= acts =================
    Each act is one entry here. The shared engine (headset, hands, physics, beat, HUD, results page) only talks to an
    act through these hooks, so adding an act never means editing the others. NOTES.md "Adding an act" has the recipe.
@@ -3364,10 +4234,12 @@ const ACTS = {
     jarvis:(r) => ({ what:r.kind === 'quick' ? 'Testing quick run' : 'The Testing', hard:false,
       line:`The Testing · score ${fmt(r.score)} · Draft pick #${r.pick}${r.reflexMs != null ? ` · reflex ${r.reflexMs} ms` : ''} · ${r.minutes} min` }),
     done:(r) => ({ main:`SCORE ${fmt(r.score)}`, sub:`Draft pick #${r.pick}` })
-  }
+  },
+  // Acts 4–7 are built from the shared drill kit (DRILL, DACT above)
+  4: drillAct(4), 5: drillAct(5), 6: drillAct(6), 7: drillAct(7)
 };
 // Only the running act's world is shown.
-function showAct(act, ar){ for (const [n, a] of Object.entries(ACTS)) a.show(+n === act, ar); }
+function showAct(act, ar){ DK_WORLDS.forEach(w => { w.visible = false; }); KIT.group.visible = false; for (const [n, a] of Object.entries(ACTS)) a.show(+n === act, ar); }
 
 /* ---- reading bookmark: how far into the books the player has read. Acts past it stay hidden. ---- */
 const BOOKMARK_DEFAULT = { book:1, ch:36 };
@@ -4916,7 +5788,7 @@ function renderRank(){
   $('sigN').textContent = R.sigils;
   drawSigils($('sigCanvas').getContext('2d'), 192, R.sigils);
 }
-function renderAll(){ renderHistory(); renderCarving(); renderAct3(); renderLog(); renderRank(); renderWeek(); }
+function renderAll(){ renderHistory(); renderCarving(); renderAct3(); renderDrillActs(); renderLog(); renderRank(); renderWeek(); }
 
 /* ================= weekly plan =================
    One planned activity per weekday (editable, saved in options). The page shows the week, ticks what was done
@@ -4925,7 +5797,9 @@ const WK_KINDS = {
   full:{ name:'Full shift', short:'Full shift', hard:true, act:1 }, easy:{ name:'Easy shift', short:'Easy shift', act:1 },
   carving:{ name:'Carving session', short:'Carving', hard:true, act:2 }, run_easy:{ name:'Easy run', short:'Easy run', log:true },
   run_hard:{ name:'Hard run or tempo', short:'Hard run', hard:true, log:true }, kb:{ name:'Kettlebell session', short:'Bells', log:true },
-  marcy:{ name:'Marcy session', short:'Marcy', log:true }, testing:{ name:'The Testing', short:'Testing', act:3 }, free:{ name:'Your pick', short:'Your pick' }, rest:{ name:'Rest day', short:'Rest' }
+  marcy:{ name:'Marcy session', short:'Marcy', log:true }, testing:{ name:'The Testing', short:'Testing', act:3 },
+  dominion:{ name:'Our Dominion', short:'Dominion', hard:true, act:4 }, rage:{ name:'The House of Rage', short:'Rage', hard:true, act:5 },
+  northwoods:{ name:'The Northwoods (easy)', short:'Northwoods', act:6 }, second:{ name:'A Second Test', short:'2nd Test', act:7 }, free:{ name:'Your pick', short:'Your pick' }, rest:{ name:'Rest day', short:'Rest' }
 };
 const WK_DEFAULT = ['full', 'run_easy', 'carving', 'easy', 'rest', 'kb', 'rest'];   // Monday first
 const WK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -4937,14 +5811,14 @@ function doneByDate(){
   c.sessions.forEach(x => add(x.date, 'carving', true));
   c.tests.forEach(x => add(x.date, 'test', true));
   c.logs.forEach(l => { if (l.type !== 'weight') add(l.date, l.type, l.type === 'run_hard' || l.type === 'tt'); });
-  loadAct(3, A3_EMPTY).runs.forEach(r => add(r.date, 'testing', false));
+  for (const [k, o] of Object.entries(WK_KINDS)) if (o.act >= 3) loadAct(o.act, { runs:[] }).runs.forEach(r => add(r.date, k, o.hard));
   return out;
 }
 let wkAction = null;
 function renderWeek(){
   const plan = weekPlan(), today = localDate(new Date()), mon = weekKey(today), done = doneByDate();
   const act2 = actsUnlocked().includes(2), cs = carvStatus();
-  const kindOf = (k) => (k === 'carving' && !act2) || (k === 'testing' && !actsUnlocked().includes(3)) ? 'free' : k;
+  const kindOf = (k) => WK_KINDS[k] && WK_KINDS[k].act && !actsUnlocked().includes(WK_KINDS[k].act) ? 'free' : k;
   let sessions = 0, hard = 0, todayIdx = 0;
   $('wkStrip').innerHTML = WK_DAYS.map((d, i) => {
     const date = addDays(mon, i), did = done[date] || [], k = kindOf(plan[i]);
@@ -4981,7 +5855,7 @@ $('wkGo').addEventListener('click', () => {
   const k = wkAction, go = (id) => $(id).scrollIntoView({ behavior:'smooth', block:'start' });
   if (k === 'full' || k === 'easy'){ $(k === 'full' ? 'mFull' : 'mEasy').checked = true; go('play'); }
   else if (k === 'carving' || k === 'test') go('act2');
-  else if (k === 'testing') go('act3');
+  else if (WK_KINDS[k] && WK_KINDS[k].act >= 3) go(`act${WK_KINDS[k].act}`);
   else if (WK_KINDS[k] && WK_KINDS[k].log){ $('lType').value = k; $('lDate').value = localDate(new Date()); renderLog(); go('log'); }
   else go('play');
 });
@@ -5312,6 +6186,12 @@ $('x3AR').addEventListener('click', () => enterXR('ar', 3, 'full'));
 $('x3VR').addEventListener('click', () => enterXR('vr', 3, 'full'));
 $('x3Quick').addEventListener('click', () => enterXR(xrAR ? 'ar' : 'vr', 3, 'quick'));
 $('x3Desk').addEventListener('click', () => enterDesk(3, 'full'));
+for (const n of DRILL_ACTS){
+  $(`x${n}AR`).addEventListener('click', () => enterXR('ar', n, 'full'));
+  $(`x${n}VR`).addEventListener('click', () => enterXR('vr', n, 'full'));
+  $(`x${n}Quick`).addEventListener('click', () => enterXR(xrAR ? 'ar' : 'vr', n, 'quick'));
+  $(`x${n}Desk`).addEventListener('click', () => enterDesk(n, 'full'));
+}
 $('again').addEventListener('click', () => $(ACTS[lastResult ? lastResult.rec.act : 1].section).scrollIntoView({ behavior:'smooth' }));
 $('copyRow').addEventListener('click', (e) => { if (lastResult) copyText(toCSV([lastResult.rec]), e.currentTarget); });
 $('copyAll').addEventListener('click', (e) => copyText(toCSV(loadHist()), e.currentTarget));
@@ -5352,7 +6232,7 @@ async function checkXR(){
   st.textContent = xrAR ? 'Headset ready. Mixed reality puts the mine in your room; VR puts you inside it.'
     : xrVR ? 'VR is ready, but mixed reality isn’t available in this browser.'
     : 'This browser can’t start a headset session. Open the page in the Quest 3 browser to play.';
-  renderCarving(); renderAct3();
+  renderCarving(); renderAct3(); renderDrillActs();
 }
 // Acts past the bookmark are hidden entirely: no section, no link, no title.
 function applyBookmark(){
@@ -5379,7 +6259,7 @@ checkXR();
 // Offline support (installable app). Only over https, so the local preview never caches.
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // Test hooks (read-only use by the automated checks).
-window.__hd = { tune, ACTS, mrFx, spawnCollapse, 
+window.__hd = { tune, ACTS, mrFx, spawnCollapse, KIT, DACT, mat, 
   get game(){ return game; }, hands, head, playRoot, breach, music, audio, SPB, sim, hud, loadHist, loadCarv, saveCarv, computeRank, toCSV, THREE, scene, camera, setWorld, renderer,
   setTimescale(v){ TIMESCALE = clamp(v, 1, 40); },
   // Test hook: run n frames of dt seconds each without waiting for the browser (a hidden preview pane draws no frames).

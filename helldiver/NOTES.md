@@ -15,7 +15,7 @@ A Red Rising–inspired fitness game for Adam's Meta Quest 3, played in the Ques
 The plan is to add acts as Adam reads, not to plan the whole series up front (that would mean deciding the story from the books, which spoils them). Expect a new act whenever the story moves somewhere new, every handful of chapters, not one per book.
 
 - **Registry:** `ACTS` in `index.html` (just above `newGame`) has one entry per act. The shared engine (headset, hands, physics, beat, board, results, history) only reaches an act through its hooks: `plan`, `setup`, `show`, `enter`, `calibrated`, `step`, `hud`, `done`, `finish`, `results`, `trigger`, `pose`, `autopilot`, plus the flags `hazards`, `beatGauntlets`, `copyRow`, `deskPreview`. The comment above `ACTS` documents each one. No other code checks which act is running.
-- **Bookmark:** a Book / Chapter picker at the top of the page, saved in options (`helldiver.v1.options` → `bookmark`). Each act has `at: { book, ch }`, the furthest point in the books it draws on. An act past the bookmark is hidden completely: no section, no link, no title. The page only says how many more acts unlock. Act 1 is `{1, 1}`, Act 2 is `{1, 13}`, Act 3 is `{1, 17}`.
+- **Bookmark:** a Book / Chapter picker at the top of the page, saved in options (`helldiver.v1.options` → `bookmark`). Each act has `at: { book, ch }`, the furthest point in the books it draws on. An act past the bookmark is hidden completely: no section, no link, no title. The page only says how many more acts unlock. Act 1 is `{1, 1}`, Act 2 is `{1, 13}`, Act 3 is `{1, 17}`, Act 4 `{1, 25}`, Act 5 `{1, 31}`, Act 6 `{1, 34}`, Act 7 `{1, 36}`.
 - **Storage for new acts:** `loadAct(n, empty)` / `saveAct(n, data)` use the key `helldiver.v1.act<n>`. Acts 1 and 2 keep their original keys.
 
 ### Adding an act
@@ -53,11 +53,11 @@ Book 1 (bookmark at chapter 36 as of Dec 21, 2026):
 | 1 | Intervals | Lykos mine (ch. 1–6) | punches, ducks, dodges on the beat | built |
 | 2 | Strength benchmarks | the Carving (ch. 10–13) | push-ups, goblet squats, lunges, Marcy, 2-week retests | built |
 | 3 | Agility and reflexes | **The Testing** (ch. 14–17): the Aureate dances and the Polemides, the admissions battery (reflex, gravity, cold, heat trials), Fitchner's punch at the Draft | Polemides warm-up as a mirrored step sequence; reflex trials: lit cues in the square to step, slip and tap; a "high gravity" slow-squat round; a Fitchner slip-and-counter finisher | built |
-| 4 | Endurance | **Our Dominion** (ch. 20–25): the dawn run through the highlands, the ambush in the grass, scouting, hunting, hauling supplies to the northern fort, the siege | long steady rounds: march and high knees through the territory, crouch-in-the-grass then spring, carry-and-stack rounds, a siege-wall hold | next |
-| 5 | Power (and core) | **The House of Rage** (ch. 26–31): the night raid on Minerva, the Reaping Dance on horseback, Cassius's Kravat lessons, the duel with Pax in the burned clearing | explosive pushes and throws, controller "blade" twists (anti-rotation core), boss: Pax (break his hold, slip his axe, counter) | after 4 |
-| 6 | Mobility and recovery (easy day) | **The Northwoods** (ch. 34): the cave in early winter, slow recovery, hunting with a bow | slow breathing, stretching flows, bow draw-and-hold, quiet stalking steps | after 5 |
-| 7 | Balance and coordination | **A Second Test** (ch. 35–36): carving slingBlades in the keep at night, the balance trial on the tree-trunk ramp, lying buried in snow before dawn, rushing the Ceres walls | single-leg holds and a "trunk walk" heel-to-toe line, low snow-hide holds, a dawn wall-rush interval | after 6 |
-| 8 | Finale: boss shift mixing everything so far | the book's ending (not read yet) | | later |
+| 4 | Endurance | **Our Dominion** (ch. 20–25): the dawn run through the highlands, the ambush in the grass, scouting, hunting, hauling supplies to the northern fort, the siege | long steady rounds: march and high knees through the territory, crouch-in-the-grass then spring, carry-and-stack rounds, a siege-wall hold | built |
+| 5 | Power (and core) | **The House of Rage** (ch. 26–31): the night raid on Minerva, the Reaping Dance on horseback, Cassius's Kravat lessons, the duel with Pax in the burned clearing | explosive pushes and throws, controller "blade" twists (anti-rotation core), boss: Pax (break his hold, slip his axe, counter) | built |
+| 6 | Mobility and recovery (easy day) | **The Northwoods** (ch. 34): the cave in early winter, slow recovery, hunting with a bow | slow breathing, stretching flows, bow draw-and-hold, quiet stalking steps | built |
+| 7 | Balance and coordination | **A Second Test** (ch. 35–36): carving slingBlades in the keep at night, the balance trial on the tree-trunk ramp, lying buried in snow before dawn, rushing the Ceres walls | single-leg holds and a "trunk walk" heel-to-toe line, low snow-hide holds, a dawn wall-rush interval | built |
+| 8 | Finale: boss shift mixing everything so far | the book's ending (not read yet) | | next, once the book is finished |
 
 Left out on purpose: the Passage (ch. 19), Titus's death (ch. 29), Lea (ch. 32) and Cassius's duel (ch. 33). These are killings and betrayals, not training moments. They can still color the HUD text and results in the acts around them.
 
@@ -166,6 +166,33 @@ The mine breaking into your room. All cosmetic; VR and the plain screen preview 
 - Desk preview: mouse touches the lights; A/D step left/right, W/S step front/back on the grid, S/Space squat; W steps in during the Draft. `?autopilot=1` plays it all.
 - Tuning report keys: `orb` (reaction time, misses `near`/`far` with nearest hand distance), `tile`, `slip` (offset at impact), `slowSquat` (descent seconds).
 
+## Acts 4–7 — the drill kit (book 1, ch. 20–36)
+
+Acts 4–7 share one engine instead of each having its own code. A drill phase is `{ kind:'drill', drill, name, dur, ...params }`. `DRILL[drill]` has `init` (counters), `start`, `step`, `hud`, `auto` (the test bot), `rows` (result rows) and optionally `finish`. Each drill adds earned / possible points (`dkPts`) under `ph.key || ph.drill`. An act's score out of 1,000 is the average of its drills' percentages (`dkScore`; weights per act in `DACT[n].w`, default equal). `DACT[n]` holds the act's plan, world, words, result cells and page KPIs; `drillAct(n)` turns it into an `ACTS` entry. `dkPlan` adds the calibration, rests between drills (with "Next: …") and the cool-down. The kit (`KIT`: 4 lights, a 3×3 floor grid, crate and stack, Pax and his axe, bow and deer, trunk line) shows in mixed reality too; the worlds `W4`, `W5`, `W6` are VR only. Saved per act in `helldiver.v1.act<n>` (`{ runs:[] }`, last 60).
+
+Drills:
+- `pump`: run or march in place; counts arm swings (a hand rising then dropping ≥9 cm relative to the head). Cadence over the last 5 s must stay above `ph.lo` per minute (75% of it earns half). Each swing is logged as 0.8 m of distance.
+- `ambush`: drop below 0.8H, wait 2–5 s without rising above 0.87H ("spotted"), then on the flash rise above 0.86H and touch the light within 1.5 s.
+- `carry`: a crate low on one side (0.3H); hold both hands on it 0.25 s to lift, carry it across and set it on the stack on the other side (base 0.45H, +0.27 m per crate, 4 high). Hands more than 0.65 m apart drops it.
+- `hold`: poses from `ph.poses`, one every `ph.each` s. A pose can ask for a head band (fraction of H), hands on lights (17 cm) and stillness (smoothed head speed under `still` m/s). Time in the pose after the first 1.5 s counts. `rams` adds gate hits every 5–7 s.
+- `strike`: punch lights at chest and face height; a hit at ≥2.6 m/s (× reach scale) is full credit, a soft touch 30%.
+- `chop`: the Reaping Dance; a hand to the high light, then touch the low light on the other side at >1.8 m/s within 1.5 s.
+- `twist`: hands within 25 cm of each other, their midpoint to the left light, then the right. Points at the end: turns against `dur / 1.8` (`dur / 3` easy).
+- `pax`: the boss. Attacks every 0.9–1.7 s after a 0.9 s tell: axe sweep at head height (duck under 0.86H as it passes), overhead chop (be ≥18 cm to the side when it lands; he aims until 0.25 s before), grab (both hands forward at >1.6 m/s). A save opens his chest for 1.4 s; a punch there at >1.6 m/s is a counter. 10 counters and he yields, which ends the round early. Each attack is worth 3 points: 1 for the save, 2 more for the counter.
+- `breathe`: in 4 s (arms above shoulder height in the second half), out 6 s (arms down below chest).
+- `bow`: a deer at ±9–34° and 4.5 m. Front hand ≥0.42 m from the head and within 15° of the deer, back hand within 27 cm of the head; held steady (front hand under 0.35 m/s) for 2.5 s, it looses. 9 s or the deer bolts.
+- `stalk`: creep to the lit tile and back with your head below 0.92H; smoothed head speed over 0.6 m/s snaps a twig.
+- `line`: the tree-trunk walk, 1.1 m (× `spaceK`) from behind the centre forward, then backward. Head more than 15 cm off the line ends the crossing; a crossing faster than 2.5 s gets 40%.
+- `climb`: touch the high hold (H + 0.28), then pull that hand down 30 cm below your eyes; alternate sides. Points at the end against `dur / 1.6`.
+
+Acts:
+- **Act 4, Our Dominion** (endurance, about 23 min, hard day): dawn march, then three legs of run the highlands (2:30 above 130 swings/min), an ambush in the grass (1:00) and hauling supplies (1:15), then hold the wall twice (sit at 0.68–0.9H, hands on the shield lights, rams on the gate). World: highlands at dawn, instanced grass, hills, a fort on the skyline.
+- **Act 5, The House of Rage** (power and core, about 13 min, hard day): Kravat warm-up, three rounds of the night raid (strikes), the Reaping Dance and blade turns, then Pax (1:40). World: a burned clearing at night with embers and a moon.
+- **Act 6, The Northwoods** (easy day, about 11 min): breathing, an 11-pose stretch flow (15 s each), the hunt with the bow, quiet stalking steps, breathing. World: winter pines, falling snow, a campfire.
+- **Act 7, A Second Test** (balance, about 12 min): walk the keep, then twice: one-leg balance (30 s each foot, arms out on the lights, still), the trunk walk, buried in snow (head at 0.3–0.74H and still), rush the walls (sprint above 180 swings/min) and climb. World: the Northwoods before dawn with the castle walls and torches on the skyline.
+- The weekly plan knows them as Dominion and Rage (hard days), Northwoods and Second Test. All count toward the Yellow streak.
+- The desk preview plays the quick plan. `?autopilot=1` plays every drill; run checks at timescale 1, because faster steps let the bot's hands skip past lights.
+
 ## Color Rank (`computeRank`)
 
 Gray (5K: continuous with all splits <10:29 / 9:45 per mile / 9:01 per mile), Obsidian (100 swings in 5:00: 35 lb / 50 lb / 50 lb one-arm), Blue (full-shift strike accuracy 80/88/95%), Yellow (consecutive completed weeks with ≥3 sessions and ≤2 hard days: 4/8/12), Frame (8-week average weight 180/175/170). Gold = tier II in the four colors + 170 frame. Sigils = Carving stages + color tiers (max 16).
@@ -176,7 +203,7 @@ Gray (5K: continuous with all splits <10:29 / 9:45 per mile / 9:01 per mile), Ob
 - `helldiver.v1.carving`: `{ tests:[], sessions:[], logs:[] }`. Log types: run_easy, run_hard, tt, kb, marcy, swing_test, weight.
 - `helldiver.v1.options`: `{ music, bookmark:{ book, ch }, week:[7], speed, space, seated, volume, jarvis }`.
 - `helldiver.v1.tuning`: the last 6 headset tuning reports `{ ts, text }`.
-- `helldiver.v1.act<n>`: one key per act added from Act 3 on (`loadAct` / `saveAct`). Act 3: `{ runs:[], lvl }`.
+- `helldiver.v1.act<n>`: one key per act added from Act 3 on (`loadAct` / `saveAct`). Act 3: `{ runs:[], lvl }`. Acts 4–7: `{ runs:[] }`, each run with `score` and `stats` per drill key.
 - Only headset runs save. Screen previews of any act show their results but never write history (Act 1 used to save desk full and easy shifts by mistake).
 
 ## Tuning recorder (`tune`)
