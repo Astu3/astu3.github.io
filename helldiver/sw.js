@@ -2,7 +2,7 @@
 // The page itself: network first (updates show up right away when online), the cached copy when offline.
 // three.js from jsDelivr and the Google fonts: cache first, since those URLs are pinned to a version.
 const CACHE = 'helldiver-v1';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png',
+const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './voice/coach.mp3', './voice/coach.json',
   'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'];
 const PINNED = ['https://cdn.jsdelivr.net/npm/three@', 'https://fonts.googleapis.com/', 'https://fonts.gstatic.com/'];
 

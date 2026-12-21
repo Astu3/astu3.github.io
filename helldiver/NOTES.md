@@ -199,9 +199,76 @@ Acts:
 - Ground: `terrain` displaces a 104 m plane, flat inside 5 m and rising into hills (`hills`, `N3.fbm`) beyond it. Ground textures are painted at load (meadow, ash with dim ember cracks, snow with sparkle).
 - Plants and props are instanced (`instances`), so each kind is one draw call: 7,000 grass tufts swaying on a shared `WIND` uniform (`mat.grass` onBeforeCompile), rocks, charred trunks, and pines (`PINE`: merged tiers, snow caps, trunk). Act 7 clears trees from the view ahead so the castle walls show.
 - Atmosphere is particles only, with no new lights: dawn mist (Act 4), fire smoke and embers (Act 5), falling snow (Acts 6–7). Fires are sprites with a ground-glow decal that flickers (`campfire`, `flicker`). Each world has one directional key light.
-- Kit (also in mixed reality): a sculpted Pax hologram holding a bearded axe (`paxAxeRest`; it swings through the sweep), a deer with antlers, a timber crate, and a bark log with ringed ends.
+- Kit (also in mixed reality): an armoured Pax holding a bearded axe (`PAX`, `paxPose`, `paxAxeRest`; it swings through the sweep), a deer with antlers, a timber crate, and a bark log with ringed ends.
 - Mixed reality weather (`ROOM`, `roomWeather`): seeds drifting in the room for Act 4, embers for Act 5, snow for Acts 6–7. VR hides it, because the worlds have their own.
-- Budget in the desk view: 33–55 draw calls and 32k–58k triangles per act, with no shader compiles during play.
+- Budget in the desk view: about 50 draw calls (95 at the busiest moment) and up to 63k triangles per act, with no shader compiles after the 1–2 s start-up warm-up.
+
+### Feel pass (Dec 21, 2026; Acts 3–7, mixed reality too)
+- Lights (`KIT.orbs`, `A3.orbs`) pop in with a quick overshoot, spin slowly and breathe (`feelTick`). It is cosmetic only: touches use the light's position, not its scale.
+- Grid tiles have a glowing rounded edge (a texture on `mat.tile` and on every tile's copy); a lit tile pulses.
+- Hand streaks: a ribbon behind each gauntlet when it moves faster than 1.5 m/s, in the act's colour (`FEEL.trails`). It warms up on a mesh with 4-component colours in `prewarm`, so it compiles before play.
+- A ring rolls out from your feet at the start of every drill (`feelWave`).
+- Tally: when a drill ends, the rest after it says how much of it you earned (`dkTally`: SUPERB ≥ 90%, STRONG ≥ 75%, SOLID ≥ 50%, else KEEP AT IT), with a rising chime of one to four notes.
+- Act 3 hall: a coffered dome (painted texture with bump), a shaft of light from the oculus with dust drifting in it, and a pool of light on the floor (`hallTick`).
+- Act 5: the ember cracks in the ash are dimmer.
+
+### Audio, graphics, bugs and usability round (Dec 21, 2026)
+**Audio** (all generated in the browser, no sound files)
+- Out through a limiter. Three buses: `audio.music`, `audio.sfx`, `audio.amb`. `setSpace(act, ar)` picks one reverb per act (`SPACES`; mixed reality uses less, since the real room has its own echo).
+- Each act has its own chords, pad and voices (`SONGS`): war drums in Act 4, bells in Acts 3, 6 and 7. The pad follows the chords, and the last bar of a loud round is a drum roll. Act 1 keeps a kick on every beat because its hazards are graded on it.
+- Background sound per act (`BEDS`, `bed`): wind loops, crackling fires, birds, owls, drips. It stops when the game ends.
+- Drill sounds: footfalls by ground, breath in and out, bow twang, wood for crates, a twig snap, and a different warning for each of Pax's attacks (scrape = axe, rising heave = chop, growl = grab). Holds play a high note when you find the pose and a low one when you lose it, so you don't need to see the board.
+- Effects volume (`fx`) is a page setting and thumbstick left/right (in Act 1's warm-up, left/right is still hazard speed).
+
+**Usability**
+- Every drill act opens with a "Get ready" briefing, and rests name the next drill and explain it in up to three lines (`DESC`, `descOf`). Before this, rests ahead of the hold drills showed "undefined".
+- `boardAt` places the board. A raised board would go through a normal ceiling in mixed reality, so there it moves to your left. `cueTag` puts one word (DUCK, SLIP, SHOVE, HIT, STEP IN) on Pax's or Fitchner's chest.
+- In mixed reality the deer stands 2 m away at about half size, so it's inside a normal room. A missed deer bounds away.
+- Quick tries work in browsers that offer only VR.
+
+**Bugs**
+- Two lights need two different hands (`handsAt`), and the Reaping Dance needs both hands up (`bothAt`).
+- Nothing scored yet shows "–", not 1,000. Quitting mid-drill plays no tally chime. Single-pose holds count down the drill's time, not from 999, and the board drops for the low ones.
+- The breathing light's glow grows again (the feel pass had pinned it). Worlds keep moving on the end screen.
+- Act 1's rock material had been overwritten by the Act 4 field rocks (`mat.rock`); the field uses `mat.fieldRock` now. Check for an existing name before adding to `mat`.
+- `lookAt` needs world space: the bow and arrow now convert from play space.
+
+**Graphics**
+- Pax is solid plate, gold and cloth in three merged meshes, with arms that reach for the axe or for you. Fitchner's hologram draws depth first, so it has one clean outline.
+- Embers in the ash show in patches, field rocks are grey stone, castle walls are cut stone, and the hall's marble is no longer blown out.
+- Particles fade near your eyes (`nearFade`), and the room's snow is finer (`mat.roomFlake`).
+- If frames still drop at 72 Hz, `thinScenery` cuts grass and snow and hides mist and smoke for the rest of that visit.
+
+**Tested:** autopilot through Acts 1–7 on the screen (Acts 4–7 at full length, plus Acts 2–3 previews), Pax and the deer in emulated mixed reality, Pax in emulated VR, thumbstick volume, and measured sound levels per act (no clipping). The sound mix, the 2 m deer and the left-hand board still need a real headset.
+
+## Players, adaptive levels, the coach and the daily mix (Dec 21, 2026)
+
+**Players (`profiles`, `pk(k)`).**
+- `helldiver.v1.profiles` = `{ cur, next, list:[{ id, name }] }`, up to 6. Player `p1` keeps the original keys (`helldiver.v1.history` and so on), so data saved before profiles existed never moved. Everyone else's data is under `helldiver.v1.<id>.<key>`. **Always build a key with `pk('…')`.**
+- `switchPlayer(id)` refills the shared `opts` object, clears `optCache` and the last result, then redraws. It does nothing during a session.
+- A new player copies the room, sound, coach and bookmark settings. Scores, levels, the weekly plan, hazard speed, seated mode and the Jarvis link start fresh. "Send to Jarvis" stays hidden for them until they save their own link, so one person's workout can't land in another's log.
+- Body weight (the Frame rank row and the weight log) is on for `p1` and off for added players (`tracksWeight()`, "Track body weight" in Settings). Without it, Gold doesn't need Frame.
+- Added players start with `WK_LIGHT` (mixes and one easy shift, no weights or hard days).
+- With more than one player, the calibration board shows who is playing.
+
+**Adaptive levels (`dkAdapt`, `lvl(g, step)`).**
+- Each drill has a level per player, −3 to 6, shown as Level 1–10. 0 (Level 4) is the setting the drills were designed at. At least 90% of a drill's points: up one. Under 55%: down one. Fewer than 3 points at stake: no change. A change applies to the drill's next round, in the same workout too.
+- Saved in `skill` after headset sessions only, including ones stopped early. Easy phases, breathing and stretches don't adapt. "Drills adapt to me" in Settings turns it off.
+- `s.e / s.p` is the raw result (tally and level); `s.be` includes ±5% per level and feeds the score. So 1,000 is a clean run at the standard level, and higher levels can go past it.
+- What a level changes: running pace, ambush and cut windows, crate time, how low the wall sit is, strike speed and time, blade-turn and climb pace, Pax's warning and counter window, bow hold, stalking speed, trunk width, stillness. The hold timers and round lengths never change.
+- The tuning report lists the player and level changes.
+
+**Coach (`coach`, `voice/`).**
+- The Quest browser can't be relied on to speak (reports of `speechSynthesis` being missing), so 184 lines are recorded: `voice/coach.mp3` (1.6 MB) plus `voice/coach.json` (start and length of each). To change a line, edit `voice/lines.json` and run `powershell.exe -File voice\make.ps1 -Out <temp folder>`. It uses the Windows voice "Microsoft Mark"; its terms for publishing recordings haven't been checked. Any voice can replace it as long as the line names stay the same.
+- `say(line, prio, cooldown)`: 1 = names, times and tallies; 2 = cues; 3 = urgent. A higher priority cuts in; an equal or lower one is dropped, except that a new urgent cue always replaces an old one. `seq()` queues lines (what's next, then how to do it, the first time only). Board messages become cues through `COACH_MSG`. Faults (pace, too high, hands off the lights) must last 1–2.5 s before they're called.
+- Music dips to 45% while it speaks. Settings: Full, Short (names, times, tallies) or Off, and a volume.
+
+**Daily mix (`MIX_ACT` = 90, `MIX_POOL`, `mixPick`).**
+- About 9 minutes: warm-up, six drills (two legs, two power, two calm, interleaved), breathing once Act 6 is open, cool-down. Only drills from acts the bookmark has unlocked, so it appears with Act 4. The ones done longest ago come first; ties are settled by the date and player.
+- It's a drill act without a story. `DACT[90]` borrows a different unlocked act's world each day (`MIX.base`), and `soundAct` picks the matching music.
+- Runs are saved in `act90` and count in the weekly plan (`mix`, not a hard day).
+
+**Tested** on autopilot in the desktop preview (Acts 1–7 and the mix; Acts 4–7 also at Level 1 and Level 10) and one mixed-reality mix in the IWER emulator (levels up and down, saving, the other player's data unchanged). All 184 clips were checked for clean cuts, by measurement and not by ear. Not yet played on a real headset; how fast levels move for a person is still a guess.
 
 ## Color Rank (`computeRank`)
 
@@ -209,9 +276,11 @@ Gray (5K: continuous with all splits <10:29 / 9:45 per mile / 9:01 per mile), Ob
 
 ## Storage (localStorage, per browser)
 
+- These are the first player's keys. Other players' are `helldiver.v1.<id>.…` (see Players above); `helldiver.v1.profiles` lists them.
+- `helldiver.v1.skill`: `{ drill: level }`, −3 to 6.
 - `helldiver.v1.history`: Act 1 shift records (also exported as CSV).
 - `helldiver.v1.carving`: `{ tests:[], sessions:[], logs:[] }`. Log types: run_easy, run_hard, tt, kb, marcy, swing_test, weight.
-- `helldiver.v1.options`: `{ music, bookmark:{ book, ch }, week:[7], speed, space, seated, volume, jarvis }`.
+- `helldiver.v1.options`: `{ music, bookmark:{ book, ch }, week:[7], speed, space, seated, volume, fx, jarvis, coach, cv, adapt, weight }`.
 - `helldiver.v1.tuning`: the last 6 headset tuning reports `{ ts, text }`.
 - `helldiver.v1.act<n>`: one key per act added from Act 3 on (`loadAct` / `saveAct`). Act 3: `{ runs:[], lvl }`. Acts 4–7: `{ runs:[] }`, each run with `score` and `stats` per drill key.
 - Only headset runs save. Screen previews of any act show their results but never write history (Act 1 used to save desk full and easy shifts by mistake).
@@ -237,7 +306,7 @@ Every hit-or-miss decision notes the measured value and its threshold (all "high
 
 ## Comfort settings
 
-Page section "Settings" (saved in options): hazard speed (slower ×1.18 / normal / faster ×0.88 on hazard travel time and the gaps between hazards; recorded as `speed` on the shift and shown in history), play space (small = 0.8× floor square and room-scan warnings), seated shift (Act 1: "SIT TALL" calibration, no squats; ducks and dodges are leans), music volume, and the Jarvis link. In the headset there are no touch controls (Adam's rule): settings are on the thumbsticks (`padStep`). Push either stick up or down to change music by 10% (outside rounds: warm-up, table, vents, rests). Push left or right to change hazard speed during the Act 1 warm-up. Each push changes one step, a push has to pass 0.75 and come back under 0.3, and the HUD names the change. A hint shows when the warm-up or table starts. Seated calibration allows an eye height down to 0.85 m (standing: 1.2 m).
+Page section "Settings" (saved in options): hazard speed (slower ×1.18 / normal / faster ×0.88 on hazard travel time and the gaps between hazards; recorded as `speed` on the shift and shown in history), play space (small = 0.8× floor square and room-scan warnings), seated shift (Act 1: "SIT TALL" calibration, no squats; ducks and dodges are leans), music volume, effects volume, and the Jarvis link. In the headset there are no touch controls (Adam's rule): settings are on the thumbsticks (`padStep`). Push either stick up or down to change music by 10% (outside rounds: warm-up, table, vents, rests, cool-down). Push left or right to change effects volume by 10%, or hazard speed during the Act 1 warm-up. Each push changes one step, a push has to pass 0.75 and come back under 0.3, and the HUD names the change. A hint shows when the warm-up or table starts. Seated calibration allows an eye height down to 0.85 m (standing: 1.2 m).
 
 ## Outside review fixes (Gemini Antigravity, Dec 18, 2026)
 
@@ -297,4 +366,4 @@ Playwright + headless Chrome (SwiftShader): bot runs through every mode in the s
 
 ## Next ideas
 
-Tune thresholds from the first tuning reports; per-player profiles; adaptive difficulty; cache the baked textures if the Quest's bake time is long.
+Tune thresholds, the level-up and level-down limits and the coach's timing from the first tuning reports; a family duel (same mix, two players, scores side by side); cache the baked textures if the Quest's bake time is long.
