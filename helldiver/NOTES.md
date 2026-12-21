@@ -2,7 +2,7 @@
 
 A Red Rising–inspired fitness game for Adam's Meta Quest 3, played in the Quest browser (WebXR, three.js r170 from jsDelivr). Everything lives in `index.html`: the page (HTML/CSS) and one `<script type="module">` with the game. No build step.
 
-**Spoilers:** Adam is reading *Red Rising* for the first time (as of Dec 18, 2026, through chapter 20). Never add story content, names, places or reveals from later in the book. Ask how far Adam has read before adding anything new from the story. The page's reading bookmark (below) is the running record; it starts at book 1, chapter 20 (the default for a device that hasn't set one).
+**Spoilers:** Adam is reading *Red Rising* for the first time (as of Dec 21, 2026, through chapter 36). Never add story content, names, places or reveals from later in the book. Ask how far Adam has read before adding anything new from the story. The page's reading bookmark (below) is the running record; it starts at book 1, chapter 20 (the default for a device that hasn't set one).
 
 ## Run it
 
@@ -15,12 +15,12 @@ A Red Rising–inspired fitness game for Adam's Meta Quest 3, played in the Ques
 The plan is to add acts as Adam reads, not to plan the whole series up front (that would mean deciding the story from the books, which spoils them). Expect a new act whenever the story moves somewhere new, every handful of chapters, not one per book.
 
 - **Registry:** `ACTS` in `index.html` (just above `newGame`) has one entry per act. The shared engine (headset, hands, physics, beat, board, results, history) only reaches an act through its hooks: `plan`, `setup`, `show`, `enter`, `calibrated`, `step`, `hud`, `done`, `finish`, `results`, `trigger`, `pose`, `autopilot`, plus the flags `hazards`, `beatGauntlets`, `copyRow`, `deskPreview`. The comment above `ACTS` documents each one. No other code checks which act is running.
-- **Bookmark:** a Book / Chapter picker at the top of the page, saved in options (`helldiver.v1.options` → `bookmark`). Each act has `at: { book, ch }`, the furthest point in the books it draws on. An act past the bookmark is hidden completely: no section, no link, no title. The page only says how many more acts unlock. Act 1 is `{1, 1}`, Act 2 is `{1, 13}`.
+- **Bookmark:** a Book / Chapter picker at the top of the page, saved in options (`helldiver.v1.options` → `bookmark`). Each act has `at: { book, ch }`, the furthest point in the books it draws on. An act past the bookmark is hidden completely: no section, no link, no title. The page only says how many more acts unlock. Act 1 is `{1, 1}`, Act 2 is `{1, 13}`, Act 3 is `{1, 17}`.
 - **Storage for new acts:** `loadAct(n, empty)` / `saveAct(n, data)` use the key `helldiver.v1.act<n>`. Acts 1 and 2 keep their original keys.
 
 ### Adding an act
 
-1. Ask Adam where the bookmark is and what stuck with them. Use only chapters up to it, and set `at` to the furthest chapter used.
+1. Ask Adam where the bookmark is. Since Dec 21, 2026, Adam prefers that Claude read a chapter summary up to the bookmark and pick the beats, rather than being asked what stuck. Use only chapters up to the bookmark, never mention anything past it, and set `at` to the furthest chapter used.
 2. Pick a slot from the training map below.
 3. Write its world builder (hidden by default, added to `playRoot`), its plan, and its hooks; add the `ACTS[n]` entry.
 4. Add a page `<section>` with its start buttons: `enterXR('ar' | 'vr', n, kind)` and `enterDesk(n, kind)`.
@@ -35,37 +35,42 @@ Each act leans on one kind of training, so the week stays varied as acts pile up
 | --- | --- | --- |
 | Intervals | punching on the beat, ducking, dodging, squats, shuffles, band pull-aparts | Act 1 |
 | Strength benchmarks | push-ups, goblet squats, lunges, Marcy, swings, 2-week retests | Act 2 |
-| Agility and footwork | quick steps, lateral moves, reaction cues inside the play square | open |
-| Balance and coordination | single-leg holds, slow controlled reaches, mirrored sequences | open |
+| Agility and footwork | quick steps, lateral moves, reaction cues inside the play square | Act 3 |
+| Balance and coordination | single-leg holds, slow controlled reaches, mirrored sequences | Act 7 (planned) |
 | Core | planks, standing anti-rotation, twists with the controllers | open |
-| Endurance | long steady effort: marching, step-ups, low-intensity rounds | open |
-| Mobility and recovery | stretching flows, breathing, long holds; the easy-day act | open |
-| Power | fast, explosive upper-body throws and pushes (no jumping blind in the headset) | open |
+| Endurance | long steady effort: marching, step-ups, low-intensity rounds | Act 4 (planned) |
+| Mobility and recovery | stretching flows, breathing, long holds; the easy-day act | Act 6 (planned) |
+| Power | fast, explosive upper-body throws and pushes (no jumping blind in the headset) | Act 5 (planned) |
 
-### Act map across the series (training only, no story)
+### Act map across the series
 
-This is a plan for training types, not story. Each act's story comes from what Adam has read and what stuck with them, asked for when the bookmark gets there. Act numbers and acts per book are estimates and will shift with the pacing.
+Book 1's acts through chapter 36 come from a chapter-by-chapter summary read on Dec 21, 2026 (chapter-summaries.com). Adam asked for this instead of picking the moments. Nothing past chapter 36 was used. Later books stay training-only until Adam reads them. Act numbers are estimates.
 
-Book 1 (bookmark at chapter 20 as of Dec 18, 2026):
+Book 1 (bookmark at chapter 36 as of Dec 21, 2026):
 
-| Act | Slot | Story source | Status |
-| --- | --- | --- | --- |
-| 1 | Intervals | Lykos mine (ch. 1+) | built |
-| 2 | Strength benchmarks | the Carving (ch. 13) | built |
-| 3 | Agility and footwork | ch. 14–20, from what stuck with Adam | next |
-| 4 | Core | not read yet | later |
-| 5 | Finale: boss shift mixing everything so far | the book's ending | later |
+| Act | Slot | Story source | Workout idea | Status |
+| --- | --- | --- | --- | --- |
+| 1 | Intervals | Lykos mine (ch. 1–6) | punches, ducks, dodges on the beat | built |
+| 2 | Strength benchmarks | the Carving (ch. 10–13) | push-ups, goblet squats, lunges, Marcy, 2-week retests | built |
+| 3 | Agility and reflexes | **The Testing** (ch. 14–17): the Aureate dances and the Polemides, the admissions battery (reflex, gravity, cold, heat trials), Fitchner's punch at the Draft | Polemides warm-up as a mirrored step sequence; reflex trials: lit cues in the square to step, slip and tap; a "high gravity" slow-squat round; a Fitchner slip-and-counter finisher | built |
+| 4 | Endurance | **Our Dominion** (ch. 20–25): the dawn run through the highlands, the ambush in the grass, scouting, hunting, hauling supplies to the northern fort, the siege | long steady rounds: march and high knees through the territory, crouch-in-the-grass then spring, carry-and-stack rounds, a siege-wall hold | next |
+| 5 | Power (and core) | **The House of Rage** (ch. 26–31): the night raid on Minerva, the Reaping Dance on horseback, Cassius's Kravat lessons, the duel with Pax in the burned clearing | explosive pushes and throws, controller "blade" twists (anti-rotation core), boss: Pax (break his hold, slip his axe, counter) | after 4 |
+| 6 | Mobility and recovery (easy day) | **The Northwoods** (ch. 34): the cave in early winter, slow recovery, hunting with a bow | slow breathing, stretching flows, bow draw-and-hold, quiet stalking steps | after 5 |
+| 7 | Balance and coordination | **A Second Test** (ch. 35–36): carving slingBlades in the keep at night, the balance trial on the tree-trunk ramp, lying buried in snow before dawn, rushing the Ceres walls | single-leg holds and a "trunk walk" heel-to-toe line, low snow-hide holds, a dawn wall-rush interval | after 6 |
+| 8 | Finale: boss shift mixing everything so far | the book's ending (not read yet) | | later |
 
-Books 2–7, about 3–4 acts each, rotating through the open slots:
+Left out on purpose: the Passage (ch. 19), Titus's death (ch. 29), Lea (ch. 32) and Cassius's duel (ch. 33). These are killings and betrayals, not training moments. They can still color the HUD text and results in the acts around them.
+
+Books 2–7, about 3–4 acts each, rotating through the slots:
 
 | Book | Acts | Rotation |
 | --- | --- | --- |
-| 2 | 6–9 | Balance, Endurance, Power, finale |
-| 3 | 10–13 | Mobility and recovery (easy-day act), Agility II, Core II, finale |
-| 4 | 14–17 | Strength II (new benchmarks), Intervals II, Balance II, finale |
-| 5 | 18–21 | Endurance II, Power II, Mobility II, finale |
-| 6 | 22–25 | Agility III, Core III, Strength III, finale |
-| 7 | 26–29 | final rotation, series finale |
+| 2 | 9–12 | Core, Intervals II, Strength II, finale |
+| 3 | 13–16 | Agility II, Endurance II, Mobility II (easy day), finale |
+| 4 | 17–20 | Power II, Balance II, Core II, finale |
+| 5 | 21–24 | Intervals III, Strength III, Mobility III, finale |
+| 6 | 25–28 | Agility III, Endurance III, Balance III, finale |
+| 7 | 29–32 | final rotation, series finale |
 
 Rules:
 - Every book ends with a boss act, a harder mixed shift in the Pit Queen style.
@@ -146,6 +151,21 @@ The mine breaking into your room. All cosmetic; VR and the plain screen preview 
 - Rep thresholds (in `setStep`): push-up down = 0.13 m below the 2-s rolling top, up = within 0.05 m of the top you went down from (`r.downTop`; a rolling top used to sink while you held the bottom and count a phantom rep). The max test ends 6 s after the last rep at the top, or 12 s if you're still down mid-grind; goblet 0.92H→0.74H; lunge 0.94H→0.84H; plank band 0.12–0.95 m; wall-sit band 0.45H–0.8H. H = calibrated standing eye height.
 - Body hologram grows and turns gold with each stage; sigil glyphs (original designs) show on the back of the gauntlets.
 
+## Act 3 — The Testing (book 1, ch. 14–17)
+
+- World: `buildHall` (VR only), a ring of 12 marble pillars with gold capitals, gold floor rings, a dark dome and a bright oculus. The marble texture is drawn on a canvas (`MARBLE`). The act's own pieces (`A3`) show in mixed reality too: 6 lights (`orbs`), a 3×3 floor grid (`tiles`, 0.42 m apart × `spaceK`), and Fitchner as a hologram (`mat.holo`) with a gauntlet fist.
+- Plan (`testingPlan`, about 12 min): calibrate → **The Polemides** 2:30 → two rounds of three trials (reflex 50 s, footwork 50 s, gravity 45 s), each after a 20 s "Proctor review" → **The Draft** 75 s → cool-down 60 s. The quick test (and the desk preview) runs about 3 min and isn't saved.
+- **The Polemides** (`polStep`): 6 positions (high/mid/low on each side, as fractions of H; reach scales with `a3k` = H/1.65, 0.75–1). Watch a pattern light up (0.75 s per step), then touch the same lights in order: 12 cm for the right light, 7 cm for a wrong one, so brushing past doesn't fail you. 3.2 s per step. Patterns start at 3 and grow to 7 after each success, one shorter after a miss.
+- **Reflex** (`reflexStep`): one light at a time from a 4×3 grid within reach. Gold lights must be touched before the ring closes (1.35 s in round I, 1.05 s in round II, × hazard speed × level). Red lights (12% in round I, 25% in round II) must be left alone. Reaction time is logged.
+- **Footwork** (`footStep`): a tile lights up and you step your head over it (within 0.2 m) in 2.3 s / 1.9 s, then step back to the centre.
+- **Gravity** (`gravStep`): slow squats. A rep is good when the descent from 0.93H to 0.8H takes at least 1.8 s. The "G" on the board climbs from 1.0 to 1.5 over the trial; that's only for show.
+- **The Draft** (`draftStep`): Fitchner winds up for 0.85 s and tracks your head until 0.25 s before the jab. A slip is ≥0.17 m to the side or ≥0.15 m down by the time the fist arrives. After a slip, step in ≥0.2 m within 1.1 s to kick his shin (the front tile lights up). Punching his fist (>1.5 m/s within 0.15 m) counts as "punched back" and costs score: in the book, punching back would have sent Darrow home.
+- Score (`a3Score`, out of 1,000): reflex 25% (hit rate × speed factor × red-light discipline), footwork 25%, the Draft 20%, gravity 15% (5 good reps per trial is full marks), the Polemides 15%. Draft pick = 1 + (1000 − score) / 7, capped at 140; top 100 is "on the Draft board".
+- Level (`A3_SPEED`, 4 steps of trial windows 1 / 0.92 / 0.85 / 0.8): +1 after a full run with ≥85% on both reflex and footwork, −1 after a run under 60% on either.
+- Saved in `helldiver.v1.act3` (`{ runs:[], lvl }`, last 60 runs). It counts toward the weekly plan as "The Testing" (not a hard day) and toward the Yellow streak.
+- Desk preview: mouse touches the lights; A/D step left/right, W/S step front/back on the grid, S/Space squat; W steps in during the Draft. `?autopilot=1` plays it all.
+- Tuning report keys: `orb` (reaction time, misses `near`/`far` with nearest hand distance), `tile`, `slip` (offset at impact), `slowSquat` (descent seconds).
+
 ## Color Rank (`computeRank`)
 
 Gray (5K: continuous with all splits <10:29 / 9:45 per mile / 9:01 per mile), Obsidian (100 swings in 5:00: 35 lb / 50 lb / 50 lb one-arm), Blue (full-shift strike accuracy 80/88/95%), Yellow (consecutive completed weeks with ≥3 sessions and ≤2 hard days: 4/8/12), Frame (8-week average weight 180/175/170). Gold = tier II in the four colors + 170 frame. Sigils = Carving stages + color tiers (max 16).
@@ -156,7 +176,7 @@ Gray (5K: continuous with all splits <10:29 / 9:45 per mile / 9:01 per mile), Ob
 - `helldiver.v1.carving`: `{ tests:[], sessions:[], logs:[] }`. Log types: run_easy, run_hard, tt, kb, marcy, swing_test, weight.
 - `helldiver.v1.options`: `{ music, bookmark:{ book, ch }, week:[7], speed, space, seated, volume, jarvis }`.
 - `helldiver.v1.tuning`: the last 6 headset tuning reports `{ ts, text }`.
-- `helldiver.v1.act<n>`: one key per act added from Act 3 on (`loadAct` / `saveAct`).
+- `helldiver.v1.act<n>`: one key per act added from Act 3 on (`loadAct` / `saveAct`). Act 3: `{ runs:[], lvl }`.
 - Only headset runs save. Screen previews of any act show their results but never write history (Act 1 used to save desk full and easy shifts by mistake).
 
 ## Tuning recorder (`tune`)

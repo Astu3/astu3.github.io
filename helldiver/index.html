@@ -209,6 +209,24 @@ h3{font-size:24px;margin:22px 0 8px}
   <p class="note">The test counts max push-ups, then times a plank and a wall-sit (you'll need a clear wall). Log your 100-swing test and 1-mile run below. A retest every 2 weeks that beats any of the three numbers completes a Carving stage and earns a sigil.</p>
 </section>
 
+<section id="act3">
+  <h2>Act 3 · The Testing</h2>
+  <p id="x3Intro" class="verdict"></p>
+  <div class="kpis">
+    <div><span class="num" id="x3Best">–</span><small>Best admissions score</small></div>
+    <div><span class="num" id="x3Pick">–</span><small>Best Draft pick</small></div>
+    <div><span class="num" id="x3Ms">–</span><small>Best reflex average</small></div>
+    <div><span class="num" id="x3Lvl">1</span><small>Trial speed level</small></div>
+  </div>
+  <div class="btns">
+    <button id="x3AR" class="primary" disabled>The Testing · mixed reality</button>
+    <button id="x3VR" disabled>VR</button>
+    <button id="x3Desk">Preview</button>
+  </div>
+  <div class="btns"><button id="x3Quick" class="ghost" disabled>Quick test · 3 min · not saved</button></div>
+  <p class="note">About 12 minutes, in the same clear square as Act 1. Matteo's Polemides first: watch the lights, then touch them in the same order. Then two rounds of the admissions trials: touch the gold lights fast and leave the red ones, step onto lit floor tiles and back, and slow squats as the gravity climbs. Last comes the Draft. Fitchner throws jabs: move your head, then step in to kick his shin. Don't punch back. Your score out of 1,000 sets your Draft pick, and clean runs speed the trials up next time.</p>
+</section>
+
 <style>
 .logf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;align-items:end;margin:6px 0 10px}
 .logf label{display:flex;flex-direction:column;gap:6px;color:var(--mute);font-size:15px}
@@ -1609,7 +1627,10 @@ const LEVELS = {
       chains:{ pad:0.05, cut:700, kick:0.7, clap:0.3, hat:0.12 }, cool:{ pad:0.09, cut:350 }, done:{ pad:0.0001, cut:300 } },
   2:{ calib:{ pad:0.06, cut:350 }, table:{ pad:0.08, cut:420, kick:0.4, hat:0.07 }, set:{ pad:0.06, cut:700, kick:0.7, clap:0.3, hat:0.11, bass:0.14 },
       test:{ pad:0.06, cut:900, kick:0.75, clap:0.32, hat:0.12, bass:0.16 }, rest:{ pad:0.09, cut:400, hat:0.05 },
-      sigil:{ pad:0.11, cut:650 }, unwrap:{ pad:0.1, cut:500 }, done:{ pad:0.0001, cut:300 } }
+      sigil:{ pad:0.11, cut:650 }, unwrap:{ pad:0.1, cut:500 }, done:{ pad:0.0001, cut:300 } },
+  3:{ calib:{ pad:0.06, cut:350 }, warm:{ pad:0.07, cut:600, kick:0.5, hat:0.1, bass:0.1, arp:0.015 }, rest:{ pad:0.09, cut:420, hat:0.05 },
+      trial:{ pad:0.05, cut:1000, kick:0.8, clap:0.3, hat:0.15, hat16:true, bass:0.18 }, draft:{ pad:0.06, cut:1300, kick:0.9, clap:0.4, hat:0.16, hat16:true, bass:0.22, arp:0.02 },
+      cool:{ pad:0.09, cut:350 }, done:{ pad:0.0001, cut:300 } }
 };
 const music = {
   on:false, spb:60 / SHIFT_BPM, beat:0, origin:0, pad:null,
@@ -2491,6 +2512,7 @@ function computeRank(){
   c.sessions.forEach(s => { acts.push(s.date); hard.add(s.date); });
   c.tests.forEach(t => { acts.push(t.date); hard.add(t.date); });
   logs.forEach(l => { if (l.type === 'weight') return; acts.push(l.date); if (l.type === 'run_hard' || l.type === 'tt') hard.add(l.date); });
+  loadAct(3, { runs:[] }).runs.forEach(r => acts.push(r.date));
   const thisWeek = weekKey(localDate(new Date()));
   let streak = 0;
   if (acts.length){
@@ -2753,11 +2775,11 @@ const tune = {
     const q = (a, f) => { if (!a || !a.length) return '–'; const b = a.slice().sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(f * b.length))]; };
     const n2 = (x) => typeof x === 'number' ? (Math.abs(x) >= 10 ? x.toFixed(0) : x.toFixed(2)) : x;
     const r = g.result || {}, lines = [];
-    const what = g.act === 1 ? `act 1 ${g.mode}` : `act 2 ${g.kind}`;
+    const what = `act ${g.act} ${g.act === 1 ? g.mode : g.kind}`;
     lines.push(`HELLDIVER TUNING v1 · ${localDate(new Date())} · ${what} · ${g.world || g.src} · ${(g.clock / 60).toFixed(1)} min${r.completed === false ? ' · ended early' : ''}`);
     const fps = d.frames ? 1000 / (d.frameMs / d.frames) : 0;
     lines.push(`H ${g.H.toFixed(2)} m · fps ${fps.toFixed(0)} · target ${perf.target || '–'} · slow frames ${d.frames ? (100 * d.slow / d.frames).toFixed(1) : 0}% · hand lost ${d.lost}× · re-centers ${d.recenters} · bake ${BAKE_MS} ms · speed ${opt('speed')} · space ${opt('space')}${opt('seated') ? ' · seated' : ''}`);
-    const UNIT = { punch:'m/s', crest:'m/s', venom:'m/s', duck:'of H', bossDuck:'of H', dodge:'m', bossDodge:'m', squat:'of H', chain:'m', pushup:'m', goblet:'of H', gobletTempo:'s', lunge:'of H', plank:'s', wallsit:'s' };
+    const UNIT = { punch:'m/s', crest:'m/s', venom:'m/s', duck:'of H', bossDuck:'of H', dodge:'m', bossDodge:'m', squat:'of H', chain:'m', pushup:'m', goblet:'of H', gobletTempo:'s', lunge:'of H', plank:'s', wallsit:'s', orb:'s', tile:'s', slip:'m', slowSquat:'s' };
     for (const [k, e] of Object.entries(d.ev)){
       const near = k === 'punch' ? (e.why.slow || 0) + (e.why.wide || 0) : e.vals.filter(v => v < e.thr && v >= 0.7 * e.thr).length;
       let t = `${k.padEnd(11)} ${e.ok}/${e.n} · p10 ${n2(q(e.vals, 0.1))} p50 ${n2(q(e.vals, 0.5))} p90 ${n2(q(e.vals, 0.9))} ${UNIT[k] || ''} (thr ${n2(e.thr)}) · near-miss ${near}`;
@@ -2775,6 +2797,508 @@ const tune = {
     try { const a = JSON.parse(localStorage.getItem(TUNE_KEY) || '[]'); a.push({ ts:Date.now(), text }); localStorage.setItem(TUNE_KEY, JSON.stringify(a.slice(-6))); } catch (e) { /* ignore */ }
   }
 };
+
+/* ================= Act 3: The Testing (book 1, ch. 14–17) =================
+   Matteo's Polemides as a watch-then-copy warm-up, then the Institute's admissions battery twice (reflex lights,
+   a footwork grid on the floor, slow squats under rising "gravity"), then the Draft: Fitchner throws jabs, you slip
+   them and step in to kick his shin. Punching back sends you home. The admissions score sets your Draft pick. */
+const TEST_BPM = 112;
+const TRIAL = {
+  reflex:{ name:'Reflex trial', cue:'TOUCH GOLD · LEAVE RED', desc:'Lights within reach: touch the gold ones fast, leave the red' },
+  foot:{ name:'Footwork trial', cue:'STEP TO THE LIGHT', desc:'Floor tiles light up: step onto them, then back to the centre' },
+  gravity:{ name:'Gravity trial', cue:'3 SECONDS DOWN · PRESS UP', desc:'Slow squats while the gravity climbs' }
+};
+const A3_TIPS = ['Light on your feet', 'Shake out your hands', 'Breathe in 4, out 6', 'Roll your shoulders', 'Stand tall'];
+const A3_COOL = ['Walk it out slowly', 'Breathe in 4, out 6', 'Reach overhead', 'Calf stretch, each side', 'Roll your shoulders', 'Stand tall, slow breaths'];
+const A3_EMPTY = { runs:[], lvl:0 };
+const A3_SPEED = [1, 0.92, 0.85, 0.8];   // trial windows shrink as you level up
+
+// White marble with soft gray veins, drawn once (tiles seamlessly: each vein is drawn at every wrap offset)
+const MARBLE = (() => {
+  let sd = 7; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+  const c = draw2d(512, 512, (x, w, h) => {
+    x.fillStyle = '#efe9e0'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++){
+      const pts = [[r() * w, r() * h]]; for (let k = 0; k < 6; k++){ const [px, py] = pts[pts.length - 1]; pts.push([px + (r() - 0.3) * 120, py + (r() - 0.5) * 90]); }
+      const a = 0.05 + r() * 0.16, lw = 0.6 + r() * 2.4;
+      for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]){
+        x.beginPath(); x.moveTo(pts[0][0] + ox, pts[0][1] + oy);
+        for (let k = 1; k < pts.length; k++) x.lineTo(pts[k][0] + ox, pts[k][1] + oy);
+        x.strokeStyle = `rgba(110,104,98,${a})`; x.lineWidth = lw; x.stroke();
+      }
+    }
+  });
+  return texOf(c, true, true);
+})();
+const marbleTex = (rx, ry) => { const t = MARBLE.clone(); t.repeat.set(rx, ry); t.needsUpdate = true; return t; };
+mat.marble = new THREE.MeshStandardMaterial({ map:marbleTex(6, 6), roughness:0.18, metalness:0, envMapIntensity:0.6 });
+mat.pillar = new THREE.MeshStandardMaterial({ map:marbleTex(1, 3), roughness:0.25, metalness:0, envMapIntensity:0.6 });
+mat.gold = new THREE.MeshStandardMaterial({ color:0xd9a84a, metalness:0.9, roughness:0.28 });
+mat.hallDome = new THREE.MeshStandardMaterial({ color:0x2a2018, side:THREE.BackSide, roughness:1 });
+mat.oculus = new THREE.MeshBasicMaterial({ color:0xfff1d6, fog:false });
+mat.orb = new THREE.MeshStandardMaterial({ color:0xffe2a0, emissive:0xffb030, emissiveIntensity:1.4, roughness:0.3, transparent:true });
+mat.orbGlow = new THREE.SpriteMaterial({ map:TX.glow, color:0xffc040, blending:add, depthWrite:false, transparent:true, opacity:0.8 });
+mat.orbRing = new THREE.MeshBasicMaterial({ color:0xffc040, transparent:true, opacity:0.9, blending:add, depthWrite:false, side:THREE.DoubleSide });
+mat.tile = new THREE.MeshBasicMaterial({ color:0x45d3cb, transparent:true, opacity:0.12, blending:add, depthWrite:false });
+
+// The admissions hall (VR only): a ring of marble pillars with gold capitals under a dark dome and a bright oculus.
+function buildHall(){
+  const g = new THREE.Group(), R = 7;
+  const fl = new THREE.Mesh(new THREE.CircleGeometry(R + 1.5, 64), mat.marble); fl.rotation.x = -Math.PI / 2; g.add(fl);
+  for (const r of [1.25, 3.2, 5.4]){ const ring = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.05, 96), mat.gold); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.004; g.add(ring); }
+  const col = new THREE.CylinderGeometry(0.3, 0.36, 6.8, 24), cap = new THREE.BoxGeometry(0.92, 0.22, 0.92);
+  for (let i = 0; i < 12; i++){
+    const a = (i + 0.5) / 12 * Math.PI * 2, x = Math.sin(a) * R, z = Math.cos(a) * R;
+    const c = new THREE.Mesh(col, mat.pillar); c.position.set(x, 3.5, z); g.add(c);
+    for (const y of [0.11, 6.95]){ const b = new THREE.Mesh(cap, mat.gold); b.position.set(x, y, z); g.add(b); }
+  }
+  const lintel = new THREE.Mesh(new THREE.TorusGeometry(R, 0.22, 8, 96), mat.gold); lintel.rotation.x = Math.PI / 2; lintel.position.y = 7.15; g.add(lintel);
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(R + 4, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), mat.hallDome));
+  const oc = new THREE.Mesh(new THREE.CircleGeometry(1.6, 40), mat.oculus); oc.rotation.x = Math.PI / 2; oc.position.y = 10.9; g.add(oc);
+  const l1 = new THREE.PointLight(0xfff4e4, 60, 18, 1.2); l1.position.set(0, 6.5, -2.5); g.add(l1);
+  const l2 = new THREE.PointLight(0xffe2b8, 36, 16, 1.2); l2.position.set(0, 6, 3); g.add(l2);
+  g.visible = false;
+  return g;
+}
+const hall = buildHall(); playRoot.add(hall);
+
+// The act's own pieces, in mixed reality too: six lights to touch, a 3×3 floor grid, and Fitchner's hologram.
+const A3 = (() => {
+  const group = new THREE.Group(); group.visible = false; playRoot.add(group);
+  const orbs = Array.from({ length:6 }, () => {
+    const o = new THREE.Group(), m = mat.orb.clone(), gm = mat.orbGlow.clone(), rm = mat.orbRing.clone();
+    const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.04, 2), m);
+    const glow = new THREE.Sprite(gm); glow.scale.setScalar(0.24);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.085, 0.1, 40), rm);
+    o.add(core, glow, ring); o.visible = false; group.add(o);
+    return { o, core, glow, ring, m, gm, rm, near:[false, false], t:0, W:1, kind:'gold', on:false };
+  });
+  const tiles = Array.from({ length:9 }, (_, i) => {
+    const m = mat.tile.clone(), t = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), m);
+    t.rotation.x = -Math.PI / 2; t.position.y = 0.008; group.add(t);
+    return { t, m, ix:i % 3 - 1, iz:Math.floor(i / 3) - 1 };
+  });
+  // Fitchner: a hologram Proctor, his arm and a real-looking gauntlet fist
+  const fitch = new THREE.Group(); group.add(fitch);
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.6, 6, 16), mat.holo); body.position.y = 1.15;
+  const headM = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 14), mat.holo); headM.position.y = 1.66;
+  fitch.add(body, headM);
+  for (const sx of [-1, 1]){
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.7, 4, 10), mat.holo); leg.position.set(sx * 0.1, 0.42, 0); fitch.add(leg);
+    if (sx < 0){ const off = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.5, 4, 10), mat.holo); off.position.set(-0.27, 1.12, 0.02); off.rotation.z = -0.12; fitch.add(off); }   // his guard arm
+  }
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 1, 10).rotateX(Math.PI / 2).translate(0, 0, 0.5), mat.holo); group.add(arm);
+  const fist = new THREE.Group(); group.add(fist);
+  fist.add(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.1, 0.13), mat.glove));
+  const fistGlow = new THREE.Sprite(mat.knuckleGlow.clone()); fistGlow.scale.setScalar(0.3); fist.add(fistGlow);
+  fitch.visible = arm.visible = fist.visible = false;
+  return { group, orbs, tiles, fitch, arm, fist, fistGlow };
+})();
+
+const a3k = (g) => clamp(g.H / 1.65, 0.75, 1);            // reach scales with height
+const tileStep = () => 0.42 * spaceK();
+function tileAt(i, out){ const t = A3.tiles[i]; return out.set(t.ix * tileStep(), 0, t.iz * tileStep()); }
+function tileName(i){ const t = A3.tiles[i]; return [t.iz < 0 ? 'FRONT' : t.iz > 0 ? 'BACK' : '', t.ix < 0 ? 'LEFT' : t.ix > 0 ? 'RIGHT' : ''].filter(Boolean).join(' '); }
+function tileLight(i, hex, op){ const t = A3.tiles[i]; t.m.color.setHex(hex); t.m.opacity = op; }
+function tilesIdle(){ A3.tiles.forEach((t, i) => { t.t.position.set(t.ix * tileStep(), 0.008, t.iz * tileStep()); tileLight(i, 0x45d3cb, i === 4 ? 0.22 : 0.1); }); }
+// op: 1 = lit, ~0.25 = an idle marker you can just see
+function orbSet(o, hex, op = 1){
+  o.m.color.setHex(hex); o.m.emissive.setHex(hex); o.gm.color.setHex(hex); o.rm.color.setHex(hex);
+  o.gm.opacity = 0.8 * op; o.rm.opacity = 0.9 * op; o.m.emissiveIntensity = 0.3 + 1.1 * op; o.m.opacity = 0.25 + 0.75 * op; o.lit = op > 0.6;
+  o.core.scale.setScalar(op > 0.6 ? 1 : 0.6);
+}
+function orbOff(o){ o.on = false; o.o.visible = false; o.near[0] = o.near[1] = false; }
+function a3Reset(){
+  A3.orbs.forEach(orbOff); tilesIdle();
+  A3.fitch.visible = A3.arm.visible = A3.fist.visible = false;
+  mat.holo.uniforms.color.value.setHex(0x8a3a22);
+}
+// true the frame a hand first comes within r of p (a touch, not a hover that keeps counting)
+function touched(o, p, r){
+  let hit = -1;
+  hands.forEach((h, i) => { const n = h.valid && handDist(h, p) < r; if (n && !o.near[i]) hit = i; o.near[i] = n; });
+  return hit;
+}
+
+// Polemides positions: high, middle and low on each side, as fractions of eye height
+const POL = [[-0.32, 1.02], [0.32, 1.02], [-0.46, 0.78], [0.46, 0.78], [-0.3, 0.52], [0.3, 0.52]];
+const POL_NOTE = [79, 83, 74, 76, 67, 71];
+// Reflex lights: a 4 × 3 grid within reach
+const RF_X = [-0.45, -0.17, 0.17, 0.45], RF_Y = [1.0, 0.78, 0.56];
+
+function a3Phase(g, ph){
+  const a = g.a3, k = a3k(g);
+  a3Reset();
+  g.msg.t = 0;   // a cue from the last phase (STEP FRONT LEFT…) shouldn't hang over into this one
+  if (ph.kind === 'rest') setMsg('PROCTOR REVIEW · SHAKE IT OUT', '#45d3cb', 2, 1);
+  if (ph.kind === 'cool') setMsg('THE TESTING IS OVER · WALK IT OUT', '#45d3cb', 2.5, 1);
+  if (ph.kind === 'warm'){
+    a.pol = { stage:'gap', t:2, L:3, seq:[], i:0, ax:head.local.x, az:head.local.z };
+    POL.forEach(([x, y], i) => { const o = A3.orbs[i]; o.o.position.set(a.pol.ax + x * k, y * g.H, a.pol.az - 0.42 * k); o.o.visible = true; o.ring.visible = false; orbSet(o, 0x45d3cb, 0.25); });
+    setMsg('WATCH THE PATTERN · THEN COPY IT', '#45d3cb', 3, 2);
+  }
+  if (ph.kind === 'trial'){
+    if (ph.trial === 'reflex') a.rf = { cur:null, gap:1.0, last:-1, ax:head.local.x, az:head.local.z };
+    if (ph.trial === 'foot') a.ft = { tile:-1, stage:'gap', t:0, gap:0.8 };
+    if (ph.trial === 'gravity'){ a.gv = { state:'up', descStart:0 }; a.st.gTrials++; }
+    setMsg(TRIAL[ph.trial].cue, '#ffb84d', 2.5, 2); sfx.horn();
+  }
+  if (ph.kind === 'draft'){
+    a.dr = { st:'idle', t:0, next:2.5, side:1, aim:new THREE.Vector3(), from:new THREE.Vector3(), slipZ:0 };
+    const s = clamp(g.H / 1.6, 0.7, 1.15);
+    A3.fitch.position.set(0, 0, -1.35); A3.fitch.scale.setScalar(s);
+    A3.fitch.visible = A3.arm.visible = A3.fist.visible = true;
+    fitchRest(g, 1, 1);
+    setMsg('PUNCH BACK AND YOU GO HOME', '#ff9a3a', 3, 2); sfx.horn();
+  }
+}
+
+// ---- the Polemides: watch the lights, then touch them in the same order ----
+function polStep(g, dt){
+  const a = g.a3, P = a.pol, s = a.st, per = 0.75;
+  P.t -= dt;
+  if (P.stage === 'gap' && P.t <= 0){
+    P.seq = []; for (let i = 0; i < P.L; i++){ let n; do n = Math.floor(Math.random() * 6); while (n === P.seq[i - 1]); P.seq.push(n); }
+    P.stage = 'show'; P.i = 0; P.t = 0.2;
+  }
+  if (P.stage === 'show'){
+    A3.orbs.forEach((o, i) => orbSet(o, 0x45d3cb, 0.25));
+    const step = Math.floor((0.2 - P.t) / per);   // P.t counts down from 0.2 through negative values
+    if (step >= P.L){ P.stage = 'turn'; P.i = 0; P.t = 3.2; A3.orbs.forEach(o => { o.near[0] = o.near[1] = false; }); setMsg('YOUR TURN', '#ffb84d', 1.2, 2); return; }
+    const within = (0.2 - P.t) - step * per;
+    if (within < 0.5) orbSet(A3.orbs[P.seq[step]], 0x8afff4, 1);
+    if (step !== P.lastShown){ P.lastShown = step; const o = A3.orbs[P.seq[step]]; tone(midi(POL_NOTE[P.seq[step]]), 0.3, 'triangle', 0.12, 0, audio.at(o.o.position)); }
+    return;
+  }
+  P.lastShown = -1;
+  if (P.stage !== 'turn') return;
+  for (let i = 0; i < 6; i++){
+    const o = A3.orbs[i], want = i === P.seq[P.i];
+    // the right light counts within 12 cm; a wrong one only on a deliberate touch, so brushing past on the way doesn't fail you
+    if (touched(o, o.o.position, want ? 0.12 : 0.07) < 0) continue;
+    if (i === P.seq[P.i]){
+      s.polOk++; s.polN++; P.i++; P.t = 3.2;
+      orbSet(o, 0xffc040, 1); burst(o.o.position, 0xffc040, 8);
+      tone(midi(POL_NOTE[i]), 0.25, 'triangle', 0.13, 0, audio.at(o.o.position)); buzz(o.near[0] ? 0 : 1, 0.3, 30);
+      if (P.i >= P.L){ s.polPhr++; P.L = Math.min(7, P.L + 1); P.stage = 'gap'; P.t = 1.4; sfx.good(); setMsg(`PATTERN ${s.polPhr} · NEXT IS LONGER`, '#45d3cb', 1.4, 0); }
+    } else { polFail(P, o); }
+    return;
+  }
+  if (P.t <= 0) polFail(P, null);
+  else A3.orbs.forEach((o, i) => { if (o.lit && i !== P.seq[P.i - 1]) orbSet(o, 0x45d3cb, 0.25); });
+}
+// a failed pattern counts its untouched steps as missed (a pattern cut off by the end of the warm-up doesn't)
+function polFail(P, o){
+  game.a3.st.polN += P.L - P.i;
+  if (o){ orbSet(o, 0xff3020, 1); emit(sparks, o.o.position, 0xff3020, 8, 1.5, 1, 0.4); }
+  sfx.miss(); setMsg(o ? 'WRONG LIGHT · WATCH AGAIN' : 'TOO SLOW · WATCH AGAIN', '#ff9a3a', 1.4, 1);
+  P.L = Math.max(3, P.L - 1); P.stage = 'gap'; P.t = 1.6;
+}
+
+// ---- reflex trial: gold lights to touch before the ring closes, red ones to leave alone ----
+function reflexStep(g, dt, ph){
+  const a = g.a3, R = a.rf, s = a.st, k = a3k(g), o = A3.orbs[0];
+  if (!R.cur){
+    R.gap -= dt;
+    if (R.gap > 0) return;
+    let n; do n = Math.floor(Math.random() * 12); while (n === R.last); R.last = n;
+    const x = RF_X[n % 4] * k, y = RF_Y[Math.floor(n / 4)] * g.H;
+    o.o.position.set(R.ax + x, y, R.az - (0.5 - Math.abs(x) * 0.25) * k);
+    o.kind = Math.random() < (ph.round > 1 ? 0.25 : 0.12) ? 'red' : 'gold';
+    o.W = (ph.round > 1 ? 1.05 : 1.35) * g.travelMult * A3_SPEED[g.a3.lvl]; o.t = 0; o.on = true; o.o.visible = true; o.ring.visible = true;
+    o.near[0] = o.near[1] = false; o.nearD = 9;
+    orbSet(o, o.kind === 'red' ? 0xff3020 : 0xffc040, 1);
+    tone(o.kind === 'red' ? 330 : 990, 0.08, 'sine', 0.08, 0, audio.at(o.o.position));
+    R.cur = o;
+  }
+  o.t += dt;
+  const u = clamp(o.t / o.W, 0, 1);
+  o.ring.scale.setScalar(1 + 1.6 * (1 - u)); o.ring.lookAt(head.world);
+  hands.forEach(h => { if (h.valid) o.nearD = Math.min(o.nearD, handDist(h, o.o.position)); });
+  const hi = touched(o, o.o.position, 0.13);
+  if (hi >= 0){
+    if (o.kind === 'gold'){
+      s.rN++; s.rHit++; s.rRT.push(o.t); tune.note('orb', o.t, 0, { ok:true, d:o.nearD });
+      burst(o.o.position, 0xffc040, 14); shock(o.o.position, 0xffd36b, 0.6);
+      tone(1760, 0.1, 'triangle', 0.13, 0, audio.at(o.o.position)); buzz(hi, 0.4, 40);
+      setMsg(`${Math.round(o.t * 1000)} MS`, '#ffb84d', 0.6, 0);
+    } else {
+      s.dN++; emit(sparks, o.o.position, 0xff3020, 12, 1.5, 1, 0.4); sfx.miss(); buzz(hi, 0.6, 120); setMsg('RED · HANDS OFF', '#ff3b2f', 0.8, 1);
+    }
+    reflexNext(R, o);
+  } else if (o.t > o.W){
+    if (o.kind === 'gold'){ s.rN++; sfx.miss(); setMsg('TOO SLOW', '#ff9a3a', 0.6, 1); tune.note('orb', null, 0, { ok:false, why:o.nearD < 0.25 ? 'near' : 'far', d:o.nearD }); }
+    else { s.dN++; s.dOk++; sfx.good(); }
+    reflexNext(R, o);
+  }
+}
+function reflexNext(R, o){ orbOff(o); R.cur = null; R.gap = 0.25 + Math.random() * 0.35; }
+
+// ---- footwork trial: step onto the lit tile, then back to the centre ----
+function footStep(g, dt, ph){
+  const a = g.a3, F = a.ft, s = a.st, hx = head.local.x, hz = head.local.z;
+  const dist = (i) => { tileAt(i, PV); return Math.hypot(hx - PV.x, hz - PV.z); };
+  F.t += dt;
+  if (F.stage === 'gap'){
+    F.gap -= dt;
+    if (F.gap > 0) return;
+    let n; do n = Math.floor(Math.random() * 9); while (n === 4 || n === F.tile); F.tile = n;
+    F.stage = 'out'; F.t = 0; F.W = (ph.round > 1 ? 1.9 : 2.3) * g.travelMult * A3_SPEED[a.lvl]; F.best = 9;
+    tilesIdle(); tileLight(n, 0xffc040, 0.85);
+    tileAt(n, PV); sfx.ore(PV.setY(0.3)); setMsg(`STEP ${tileName(n)}`, '#ffb84d', F.W, 2);
+  }
+  if (F.stage === 'out'){
+    const d = dist(F.tile); F.best = Math.min(F.best, d);
+    const m = A3.tiles[F.tile].m; m.opacity = 0.55 + 0.35 * Math.sin(F.t * 14) ** 2;
+    if (d < 0.2){
+      s.fN++; s.fHit++; s.fRT.push(F.t); tune.note('tile', F.t, 0, { ok:true, d });
+      tileLight(F.tile, 0x8afff4, 1); tileAt(F.tile, PV); burst(PV.setY(0.05), 0xffc040, 10); sfx.good(); buzz(0, 0.25, 30); buzz(1, 0.25, 30);
+      setMsg(`${Math.round(F.t * 1000)} MS · BACK TO CENTRE`, '#45d3cb', 1, 2);
+      F.stage = 'back'; F.t = 0; tileLight(4, 0x45d3cb, 0.8);
+    } else if (F.t > F.W){
+      s.fN++; tune.note('tile', null, 0, { ok:false, why:F.best < 0.35 ? 'near' : 'far', d:F.best });
+      sfx.miss(); setMsg('TOO SLOW · BACK TO CENTRE', '#ff9a3a', 1, 2); tileLight(F.tile, 0xff3020, 0.5);
+      F.stage = 'back'; F.t = 0; tileLight(4, 0x45d3cb, 0.8);
+    }
+  }
+  if (F.stage === 'back' && (dist(4) < 0.18 || F.t > 3)){ tilesIdle(); F.stage = 'gap'; F.gap = 0.25 + Math.random() * 0.3; }
+}
+
+// ---- gravity trial: slow squats; the descent from 93% to 80% of eye height should take about 2 s or more ----
+function gravStep(g, dt){
+  const a = g.a3, V = a.gv, s = a.st, y = head.local.y, H = g.H;
+  if (V.state === 'up' && y < 0.93 * H){ V.state = 'down'; V.descStart = g.t; }
+  else if (V.state === 'down'){
+    if (y > 0.95 * H) V.state = 'up';
+    else if (y < 0.8 * H){
+      const dur = g.t - V.descStart, good = dur >= 1.8;
+      V.state = 'bottom'; V.good = good;
+      tune.note('slowSquat', dur, 1.8);
+      setMsg(good ? 'SLOW AND STRONG · PRESS UP' : 'TOO FAST · SLOWER NEXT ONE', good ? '#45d3cb' : '#ff9a3a', 1.2, 2);
+    }
+  } else if (V.state === 'bottom' && y > 0.93 * H){
+    V.state = 'up'; s.gReps++; if (V.good) s.gGood++;
+    sfx.clank(); buzz(0, 0.3, 40); buzz(1, 0.3, 40);
+    emit(sparks, PV.set(head.local.x, head.local.y - 0.45, head.local.z - 0.4), V.good ? 0xffc040 : 0xff9a3a, 8, 1.5, 1.5, 0.4);
+  }
+}
+
+// ---- the Draft: Fitchner jabs; slip it, then step in to kick his shin ----
+function fitchShoulder(g, side, out){ const s = A3.fitch.scale.x; return out.set(side * 0.24 * s, 1.45 * s, A3.fitch.position.z + 0.08); }
+function fitchArm(){ A3.fist.getWorldPosition(WP); A3.arm.lookAt(WP); A3.arm.scale.z = Math.max(0.01, A3.arm.position.distanceTo(A3.fist.position)); }
+function fitchRest(g, side, k){
+  fitchShoulder(g, side, A3.arm.position);
+  PV.copy(A3.arm.position).add(SV.set(side * 0.05, -0.35, 0.12));
+  A3.fist.position.lerp(PV, k); fitchArm();
+}
+function draftStep(g, dt){
+  const a = g.a3, D = a.dr, s = a.st;
+  D.t += dt;
+  A3.fist.lookAt(head.world);
+  if (D.st === 'idle'){
+    fitchRest(g, D.side, Math.min(1, dt * 6));
+    if (D.t >= D.next){ D.st = 'wind'; D.t = 0; D.side = Math.random() < 0.5 ? -1 : 1; D.W = 0.85 * g.travelMult; tone(220, D.W, 'sawtooth', 0.05, 440, audio.at(A3.fist.position)); }
+  } else if (D.st === 'wind'){
+    fitchShoulder(g, D.side, A3.arm.position);
+    PV.copy(A3.arm.position).add(SV.set(D.side * 0.12, 0.02, -0.18));
+    A3.fist.position.lerp(PV, Math.min(1, dt * 10)); fitchArm();
+    A3.fistGlow.material.opacity = 0.4 + 0.6 * (D.t / D.W);
+    if (D.t < D.W - 0.25) D.aim.copy(head.local);     // he tracks you until the last moment
+    if (D.t >= D.W){ D.st = 'jab'; D.t = 0; D.from.copy(A3.fist.position); noiseHit(0.12, 0.12, 1600, 'bandpass', audio.at(D.from)); }
+  } else if (D.st === 'jab'){
+    const u = clamp(D.t / 0.2, 0, 1);
+    PV.copy(D.aim).sub(D.from).multiplyScalar(1.08 * u).add(D.from);
+    A3.fist.position.copy(PV); fitchArm();
+    if (u >= 1){
+      s.jabs++;
+      const dx = Math.hypot(head.local.x - D.aim.x, head.local.z - D.aim.z), dy = D.aim.y - head.local.y, off = Math.max(dx, dy);
+      tune.note('slip', off, 0.17);
+      if (dx >= 0.17 || dy >= 0.15){
+        s.slips++; D.st = 'counter'; D.t = 0; D.slipZ = head.local.z;
+        sfx.good(); setMsg('SLIPPED · KICK HIS SHIN · STEP IN', '#45d3cb', 1.1, 2);
+        tileLight(1, 0xffc040, 0.8);
+      } else {
+        D.st = 'recover'; D.t = 0;
+        emit(sparks, D.aim, 0xff3020, 14, 2, 1, 0.4); sfx.thud(D.aim); sfx.miss(); buzz(0, 0.8, 150); buzz(1, 0.8, 150);
+        setMsg('HIT · MOVE YOUR HEAD', '#ff3b2f', 1, 1);
+      }
+    }
+  } else if (D.st === 'counter'){
+    fitchRest(g, D.side, Math.min(1, dt * 2));
+    for (const h of hands) if (h.valid && h.speed > 1.5 && handDist(h, A3.fist.position) < 0.15){
+      s.punchedBack++; D.st = 'recover'; D.t = 0; tilesIdle();
+      sfx.miss(); setMsg('YOU PUNCHED BACK · THAT SENDS YOU HOME', '#ff3b2f', 1.6, 2); return;
+    }
+    if (head.local.z < D.slipZ - 0.2){
+      s.counters++; D.st = 'recover'; D.t = 0; tilesIdle();
+      mat.holo.uniforms.color.value.setHex(0xff6a20);
+      sfx.hit(3, A3.fitch.position); buzz(0, 0.5, 60); buzz(1, 0.5, 60); burst(PV.set(0, 0.35, A3.fitch.position.z + 0.15), 0xffc040, 14);
+      setMsg('SHIN KICKED · HE LAUGHS', '#ffb84d', 1, 2);
+    } else if (D.t > 1.1 * g.travelMult){ D.st = 'recover'; D.t = 0; tilesIdle(); setMsg('STEP IN FASTER', '#ff9a3a', 0.8, 1); }
+  } else if (D.st === 'recover'){
+    fitchRest(g, D.side, Math.min(1, dt * 5));
+    if (D.t > 0.4) mat.holo.uniforms.color.value.setHex(0x8a3a22);
+    if (D.t > 0.6){ D.st = 'idle'; D.t = 0; D.next = (1.0 + Math.random() * 0.9) * g.travelMult; }
+  }
+}
+
+// a phase starts the first time either the step or the board sees it (the board can draw first, right after a phase change)
+function a3Sync(g, ph){ const a = g.a3; if (a.pi !== g.pi){ a.pi = g.pi; a3Phase(g, ph); } }
+function step3(g, dt, ph){
+  a3Sync(g, ph);
+  mat.holo.uniforms.time.value = g.clock;
+  // the board floats in front of the play square; higher during the Draft so it clears Fitchner's head
+  const y = clamp(g.H + (ph.kind === 'draft' ? 0.55 : 0.05), 1.2, 2.4);
+  hud.mesh.position.lerp(PV.set(0, y, -1.6), Math.min(1, dt * 2)); hud.mesh.rotation.set(0, 0, 0);
+  if (ph.kind === 'warm') polStep(g, dt);
+  else if (ph.kind === 'trial'){ if (ph.trial === 'reflex') reflexStep(g, dt, ph); else if (ph.trial === 'foot') footStep(g, dt, ph); else gravStep(g, dt); }
+  else if (ph.kind === 'draft') draftStep(g, dt);
+}
+
+function testingPlan(quick){
+  const p = [{ kind:'calib', name:'Calibrate', dur:5 }, { kind:'warm', name:'The Polemides', dur:quick ? 40 : 150 }];
+  const rounds = quick ? 1 : 2;
+  for (let r = 1; r <= rounds; r++) for (const t of ['reflex', 'foot', 'gravity']){
+    p.push({ kind:'rest', name:'Proctor review', dur:quick ? 6 : 20, next:t });
+    p.push({ kind:'trial', name:TRIAL[t].name + (rounds > 1 ? ` ${['I', 'II'][r - 1]}` : ''), trial:t, round:r, dur:quick ? 20 : t === 'gravity' ? 45 : 50 });
+  }
+  p.push({ kind:'rest', name:'Proctor review', dur:quick ? 6 : 20, next:'draft' });
+  p.push({ kind:'draft', name:'The Draft', dur:quick ? 25 : 75 });
+  p.push({ kind:'cool', name:'Cool-down', dur:quick ? 10 : 60 });
+  return p;
+}
+
+const mean3 = (v) => v.length ? v.reduce((x, y) => x + y, 0) / v.length : null;
+const draftPick = (score) => clamp(Math.round(1 + (1000 - score) / 7), 1, 140);
+// Admissions score out of 1,000: reflex 25%, footwork 25%, the Draft 20%, gravity 15%, the Polemides 15%.
+// A trial you haven't reached yet counts as full marks, so the live score only drops for what you miss.
+function a3Score(s){
+  const pct = (x, n) => n ? x / n : 1, rMs = mean3(s.rRT), fMs = mean3(s.fRT);
+  const reflex = pct(s.rHit, s.rN) * (rMs == null ? 1 : clamp(1 - (rMs - 0.45) / 1.1, 0.4, 1)) * (s.dN ? 0.8 + 0.2 * s.dOk / s.dN : 1);
+  const foot = pct(s.fHit, s.fN) * (fMs == null ? 1 : clamp(1 - (fMs - 0.7) / 1.8, 0.4, 1));
+  const grav = s.gTrials ? Math.min(1, s.gGood / (5 * s.gTrials)) : 1;
+  const draft = s.jabs ? Math.max(0, (s.slips + s.counters) / (2 * s.jabs) - 0.15 * s.punchedBack) : 1;
+  const score = Math.round(1000 * (0.25 * reflex + 0.25 * foot + 0.15 * grav + 0.2 * draft + 0.15 * pct(s.polOk, s.polN)));
+  return { score, pick:draftPick(score), rMs, fMs };
+}
+
+function hud3(g, ph, T){
+  let { title, time, main, sub, bar, barColor, left, right } = T;
+  const a = g.a3, s = a.st;
+  if (ph.kind !== 'done') a3Sync(g, ph);
+  if (ph.kind === 'warm'){
+    const P = a.pol;
+    main = P.stage === 'show' ? 'WATCH' : P.stage === 'turn' ? `YOUR TURN · ${P.i}/${P.L}` : 'GET READY';
+    sub = `Matteo's war dance · patterns ${s.polPhr}`; bar = g.t / ph.dur; barColor = '#a0583a';
+    if (P.stage === 'gap' && P.t > 1) main = A3_TIPS[Math.floor(g.t / 20) % A3_TIPS.length].toUpperCase();
+  }
+  if (ph.kind === 'rest'){ const t = ph.next === 'draft' ? { name:'The Draft', desc:'Fitchner throws jabs. Slip them, then step in. Don’t punch back.' } : TRIAL[ph.next]; main = 'PROCTOR REVIEW'; sub = `Next: ${t.name}. ${t.desc}`; bar = 1 - g.t / ph.dur; barColor = '#45d3cb'; }
+  if (ph.kind === 'trial'){
+    bar = g.t / ph.dur; barColor = bar > 0.8 ? '#ff3b2f' : '#ffb84d';
+    if (ph.trial === 'reflex'){ const ms = mean3(s.rRT); main = a.rf.cur ? (a.rf.cur.kind === 'red' ? 'LEAVE IT' : 'TOUCH IT') : TRIAL.reflex.cue; sub = `Hit ${s.rHit}/${s.rN}${ms ? ` · avg ${Math.round(ms * 1000)} ms` : ''}`; }
+    if (ph.trial === 'foot'){ const ms = mean3(s.fRT); main = a.ft.stage === 'out' ? `STEP ${tileName(a.ft.tile)}` : a.ft.stage === 'back' ? 'BACK TO CENTRE' : 'READY'; sub = `Tiles ${s.fHit}/${s.fN}${ms ? ` · avg ${Math.round(ms * 1000)} ms` : ''}`; }
+    if (ph.trial === 'gravity'){
+      const V = a.gv, gee = 1 + 0.5 * g.t / ph.dur;
+      main = V.state === 'down' ? `LOWER… ${Math.min(3, Math.floor(g.t - V.descStart) + 1)}` : V.state === 'bottom' ? 'PRESS UP' : 'LOWER · 3 SECONDS';
+      sub = `Gravity ${gee.toFixed(2)} G · slow reps ${s.gGood}/${s.gReps}`;
+    }
+  }
+  if (ph.kind === 'draft'){ main = { idle:'WATCH HIS HANDS', wind:'SLIP IT', jab:'SLIP IT', counter:'STEP IN', recover:'RESET' }[a.dr.st]; sub = `Slipped ${s.slips}/${s.jabs} · shin kicks ${s.counters}`; bar = g.t / ph.dur; barColor = '#ff9a3a'; }
+  if (ph.kind === 'cool'){ main = A3_COOL[Math.floor(g.t / 20) % A3_COOL.length]; bar = g.t / ph.dur; barColor = '#8a7a74'; }
+  if (ph.kind !== 'calib'){ const sc = a3Score(s); left = `Score|${fmt(sc.score)}`; right = [a.best != null ? `Best ${fmt(a.best)} · pick #${sc.pick}` : `Draft pick #${sc.pick}`, '#c9b0a2']; }
+  return { title, time, main, sub, bar, barColor, left, right };
+}
+
+function finish3(g, completed){
+  const a = g.a3, s = a.st, sc = a3Score(s), d = loadAct(3, A3_EMPTY);
+  a3Reset();
+  const ms = (x) => x == null ? null : Math.round(x * 1000);
+  g.result = {
+    act:3, kind:g.kind, preview:g.noSave, completed, ts:Date.now(), date:localDate(new Date()), minutes:+(g.clock / 60).toFixed(1), lvl:a.lvl,
+    score:sc.score, pick:sc.pick, reflexMs:ms(sc.rMs), reflexHit:s.rHit, reflexN:s.rN, decoyOk:s.dOk, decoyN:s.dN,
+    footMs:ms(sc.fMs), footHit:s.fHit, footN:s.fN, gravGood:s.gGood, gravReps:s.gReps, polOk:s.polOk, polN:s.polN, polPhr:s.polPhr,
+    jabs:s.jabs, slips:s.slips, counters:s.counters, punchedBack:s.punchedBack,
+    best:d.runs.length ? Math.max(...d.runs.map(r => r.score)) : null
+  };
+  if (completed && g.kind === 'full' && !g.noSave){
+    const r = g.result;
+    d.runs.push(r); d.runs = d.runs.slice(-60);
+    // the Proctors speed up the trials after a clean run and ease off after a rough one
+    const rr = r.reflexN ? r.reflexHit / r.reflexN : 0, fr = r.footN ? r.footHit / r.footN : 0;
+    if (rr >= 0.85 && fr >= 0.85) d.lvl = Math.min(A3_SPEED.length - 1, (d.lvl || 0) + 1);
+    else if (rr < 0.6 || fr < 0.6) d.lvl = Math.max(0, (d.lvl || 0) - 1);
+    r.lvlNext = d.lvl;
+    g.saved = saveAct(3, d);
+  }
+}
+function results3(rec, saved){
+  let v;
+  $('rTitle').textContent = !rec.completed ? 'The Testing ended early' : rec.kind === 'quick' ? 'Quick test complete' : rec.preview ? 'Testing preview complete' : 'The Testing complete';
+  const best = rec.best == null ? null : Math.max(rec.best, rec.completed && rec.kind === 'full' && !rec.preview ? rec.score : 0);
+  setResultCells([[fmt(rec.score), 'Admissions score (of 1,000)'], [`#${rec.pick}`, 'Draft pick'], [rec.reflexMs == null ? '–' : `${rec.reflexMs} ms`, 'Reflex, average'], [best == null ? '–' : fmt(best), 'Your best score']]);
+  if (!rec.completed) v = 'Not saved. The Testing counts once you finish the cool-down.';
+  else if (rec.kind === 'quick') v = 'Quick tests aren’t saved. Pick the full Testing when you’re ready for a score.';
+  else if (rec.preview) v = 'Previews on this screen aren’t saved. Play in the headset for a scored run.';
+  else if (!saved) v = 'This browser blocked saving, so this run isn’t in your history.';
+  else {
+    v = rec.best != null && rec.score > rec.best ? 'New best. ' : '';
+    v += rec.pick <= 10 ? `Top ten: House Mars would draft you #${rec.pick}, the way Fitchner took Darrow.`
+      : rec.pick <= 100 ? `On the Draft board at #${rec.pick}. Faster hands and cleaner footwork move you up.`
+      : 'Not on the Draft board yet. Only the top 100 make it. Keep testing.';
+    if (rec.lvlNext > rec.lvl) v += ' The Proctors will speed up the trials next time.';
+    else if (rec.lvlNext < rec.lvl) v += ' The Proctors ease the trials off a little next time.';
+  }
+  const of = (a, b) => `${a} of ${b}`;
+  const rows = [
+    ['Polemides steps', of(rec.polOk, rec.polN)], ['Patterns copied', rec.polPhr],
+    ['Gold lights touched', of(rec.reflexHit, rec.reflexN)], ['Red lights left alone', of(rec.decoyOk, rec.decoyN)],
+    ['Footwork tiles', of(rec.footHit, rec.footN)], ['Footwork average', rec.footMs == null ? '–' : `${rec.footMs} ms`],
+    ['Slow squats', of(rec.gravGood, rec.gravReps)], ['Fitchner’s jabs slipped', of(rec.slips, rec.jabs)], ['Shin kicks', rec.counters],
+    ['Trial speed level', rec.lvl + 1], ['Time', `${rec.minutes} min`]
+  ];
+  if (rec.punchedBack) rows.splice(9, 0, ['Punched back', rec.punchedBack]);
+  return { v, rows };
+}
+
+// desk preview: W/S step front/back on the footwork grid, A/D left/right, S or Space squats
+function pose3(ph, H, down){
+  const k = sim.keys;
+  if (ph.kind === 'trial' && ph.trial === 'foot'){ sim.headT.y = H; sim.headT.z = k.KeyW || k.ArrowUp ? -tileStep() : k.KeyS || k.ArrowDown ? tileStep() : 0; return true; }
+  sim.headT.z = ph.kind === 'draft' && (k.KeyW || k.ArrowUp) ? -0.3 : 0;
+  if (ph.kind === 'trial' && ph.trial === 'gravity'){ sim.headT.y = down ? 0.72 * H : H; sim.vy = down ? 0.09 : 1.0; return true; }
+  return false;
+}
+function autopilot3(){
+  const g = game, a = g.a3, ph = g.phase, H = g.H;
+  if (!a) return;
+  sim.vy = 1.4; sim.headT.y = H;
+  let tx = 0, tz = 0;
+  for (let i = 0; i < 2; i++) sim.handT[i].set(sim.head.x + (i ? 0.22 : -0.22), sim.head.y - 0.4, sim.head.z - 0.25);
+  const reach = (p) => sim.handT[p.x < sim.head.x ? 0 : 1].copy(p);
+  if (ph.kind === 'warm' && a.pol.stage === 'turn' && a.pol.t < 2.9) reach(A3.orbs[a.pol.seq[a.pol.i]].o.position);
+  if (ph.kind === 'trial' && ph.trial === 'reflex' && a.rf.cur && a.rf.cur.kind === 'gold' && a.rf.cur.t > 0.3) reach(a.rf.cur.o.position);
+  if (ph.kind === 'trial' && ph.trial === 'foot' && a.ft.stage === 'out' && a.ft.t > 0.25){ tileAt(a.ft.tile, PV); tx = PV.x; tz = PV.z; }
+  if (ph.kind === 'trial' && ph.trial === 'gravity'){ const down = a.gv.state !== 'bottom'; sim.headT.y = down ? 0.72 * H : H; sim.vy = down ? 0.1 : 1.2; }
+  if (ph.kind === 'draft'){
+    const D = a.dr;
+    if ((D.st === 'wind' && D.t > D.W - 0.2) || D.st === 'jab') tx = -D.side * 0.3;   // after he stops tracking
+    if (D.st === 'counter'){ tx = sim.head.x; tz = D.slipZ - 0.32; }
+  }
+  sim.headT.x = tx; sim.headT.z = tz;
+}
+
+function renderAct3(){
+  const d = loadAct(3, A3_EMPTY), runs = d.runs, best = runs.length ? runs.reduce((b, r) => r.score > b.score ? r : b) : null;
+  const ms = runs.map(r => r.reflexMs).filter(x => x != null);
+  $('x3Best').textContent = best ? fmt(best.score) : '–';
+  $('x3Pick').textContent = best ? `#${Math.min(...runs.map(r => r.pick))}` : '–';
+  $('x3Ms').textContent = ms.length ? `${Math.min(...ms)} ms` : '–';
+  $('x3Lvl').textContent = (d.lvl || 0) + 1;
+  const last = runs[runs.length - 1];
+  $('x3Intro').textContent = !last ? 'The Institute’s admissions: about 12 minutes of reflex, footwork and slow-squat work, scored out of 1,000. Your score sets your Draft pick.'
+    : `Last run ${shortDate(last.date)}: ${fmt(last.score)}, Draft pick #${last.pick}. ${runs.length} run${runs.length === 1 ? '' : 's'} so far.`;
+  $('x3AR').disabled = $('x3Quick').disabled = !xrAR; $('x3VR').disabled = !xrVR;
+}
 
 /* ================= acts =================
    Each act is one entry here. The shared engine (headset, hands, physics, beat, HUD, results page) only talks to an
@@ -2820,13 +3344,33 @@ const ACTS = {
       ? { what:'Carving test', hard:true, line:r.test ? `Carving test · ${r.test.pushups} push-ups · plank ${mmss(r.test.plankSec)} · wall-sit ${mmss(r.test.wallSec)}` : 'Carving test' }
       : { what:'Carving session', hard:true, line:`Carving session · push-ups ${r.pushupSets.join('/') || '–'} · ${r.minutes} min` },
     done:() => ({ main:'SESSION SAVED', sub:'' })
+  },
+  3: {
+    name:'The Testing', nav:'Act 3', at:{ book:1, ch:17 }, section:'act3', bpm:TEST_BPM,
+    deskPreview:true,
+    plan:(g) => testingPlan(g.preview || g.kind === 'quick'),
+    setup(g){
+      const d = loadAct(3, A3_EMPTY);
+      g.a3 = { lvl:clamp(d.lvl || 0, 0, A3_SPEED.length - 1), best:d.runs.length ? Math.max(...d.runs.map(r => r.score)) : null, pi:-1,
+        st:{ rN:0, rHit:0, rRT:[], dN:0, dOk:0, fN:0, fHit:0, fRT:[], gReps:0, gGood:0, gTrials:0, polN:0, polOk:0, polPhr:0, jabs:0, slips:0, counters:0, punchedBack:0 },
+        pol:{ stage:'gap', t:9, L:3, seq:[], i:0 }, rf:{ cur:null }, ft:{ stage:'gap', tile:-1 }, gv:{ state:'up', descStart:0 }, dr:{ st:'idle' } };
+    },
+    show(on, ar){
+      A3.group.visible = on; hall.visible = on && !ar;
+      if (on && !ar){ scene.fog = new THREE.FogExp2(0x2a2420, 0.018); scene.background = new THREE.Color(0x15110e); hemi.intensity = 0.7; }
+    },
+    enter(){ a3Reset(); hud.mesh.position.set(0, 1.75, -1.6); hud.mesh.rotation.set(0, 0, 0); },
+    step:step3, hud:hud3, finish:finish3, results:results3, pose:pose3, autopilot:() => autopilot3(),
+    jarvis:(r) => ({ what:r.kind === 'quick' ? 'Testing quick run' : 'The Testing', hard:false,
+      line:`The Testing · score ${fmt(r.score)} · Draft pick #${r.pick}${r.reflexMs != null ? ` · reflex ${r.reflexMs} ms` : ''} · ${r.minutes} min` }),
+    done:(r) => ({ main:`SCORE ${fmt(r.score)}`, sub:`Draft pick #${r.pick}` })
   }
 };
 // Only the running act's world is shown.
 function showAct(act, ar){ for (const [n, a] of Object.entries(ACTS)) a.show(+n === act, ar); }
 
 /* ---- reading bookmark: how far into the books the player has read. Acts past it stay hidden. ---- */
-const BOOKMARK_DEFAULT = { book:1, ch:20 };
+const BOOKMARK_DEFAULT = { book:1, ch:36 };
 const getBookmark = () => Object.assign({}, BOOKMARK_DEFAULT, loadOpts().bookmark);
 const reached = (at, bm = getBookmark()) => bm.book > at.book || (bm.book === at.book && bm.ch >= at.ch);
 const actsUnlocked = () => Object.keys(ACTS).map(Number).filter(n => reached(ACTS[n].at));
@@ -4372,7 +4916,7 @@ function renderRank(){
   $('sigN').textContent = R.sigils;
   drawSigils($('sigCanvas').getContext('2d'), 192, R.sigils);
 }
-function renderAll(){ renderHistory(); renderCarving(); renderLog(); renderRank(); renderWeek(); }
+function renderAll(){ renderHistory(); renderCarving(); renderAct3(); renderLog(); renderRank(); renderWeek(); }
 
 /* ================= weekly plan =================
    One planned activity per weekday (editable, saved in options). The page shows the week, ticks what was done
@@ -4381,7 +4925,7 @@ const WK_KINDS = {
   full:{ name:'Full shift', short:'Full shift', hard:true, act:1 }, easy:{ name:'Easy shift', short:'Easy shift', act:1 },
   carving:{ name:'Carving session', short:'Carving', hard:true, act:2 }, run_easy:{ name:'Easy run', short:'Easy run', log:true },
   run_hard:{ name:'Hard run or tempo', short:'Hard run', hard:true, log:true }, kb:{ name:'Kettlebell session', short:'Bells', log:true },
-  marcy:{ name:'Marcy session', short:'Marcy', log:true }, free:{ name:'Your pick', short:'Your pick' }, rest:{ name:'Rest day', short:'Rest' }
+  marcy:{ name:'Marcy session', short:'Marcy', log:true }, testing:{ name:'The Testing', short:'Testing', act:3 }, free:{ name:'Your pick', short:'Your pick' }, rest:{ name:'Rest day', short:'Rest' }
 };
 const WK_DEFAULT = ['full', 'run_easy', 'carving', 'easy', 'rest', 'kb', 'rest'];   // Monday first
 const WK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -4393,13 +4937,14 @@ function doneByDate(){
   c.sessions.forEach(x => add(x.date, 'carving', true));
   c.tests.forEach(x => add(x.date, 'test', true));
   c.logs.forEach(l => { if (l.type !== 'weight') add(l.date, l.type, l.type === 'run_hard' || l.type === 'tt'); });
+  loadAct(3, A3_EMPTY).runs.forEach(r => add(r.date, 'testing', false));
   return out;
 }
 let wkAction = null;
 function renderWeek(){
   const plan = weekPlan(), today = localDate(new Date()), mon = weekKey(today), done = doneByDate();
   const act2 = actsUnlocked().includes(2), cs = carvStatus();
-  const kindOf = (k) => (k === 'carving' && !act2) ? 'free' : k;
+  const kindOf = (k) => (k === 'carving' && !act2) || (k === 'testing' && !actsUnlocked().includes(3)) ? 'free' : k;
   let sessions = 0, hard = 0, todayIdx = 0;
   $('wkStrip').innerHTML = WK_DAYS.map((d, i) => {
     const date = addDays(mon, i), did = done[date] || [], k = kindOf(plan[i]);
@@ -4436,6 +4981,7 @@ $('wkGo').addEventListener('click', () => {
   const k = wkAction, go = (id) => $(id).scrollIntoView({ behavior:'smooth', block:'start' });
   if (k === 'full' || k === 'easy'){ $(k === 'full' ? 'mFull' : 'mEasy').checked = true; go('play'); }
   else if (k === 'carving' || k === 'test') go('act2');
+  else if (k === 'testing') go('act3');
   else if (WK_KINDS[k] && WK_KINDS[k].log){ $('lType').value = k; $('lDate').value = localDate(new Date()); renderLog(); go('log'); }
   else go('play');
 });
@@ -4488,6 +5034,7 @@ function simUpdate(dt){
   if (AUTOPILOT) ACTS[game.act].autopilot(dt); else manual(dt);
   sim.head.x += clamp(sim.headT.x - sim.head.x, -1.6 * dt, 1.6 * dt);
   sim.head.y += clamp(sim.headT.y - sim.head.y, -(sim.vy || 1.4) * dt, (sim.vy || 1.4) * dt);
+  sim.head.z += clamp(sim.headT.z - sim.head.z, -1.6 * dt, 1.6 * dt);
   for (let k = 0; k < 2; k++) moveToward(sim.hand[k], sim.handT[k], 5 * dt);
   head.world.copy(sim.head); head.quat.setFromEuler(camera.rotation);
   hands.forEach((h, k) => { h.valid = true; h.world.copy(sim.hand[k]); h.sim.position.copy(sim.hand[k]); h.sim.visible = true; });
@@ -4761,6 +5308,10 @@ $('cVR').addEventListener('click', () => enterXR('vr', 2, 'carving'));
 $('cDesk').addEventListener('click', () => enterDesk(2, 'carving'));
 $('tAR').addEventListener('click', () => enterXR('ar', 2, 'test'));
 $('tDesk').addEventListener('click', () => enterDesk(2, 'test'));
+$('x3AR').addEventListener('click', () => enterXR('ar', 3, 'full'));
+$('x3VR').addEventListener('click', () => enterXR('vr', 3, 'full'));
+$('x3Quick').addEventListener('click', () => enterXR(xrAR ? 'ar' : 'vr', 3, 'quick'));
+$('x3Desk').addEventListener('click', () => enterDesk(3, 'full'));
 $('again').addEventListener('click', () => $(ACTS[lastResult ? lastResult.rec.act : 1].section).scrollIntoView({ behavior:'smooth' }));
 $('copyRow').addEventListener('click', (e) => { if (lastResult) copyText(toCSV([lastResult.rec]), e.currentTarget); });
 $('copyAll').addEventListener('click', (e) => copyText(toCSV(loadHist()), e.currentTarget));
@@ -4801,7 +5352,7 @@ async function checkXR(){
   st.textContent = xrAR ? 'Headset ready. Mixed reality puts the mine in your room; VR puts you inside it.'
     : xrVR ? 'VR is ready, but mixed reality isn’t available in this browser.'
     : 'This browser can’t start a headset session. Open the page in the Quest 3 browser to play.';
-  renderCarving();
+  renderCarving(); renderAct3();
 }
 // Acts past the bookmark are hidden entirely: no section, no link, no title.
 function applyBookmark(){
