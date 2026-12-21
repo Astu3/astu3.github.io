@@ -44,5 +44,8 @@
   "m_plank": "Get into a plank. Stand up to stop.", "m_wallsit": "Wall sit. Back to a wall, and slide down.", "go": "Go.", "threedown": "Slower. Three seconds down.", "swings": "Headset off. Time for swings.",
 
   "watchcopy": "Watch the lights, then copy them.", "yourturn": "Your turn.", "t3_reflex": "Reflex trial. Touch the gold lights. Leave the red.", "t3_foot": "Footwork trial. Step to the lit tile, then back to the center.",
-  "t3_gravity": "Gravity trial. Slow squats. Three seconds down.", "t3_draft": "The Draft. Slip his jabs, then step in. Don't punch back.", "stepin": "Step in!", "handsoff": "Hands off the red."
+  "t3_gravity": "Gravity trial. Slow squats. Three seconds down.", "t3_draft": "The Draft. Slip his jabs, then step in. Don't punch back.", "stepin": "Step in!", "handsoff": "Hands off the red.",
+
+  "setscore": "Family duel. You set the score to beat.", "beatthis": "Family duel. Here's your chance to beat that score.", "yourround": "You take that round.", "theirround": "They take that round.", "evenround": "That round's a tie.",
+  "passit": "Great work. Pass the headset.", "youwin": "You win the duel! Outstanding.", "theywin": "They win the duel. Good fight.", "draw": "It's a draw!"
 }

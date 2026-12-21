@@ -153,6 +153,28 @@ h1{font-size:clamp(44px,8vw,76px)}
   </div>
   <details><summary class="note" style="cursor:pointer;min-height:44px;display:flex;align-items:center">All drill levels</summary><ul class="rx" id="mxAll"></ul>
     <p class="note">Every drill has its own level, 1 to 10, starting at 4. Earn 90% of a drill and it gets a little harder next time; earn under 55% and it eases off. Higher levels are worth more points. To keep every drill at the standard level, turn off “Drills adapt to me” in Settings.</p></details>
+  <style>
+  #duel{scroll-margin-top:76px}
+  #duel .btns{align-items:center}
+  #duel [hidden]{display:none}
+  #duel select{min-height:44px;font:inherit;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+  .dt td small{color:var(--mute)}
+  .dt .won{color:var(--amber);font-weight:600}
+  .dt tfoot td{font-weight:600;border-bottom:0}
+  </style>
+  <div id="duel">
+    <h3>Family duel</h3>
+    <div id="duDone" hidden><p class="num" id="duWin" aria-live="polite"></p><p id="duWinSub" class="note"></p><div style="overflow-x:auto" id="duTable"></div></div>
+    <p id="duIntro" class="verdict"></p>
+    <button id="duAdd" hidden>Add a player</button>
+    <div id="duNew" class="btns" hidden><label>First <select id="duA"></select></label><label>Second <select id="duB"></select></label><button id="duStart" class="primary">Set up a duel</button></div>
+    <div id="duTurn" hidden>
+      <ul class="rx" id="duList"></ul>
+      <div class="btns"><button id="duAR" class="primary" disabled></button><button id="duVR" disabled>VR</button><button id="duDesk">Preview</button><button id="duCancel" class="ghost">Cancel duel</button></div>
+    </div>
+    <p id="duMsg" class="note" aria-live="polite"></p>
+    <div id="duLog" hidden><h3>Head to head</h3><ul class="rx" id="duPairs"></ul></div>
+  </div>
 </section>
 <section id="play">
   <h2>Start a shift</h2>
@@ -1796,11 +1818,12 @@ const bed = {
    voice/coach.mp3 holds all of them and voice/coach.json says where each one starts (voice/make.ps1 builds both).
    say(line, prio): 0 instructions, 1 names and times, 2 cues, 3 urgent. A higher one cuts in; an equal or lower one is
    dropped, because a late cue is worse than none. Urgent ones always replace each other: the newest is the true one. seq() queues a few lines. "Short" mode keeps names, times and tallies. */
+const VOICE_V = 2;   // raise it (here and in sw.js) whenever the recording changes, so an old file never meets a new list
 const coach = {
   bytes:null, idx:null, buf:null, cur:null, q:[], last:{}, seen:{}, w:{}, off:0,
   load(){
     if (this.bytes) return;
-    this.bytes = Promise.all([fetch('voice/coach.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))), fetch('voice/coach.json').then(r => r.json())])
+    this.bytes = Promise.all([fetch(`voice/coach.mp3?v=${VOICE_V}`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))), fetch(`voice/coach.json?v=${VOICE_V}`).then(r => r.json())])
       .then(([b, j]) => { this.idx = j.lines; this.len = j.len; return b; });
     this.bytes.catch(() => { this.bytes = null; });   // offline before the first visit finished: no voice this time
   },
@@ -1857,12 +1880,13 @@ const coach = {
   },
   drill(g, ph, D){
     this.w = {};
-    if (ph.kind === 'cool') return this.seq([D.step > 0 && 'levelup', 'cool']);
+    const R = g.duel && g.duel.round, round = R && R.who != null && (R.who > 0 ? 'yourround' : R.who < 0 ? 'theirround' : 'evenround');
+    if (ph.kind === 'cool') return this.seq([round, D.step > 0 && 'levelup', 'cool']);
     if (ph.kind !== 'rest') return;
     const k = ph.nextKey, how = !this.seen[k] && [`how_${k}`, 0]; this.seen[k] = true;   // a drill that comes round again only needs its name
-    if (ph.brief) return this.seq(['first', `name_${k}`, how]);
+    if (ph.brief) return this.seq([g.duel && (g.duel.theirs ? 'beatthis' : 'setscore'), 'first', `name_${k}`, how]);
     const w = D.tally && { SUPERB:'superb', STRONG:'strong', SOLID:'solid' }[D.tally.word] || 'keepat';
-    this.seq([D.tally && w, D.step > 0 ? 'levelup' : D.step < 0 && 'easier', 'next', `name_${k}`, ph.dur >= 10 && how]);
+    this.seq([round || (D.tally && w), D.step > 0 ? 'levelup' : D.step < 0 && 'easier', 'next', `name_${k}`, ph.dur >= 10 && how]);
   },
   // the board's own messages, as cues
   msg(text){
@@ -4867,7 +4891,7 @@ const MIX_POOL = [
   { from:7, cat:'calm', mk:(q) => PD('hold', 'Buried in snow', pdur(q, 35), { key:'hide', label:'Still in the snow', poses:[HIDE], each:999 }) }
 ];
 for (const o of MIX_POOL){ const ph = o.mk(false); o.key = ph.key || ph.drill; }
-const MIX = { base:4 };
+const MIX = { base:4, fix:null };   // fix: a duel's own drills and place, the same for both players
 // the last time each drill was done, from saved runs: { key: timestamp }
 function drillDates(){
   const out = {};
@@ -4889,11 +4913,11 @@ const mixWeek = (runs) => { const wk = weekKey(localDate(new Date())); return ru
 DACT[MIX_ACT] = {
   title:'Daily mix', at:{ book:1, ch:25 }, hard:false, color:'#ffb84d', walls:false, intro:'',
   plan(q){
-    const pick = mixPick(), open = actsUnlocked().filter(n => DRILL_ACTS.includes(n));
-    MIX.base = open[Math.floor(parseDate(localDate(new Date())).getTime() / 864e5) % open.length] || 4;    // a different place each day
+    const F = MIX.fix, pick = F ? F.keys.map(k => MIX_POOL.find(o => o.key === k)) : mixPick(), open = actsUnlocked().filter(n => DRILL_ACTS.includes(n));
+    MIX.base = F ? F.base : open[Math.floor(parseDate(localDate(new Date())).getTime() / 864e5) % open.length] || 4;    // a different place each day
     this.walls = MIX.base === 7;
     const L = [PD('pump', 'Loosen up', pdur(q, 50), { lo:70, easy:true }), ...pick.map(o => o.mk(q))];
-    if (open.includes(6)) L.push(PD('breathe', 'Winter breath', q ? 20 : 40, { easy:true }));
+    if (F ? F.breathe : open.includes(6)) L.push(PD('breathe', 'Winter breath', q ? 20 : 40, { easy:true }));
     return L;
   },
   cells:(r) => [[Object.keys(r.stats || {}).filter(k => LV_NAMES[k]).length, 'Drills'], [(r.levels || []).filter(m => m.to > m.from).length, 'Levels gained'], [mixWeek(loadAct(MIX_ACT, DK_EMPTY).runs), 'Mixes this week']],
@@ -4913,6 +4937,114 @@ function renderMix(){
   $('mxAR').disabled = !xrAR; $('mxVR').disabled = !xrVR;
 }
 
+/* ================= the family duel =================
+   Two players, the same drills in the same place, one after the other. Each drill is a round worth up to 100: the share
+   of its points you earned at your own level, with no bonus for a higher level, so a child and an adult can meet
+   evenly. The most points in total wins. Only drills both players' bookmarks have unlocked are used.
+   Stored for the whole headset, not per player: { cur, log }. cur = { id, date, keys, base, breathe, p:[id, id],
+   names:{ id: name }, res:{ id: { d:{ drill:[score, level] }, total } } }; a finished duel moves to log. */
+const DUEL_KEY = 'helldiver.v1.duel', DUEL_LOG = 60;
+function loadDuel(){
+  try { const o = JSON.parse(localStorage.getItem(DUEL_KEY) || '{}') || {}; return { cur:o.cur || null, log:Array.isArray(o.log) ? o.log : [] }; } catch (e) { return { cur:null, log:[] }; }
+}
+function saveDuel(o){ try { localStorage.setItem(DUEL_KEY, JSON.stringify(o)); return true; } catch (e) { return false; } }
+const duelActs = (ids) => { const [a, b] = ids.map(id => actsUnlocked(id)); return a.filter(n => b.includes(n)); };
+const profById = (id) => profiles.list.find(x => x.id === id);
+const profName = (id, names) => { const x = profById(id); return x ? x.name : (names || {})[id] || 'Someone'; };
+// still playable: both players are here and both bookmarks still cover its drills
+const duelOk = (c) => !!c && c.p.every(id => profById(id)) && (() => { const open = duelActs(c.p); return open.includes(MIX_ACT) && open.includes(c.base) && c.keys.every(k => { const o = MIX_POOL.find(x => x.key === k); return o && open.includes(o.from); }); })();
+const duelTurn = (c) => c.p.find(id => !c.res[id]) || null;
+const duelWinner = (c) => { const [a, b] = c.p, d = c.res[a].total - c.res[b].total; return d > 0 ? a : d < 0 ? b : null; };
+function makeDuel(ids){
+  const open = duelActs(ids), pool = MIX_POOL.filter(o => open.includes(o.from)), prev = (loadDuel().log.slice(-1)[0] || {}).keys || [];
+  if (!open.includes(MIX_ACT) || !pool.length) return null;
+  const luck = new Map(pool.map(o => [o, Math.random() + (prev.includes(o.key) ? 1 : 0)]));   // drills from the last duel come last
+  const order = (a, b) => luck.get(a) - luck.get(b), sets = ['legs', 'power', 'calm'].map(c => pool.filter(o => o.cat === c).sort(order).slice(0, 2)), pick = [];
+  for (let i = 0; i < 2; i++) for (const set of sets) if (set[i]) pick.push(set[i]);
+  for (const o of pool.slice().sort(order)) if (pick.length < 6 && !pick.includes(o)) pick.push(o);
+  const places = open.filter(n => DRILL_ACTS.includes(n));
+  return { id:Date.now(), date:localDate(new Date()), keys:pick.map(o => o.key), base:places[Math.floor(Math.random() * places.length)], breathe:open.includes(6), p:ids.slice(),
+    names:Object.fromEntries(ids.map(id => [id, profById(id).name])), res:{} };
+}
+// a turn begins (from newGame): who you are, and who you're up against if they've been
+function duelStart(src){
+  const c = loadDuel().cur; if (!duelOk(c)) return null;
+  const me = player().id, other = c.p.find(id => id !== me); if (!c.p.includes(me)) return null;
+  let theirs = c.res[other] || null;
+  const sample = src !== 'xr' && !theirs;   // a preview with nobody to chase gets made-up scores, so there's something to see
+  if (sample){ theirs = { d:{}, total:0 }; c.keys.forEach((k, i) => { const v = [82, 95, 76, 88, 91, 79][i % 6]; theirs.d[k] = [v, null]; theirs.total += v; }); }
+  return { c, me, other, otherName:profName(other, c.names), theirs, sample, d:{}, total:0, round:null };
+}
+// a drill ends: the round's score against theirs
+function duelRound(g){
+  const U = g.duel, D = g.dk, key = D.ph.key || D.ph.drill;
+  if (!U || D.ph.easy || !U.c.keys.includes(key) || U.d[key]) return;
+  const mine = D.tally ? D.tally.pct : 0, theirs = U.theirs ? U.theirs.d[key][0] : null;
+  U.d[key] = [mine, D.lv == null ? null : lvShow(D.lv)]; U.total += mine;
+  U.round = { mine, theirs, who:theirs == null ? null : Math.sign(mine - theirs) };
+}
+const duelTheirs = (U) => Object.keys(U.d).reduce((a, k) => a + U.theirs.d[k][0], 0);   // their total over the drills you've done
+function duelFinish(g, completed){
+  const U = g.duel, out = g.result.duel = { id:U.c.id, total:U.total, completed, sample:U.sample, preview:g.noSave, other:U.otherName, theirs:U.theirs ? U.theirs.total : null };
+  if (!completed || g.noSave || g.preview) return;
+  const o = loadDuel();
+  if (!o.cur || o.cur.id !== U.c.id || o.cur.res[U.me]) return;     // cancelled or already played: this one doesn't count
+  o.cur.res[U.me] = { d:U.d, total:U.total };
+  if (!duelTurn(o.cur)){ o.log.push(o.cur); o.log = o.log.slice(-DUEL_LOG); o.cur = null; out.over = true; }
+  out.saved = saveDuel(o);
+}
+// the board at the end
+const duelDone = (u) => u.theirs == null ? { main:'PASS THE HEADSET', sub:`${u.total} for ${u.other} to beat` }
+  : { main:u.total > u.theirs ? 'YOU WIN' : u.total < u.theirs ? `${u.other.toUpperCase()} WINS` : 'A DRAW', sub:`You ${u.total} · ${u.other} ${u.theirs}` };
+let duelSeen = null;    // the finished duel whose table is showing
+function duelTable(c){
+  const [a, b] = c.p, who = duelWinner(c), cell = (id, k) => { const [v, lv] = c.res[id].d[k], w = v > c.res[id === a ? b : a].d[k][0]; return `<td class="r${w ? ' won' : ''}">${w ? '✓ ' : ''}${v}${lv ? ` <small>Lv ${lv}</small>` : ''}</td>`; };
+  return `<table class="dt"><thead><tr><th>Round</th>${c.p.map(id => `<th class="r">${esc(profName(id, c.names))}</th>`).join('')}</tr></thead><tbody>${c.keys.map(k => `<tr><td>${esc(LV_NAMES[k])}</td>${cell(a, k)}${cell(b, k)}</tr>`).join('')}</tbody><tfoot><tr><td>Total of ${100 * c.keys.length}</td>${c.p.map(id => `<td class="r${who === id ? ' won' : ''}">${c.res[id].total}</td>`).join('')}</tr></tfoot></table>`;
+}
+function renderDuel(){
+  if (!actsUnlocked().includes(MIX_ACT)) return;
+  const o = loadDuel(), two = profiles.list.length > 1, c = duelOk(o.cur) ? o.cur : null, last = o.log[o.log.length - 1];
+  $('duNew').hidden = !two || !!c; $('duTurn').hidden = !c; $('duAdd').hidden = two;
+  $('duMsg').textContent = '';
+  if (!two) $('duIntro').textContent = 'Two players do the same drills, one after the other, each at their own level. The best score wins. Add a second player to start one.';
+  else if (c){
+    const t = duelTurn(c), first = c.p.find(id => c.res[id]), name = profName(t, c.names);
+    $('duIntro').textContent = first ? `${profName(first, c.names)} scored ${c.res[first].total} of ${100 * c.keys.length}. Hand the headset to ${name}.` : `${name} goes first, then ${profName(c.p.find(id => id !== t), c.names)}. About 10 minutes each.`;
+    $('duList').innerHTML = c.keys.map(k => `<li><b>${esc(LV_NAMES[k])}</b><span>${first ? `${c.res[first].d[k][0]} to beat` : ''}</span></li>`).join('');
+    $('duAR').textContent = `${name}’s turn · mixed reality`; $('duAR').disabled = !xrAR; $('duVR').disabled = !xrVR;
+  } else {
+    $('duIntro').textContent = 'Two players do the same drills, one after the other, each at their own level. The best score wins.';
+    // whoever went second last time goes first now
+    const ids = profiles.list.map(x => x.id), swap = last && last.p.every(id => ids.includes(id)) ? [last.p[1], last.p[0]] : [player().id, ids.find(id => id !== player().id)];
+    for (const [k, want] of [['duA', swap[0]], ['duB', swap[1]]]){
+      const sel = $(k), html = profiles.list.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join(''), stamp = html + want, old = sel.value;
+      if (sel.dataset.o !== stamp){ sel.innerHTML = html; sel.dataset.o = stamp; sel.value = want; } else sel.value = old;
+    }
+  }
+  // the finished duel's table, for the two who played it (its drills may be past someone else's bookmark)
+  const show = duelSeen && o.log.find(x => x.id === duelSeen), mine = show && show.p.every(profById) && show.p.includes(player().id);
+  $('duDone').hidden = !mine;
+  if (mine){
+    const w = duelWinner(show), l = show.p.find(id => id !== w), won = (id) => show.keys.filter(k => show.res[id].d[k][0] > show.res[show.p.find(x => x !== id)].d[k][0]).length;
+    $('duWin').textContent = w ? `${profName(w, show.names)} wins, ${show.res[w].total} to ${show.res[l].total}` : `It’s a draw at ${show.res[show.p[0]].total}`;
+    $('duWinSub').textContent = `Rounds won · ${show.p.map(id => `${profName(id, show.names)}: ${won(id)}`).join(' · ')}`;
+    $('duTable').innerHTML = duelTable(show);
+  }
+  // head to head
+  const pairs = new Map();
+  for (const d of o.log){ const key = d.p.slice().sort().join(), e = pairs.get(key) || { p:d.p.slice().sort(), names:d.names, w:{}, draws:0 }, w = duelWinner(d); if (w) e.w[w] = (e.w[w] || 0) + 1; else e.draws++; e.names = Object.assign({}, e.names, d.names); pairs.set(key, e); }
+  $('duLog').hidden = !pairs.size;
+  $('duPairs').innerHTML = [...pairs.values()].map(e => `<li><b>${e.p.map(id => `${esc(profName(id, e.names))}: ${e.w[id] || 0}`).join(' · ')}</b><span>${e.draws ? `${e.draws} draw${e.draws === 1 ? '' : 's'}` : 'duels won'}</span></li>`).join('')
+    + o.log.slice(-5).reverse().map(d => `<li><span style="text-align:left">${esc(shortDate(d.date))}</span><span>${d.p.map(id => `${esc(profName(id, d.names))}: ${d.res[id].total}`).join(' · ')}</span></li>`).join('');
+}
+// start a turn: whoever's turn it is becomes the current player
+function duelGo(where){
+  if (xrSession || game) return;
+  const c = loadDuel().cur; if (!duelOk(c)) return renderDuel();
+  const t = duelTurn(c); if (player().id !== t) switchPlayer(t);
+  if (where === 'desk') enterDesk(MIX_ACT, 'duel'); else enterXR(where, MIX_ACT, 'duel');
+}
+
 // rests between drills, a calibration first and a cool-down last
 function dkPlan(n, q){
   const L = DACT[n].plan(q), p = [{ kind:'calib', name:'Calibrate', dur:5 }];
@@ -4924,7 +5056,7 @@ function dkPlan(n, q){
 const dks = (g, ph) => g.dk.st[ph.key || ph.drill];
 function dkClose(g){
   const D = g.dk;
-  if (D.S && !D.closed && D.ph && D.ph.kind === 'drill'){ if (DRILL[D.ph.drill].finish) DRILL[D.ph.drill].finish(g, D.ph, D.S); if (!g.quitting){ D.tally = dkTally(D); D.step = dkAdapt(D, D.tally); } }
+  if (D.S && !D.closed && D.ph && D.ph.kind === 'drill'){ if (DRILL[D.ph.drill].finish) DRILL[D.ph.drill].finish(g, D.ph, D.S); if (!g.quitting){ D.tally = dkTally(D); D.step = dkAdapt(D, D.tally); if (g.duel) duelRound(g); } }
   D.closed = true;
 }
 function dkSync(g, ph){
@@ -4934,9 +5066,11 @@ function dkSync(g, ph){
   D.pi = g.pi; D.ph = ph; D.S = null; D.closed = false; D.lv = null; kitReset(); g.msg.t = 0;
   if (ph.brief) setMsg('THUMBSTICK · UP/DOWN MUSIC · LEFT/RIGHT EFFECTS', '#c9b0a2', 3, 0);
   else if (ph.kind === 'rest') setMsg(D.tally ? `${D.tally.pct}% · ${D.step > 0 ? 'LEVEL UP' : D.step < 0 ? 'EASING OFF A LEVEL' : `${D.tally.word} · SHAKE IT OUT`}` : 'REST · SHAKE IT OUT', D.tally && D.tally.pct >= 75 ? '#ffc040' : '#45d3cb', 2.5, 1);
+  const R = g.duel && g.duel.round;
+  if (R && R.who != null) setMsg(R.who ? `${R.mine} TO ${R.theirs} · ${R.who > 0 ? 'YOUR ROUND' : `${g.duel.otherName.toUpperCase()}'S ROUND`}` : `TIED AT ${R.mine}`, R.who > 0 ? '#ffc040' : R.who < 0 ? '#ff9a3a' : '#45d3cb', 3, 1);
   coach.drill(g, ph, D);
-  const tally = D.tally; D.tally = null; D.step = 0;
-  if (ph.kind === 'cool') setMsg(`${tally ? `${tally.pct}% · ${tally.word}` : 'DONE'} · WALK IT OUT`, '#45d3cb', 3.5, 1);
+  const tally = D.tally; D.tally = null; D.step = 0; if (g.duel) g.duel.round = null;
+  if (ph.kind === 'cool' && !(R && R.who != null)) setMsg(`${tally ? `${tally.pct}% · ${tally.word}` : 'DONE'} · WALK IT OUT`, '#45d3cb', 3.5, 1);
   if (ph.kind === 'drill'){
     const key = ph.key || ph.drill;
     if (!D.st[key]) D.st[key] = Object.assign(DRILL[ph.drill].init(), { drill:ph.drill, label:ph.label || null });
@@ -4987,6 +5121,15 @@ function dkHud(g, ph, T){
   if (ph.kind === 'rest'){ main = ph.nextName.toUpperCase(); sub = ph.brief ? `${ph.nextDesc}.` : `Next up: ${ph.nextDesc.charAt(0).toLowerCase() + ph.nextDesc.slice(1)}.`; bar = 1 - g.t / ph.dur; barColor = '#45d3cb'; }
   if (ph.kind === 'cool'){ main = DK_COOL[Math.floor(g.t / 15) % DK_COOL.length]; bar = g.t / ph.dur; barColor = '#8a7a74'; }
   if (ph.kind !== 'calib'){ left = `Score|${fmt(dkScore(g))}`; right = [`${D.lv != null ? `Level ${lvShow(D.lv)} · ` : ''}${D.best != null ? `Best ${fmt(D.best)}` : C.title}`, '#c9b0a2']; }
+  const U = g.duel;
+  if (U && ph.kind !== 'calib'){
+    const key = ph.key || ph.drill, inDrill = ph.kind === 'drill' && !ph.easy && U.c.keys.includes(key), nextRow = ph.kind === 'rest' && U.theirs && U.theirs.d[ph.nextKey];
+    left = `Duel|${U.total}`;
+    if (!U.theirs) right = [`${D.lv != null ? `Level ${lvShow(D.lv)} · ` : ''}You set the score`, '#c9b0a2'];
+    else if (inDrill) right = [`${D.lv != null ? `Level ${lvShow(D.lv)} · ` : ''}Beat ${U.theirs.d[key][0]}`, '#ffb84d'];
+    else right = Object.keys(U.d).length ? [`${U.otherName} ${duelTheirs(U)}`, '#c9b0a2'] : [`vs ${U.otherName}`, '#c9b0a2'];
+    if (nextRow && !ph.brief) sub = `Next up, beat ${nextRow[0]}: ${ph.nextDesc.charAt(0).toLowerCase() + ph.nextDesc.slice(1)}.`;
+  }
   return { title, time, main, sub, bar, barColor, left, right };
 }
 function dkFinish(g, completed){
@@ -4995,20 +5138,23 @@ function dkFinish(g, completed){
   for (const [k, s] of Object.entries(g.dk.st)){ const o = {}; for (const [a, v] of Object.entries(s)) o[a] = Array.isArray(v) ? (v.length ? +mean3(v).toFixed(2) : null) : typeof v === 'number' ? +v.toFixed(2) : v; stats[k] = o; }
   g.result = { act:n, kind:g.kind, preview:g.noSave, completed, ts:Date.now(), date:localDate(new Date()), minutes:+(g.clock / 60).toFixed(1), score:dkScore(g), stats, levels:g.dk.moves,
     best:d.runs.length ? Math.max(...d.runs.map(r => r.score)) : null };
+  if (g.duel) duelFinish(g, completed);
   if (completed && g.kind === 'full' && !g.noSave){ d.runs.push(g.result); d.runs = d.runs.slice(-60); g.saved = saveAct(n, d); }
   if (g.kind === 'full' && !g.noSave && g.dk.moves.length) saveSkill(g.dk.skill);   // levels stick even if you stop early: that's when easing off matters most
 }
 function dkResults(rec, saved){
-  const C = DACT[rec.act];
-  $('rTitle').textContent = !rec.completed ? `${C.title} ended early` : rec.kind === 'quick' ? 'Quick try complete' : rec.preview ? `${C.title} preview complete` : `${C.title} complete`;
+  const C = DACT[rec.act], U = rec.duel;
+  $('rTitle').textContent = U ? (!rec.completed ? 'Duel turn ended early' : rec.preview ? 'Duel preview complete' : 'Duel turn complete') : !rec.completed ? `${C.title} ended early` : rec.kind === 'quick' ? 'Quick try complete' : rec.preview ? `${C.title} preview complete` : `${C.title} complete`;
   setResultCells([[fmt(rec.score), 'Score'], ...C.cells(rec)]);
   let v;
-  if (!rec.completed) v = 'Not saved. A run counts once you finish the cool-down.';
+  if (!rec.completed) v = U ? 'This turn didn’t count, so you can play it again. A turn counts once you finish the cool-down.' : 'Not saved. A run counts once you finish the cool-down.';
   else if (rec.kind === 'quick') v = 'Quick tries aren’t saved. Pick the full act when you’re ready for a score.';
+  else if (rec.preview && U) v = `Previews don’t count, so it’s still your turn.${U.sample ? ` ${U.other}’s scores here were made up to show the board.` : ''}`;
   else if (rec.preview) v = 'Previews on this screen aren’t saved. Play in the headset for a scored run.';
   else if (!saved) v = 'This browser blocked saving, so this run isn’t in your history.';
   else v = (rec.best != null && rec.score > rec.best ? 'New best. ' : '') + C.verdict(rec);
   const rows = [];
+  if (U && rec.completed) rows.push(['Duel', U.theirs != null ? `You ${U.total} · ${U.other} ${U.theirs}` : `${U.total} for ${U.other} to beat`]);
   for (const s of Object.values(rec.stats || {})) if (DRILL[s.drill]) rows.push(...DRILL[s.drill].rows(s));
   if ((rec.levels || []).length) rows.push(['Levels', rec.levels.map(m => `${LV_NAMES[m.k]} ${m.from} → ${m.to}`).join(' · ')]);
   rows.push(['Time', `${rec.minutes} min`]);
@@ -5036,7 +5182,7 @@ function drillAct(n){
     enter(){ kitReset(); hud.mesh.position.set(0, 1.75, -1.6); hud.mesh.rotation.set(0, 0, 0); hud.mesh.scale.setScalar(1); },
     step:dkStep, hud:dkHud, finish:dkFinish, results:dkResults, autopilot:(dt) => dkAuto(dt),
     jarvis:(r) => ({ what:r.kind === 'quick' ? `${C.title} quick try` : C.title, hard:C.hard, line:`${C.title} · score ${fmt(r.score)} · ${C.jline(r)} · ${r.minutes} min` }),
-    done:(r) => ({ main:`SCORE ${fmt(r.score)}`, sub:C.title })
+    done:(r) => r.duel && r.completed ? duelDone(r.duel) : { main:`SCORE ${fmt(r.score)}`, sub:C.title }
   };
 }
 function renderDrillActs(){
@@ -5123,9 +5269,9 @@ function showAct(act, ar){ DK_WORLDS.forEach(w => { w.visible = false; }); KIT.g
 
 /* ---- reading bookmark: how far into the books the player has read. Acts past it stay hidden. ---- */
 const BOOKMARK_DEFAULT = { book:1, ch:36 };
-const getBookmark = () => Object.assign({}, BOOKMARK_DEFAULT, loadOpts().bookmark);
+const getBookmark = (id = player().id) => { let o = {}; try { o = JSON.parse(localStorage.getItem(pkey(id, 'options')) || '{}') || {}; } catch (e) { /* ignore */ } return Object.assign({}, BOOKMARK_DEFAULT, o.bookmark); };
 const reached = (at, bm = getBookmark()) => bm.book > at.book || (bm.book === at.book && bm.ch >= at.ch);
-const actsUnlocked = () => Object.keys(ACTS).map(Number).filter(n => reached(ACTS[n].at));
+const actsUnlocked = (id) => { const bm = getBookmark(id); return Object.keys(ACTS).map(Number).filter(n => reached(ACTS[n].at, bm)); };
 
 // Storage for acts added from now on, one key per act (Acts 1 and 2 keep their original keys).
 function loadAct(n, empty = {}){ try { return Object.assign({}, empty, JSON.parse(localStorage.getItem(pk(`act${n}`)) || '{}')); } catch (e) { return { ...empty }; } }
@@ -5133,6 +5279,9 @@ function saveAct(n, d){ try { localStorage.setItem(pk(`act${n}`), JSON.stringify
 
 function newGame(src, act = 1, kind = null, preview = false){
   // preview: short plan. Screen previews never save; headset runs always do.
+  // a duel turn is a daily mix with fixed drills and an opponent; it counts as one too
+  const duel = kind === 'duel' ? duelStart(src) : null; if (kind === 'duel') kind = 'full';
+  MIX.fix = duel ? duel.c : null;
   const A = ACTS[act], mode = A.mode ? A.mode() : kind, cs = carvStatus();
   game = {
     src, act, mode, kind, preview, noSave:src !== 'xr', world:currentWorld, sigils:computeRank().sigils,
@@ -5143,7 +5292,7 @@ function newGame(src, act = 1, kind = null, preview = false){
     act_:0, squatDown:false, squeezeT:0, paused:false, over:false,
     avg8:null, cap:null, overCap:false,
     rateMult:mode === 'easy' ? 1.5 : 1, travelMult:mode === 'easy' ? 1.2 : 1, baseRate:mode === 'easy' ? 1.5 : 1, baseTravel:mode === 'easy' ? 1.2 : 1,
-    seated:act === 1 && !!opt('seated'),
+    seated:act === 1 && !!opt('seated'), duel,
     trace:null, ghost:null, ghostLead:null, ghostMsgAt:-99,
     lastBeep:-1, calib:[], workT:0, paceWarnAt:-99, room:null, planeWait:null,
     stats:{ strikesHit:0, strikesTotal:0, punchSum:0, punchPeak:0, ducks:0, ducksTotal:0, dodges:0, dodgesTotal:0, chops:0, chopsTotal:0, squats:0, shuffle:0, highSec:0, chainReps:0,
@@ -6570,7 +6719,7 @@ function finish(completed){
   lastResult = { rec:g.result, saved:g.saved, tuning:g.tuning };
   g.phase = { kind:'done', name:'Done' };
   g.doneAt = g.clock;
-  if (completed){ sfx.horn(); coach.seq(['done']); } else coach.clear();
+  if (completed){ sfx.horn(); const u = g.result && g.result.duel; coach.seq([!u ? 'done' : u.theirs == null ? 'passit' : u.total > u.theirs ? 'youwin' : u.total < u.theirs ? 'theywin' : 'draw']); } else coach.clear();
   drawHud();
   if (g.src !== 'xr') setTimeout(() => { if (game === g) exitPlay(); }, completed ? 1500 : 0);
 }
@@ -6597,6 +6746,7 @@ function toCSV(rows){
 
 function setResultCells(vals){ vals.forEach(([v, l], i) => { $(['rQuota', 'rPct', 'rPts', 'rRank'][i]).textContent = v; $(`rL${i + 1}`).textContent = l; }); }
 function showResults(){
+  const du = lastResult && lastResult.rec.duel; if (du && du.over) duelSeen = du.id;
   renderAll();
   if (!lastResult) return;
   const { rec, saved } = lastResult;
@@ -6609,7 +6759,7 @@ function showResults(){
   $('tuneBox').hidden = $('copyTune').hidden = !lastResult.tuning;
   $('toJarvis').hidden = !rec.completed || !!rec.preview || (!isMain() && !opt('jarvis')); $('jarvisNote').hidden = true;
   $('rStats').innerHTML = rows.map(([k, val]) => `<div${String(val).length > 34 ? ' class="wide"' : ''}><dt>${k}</dt><dd>${String(val).replace(/[<>&]/g, '')}</dd></div>`).join('');
-  $('results').scrollIntoView({ behavior:'smooth', block:'start' });
+  $(du && du.saved ? 'duel' : 'results').scrollIntoView({ behavior:'smooth', block:'start' });
 }
 
 /* ================= page: history, Act 2 status, log, Color Rank ================= */
@@ -6682,7 +6832,7 @@ function renderRank(){
   $('sigN').textContent = R.sigils;
   drawSigils($('sigCanvas').getContext('2d'), 192, R.sigils);
 }
-function renderAll(){ renderHistory(); renderCarving(); renderAct3(); renderDrillActs(); renderMix(); renderLog(); renderRank(); renderWeek(); }
+function renderAll(){ renderHistory(); renderCarving(); renderAct3(); renderDrillActs(); renderMix(); renderDuel(); renderLog(); renderRank(); renderWeek(); }
 
 /* ================= weekly plan =================
    One planned activity per weekday (editable, saved in options). The page shows the week, ticks what was done
@@ -7107,6 +7257,25 @@ for (const n of DRILL_ACTS){
 $('mxAR').addEventListener('click', () => enterXR('ar', MIX_ACT, 'full'));
 $('mxVR').addEventListener('click', () => enterXR('vr', MIX_ACT, 'full'));
 $('mxDesk').addEventListener('click', () => enterDesk(MIX_ACT, 'full'));
+$('duAdd').addEventListener('click', () => { $('players').scrollIntoView({ behavior:'smooth', block:'center' }); if (plMode !== 'add') plOpen('add'); });
+$('duStart').addEventListener('click', () => {
+  const ids = [$('duA').value, $('duB').value];
+  if (ids[0] === ids[1]){ $('duMsg').textContent = 'Pick two different players.'; return; }
+  const cur = makeDuel(ids);
+  if (!cur){ $('duMsg').textContent = `The drills aren’t unlocked for ${ids.filter(id => !actsUnlocked(id).includes(MIX_ACT)).map(id => profName(id)).join(' or ')} yet. Their reading bookmark sets that.`; return; }
+  const o = loadDuel(); o.cur = cur; duelSeen = null;
+  if (!saveDuel(o)){ $('duMsg').textContent = 'This browser blocked saving, so a duel can’t be kept here.'; return; }
+  renderDuel();
+});
+$('duAR').addEventListener('click', () => duelGo('ar'));
+$('duVR').addEventListener('click', () => duelGo('vr'));
+$('duDesk').addEventListener('click', () => duelGo('desk'));
+$('duCancel').addEventListener('click', (e) => {
+  const b = e.currentTarget;
+  if (b.dataset.armed !== '1'){ b.dataset.armed = '1'; b.textContent = 'Tap again to cancel'; setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Cancel duel'; }, 3000); return; }
+  b.dataset.armed = ''; b.textContent = 'Cancel duel';
+  const o = loadDuel(); o.cur = null; saveDuel(o); renderDuel();
+});
 $('again').addEventListener('click', () => $(ACTS[lastResult ? lastResult.rec.act : 1].section).scrollIntoView({ behavior:'smooth' }));
 $('copyRow').addEventListener('click', (e) => { if (lastResult) copyText(toCSV([lastResult.rec]), e.currentTarget); });
 $('copyAll').addEventListener('click', (e) => copyText(toCSV(loadHist()), e.currentTarget));
@@ -7164,7 +7333,7 @@ $('plEdit').addEventListener('click', () => plOpen('edit'));
 $('plForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const name = $('plName').value.trim().replace(/\s+/g, ' ').slice(0, 14); if (!name) return;
-  if (plMode === 'edit'){ player().name = name; saveProfiles(); plOpen('edit'); renderPlayers(); renderSettings(); return; }
+  if (plMode === 'edit'){ player().name = name; saveProfiles(); plOpen('edit'); renderPlayers(); renderSettings(); renderDuel(); return; }
   const id = `p${profiles.next++}`;
   // the room, the sound and the reading bookmark carry over; scores, levels, the plan and the Jarvis link don't
   const o = {}; for (const k of ['space', 'volume', 'fx', 'cv', 'coach', 'music', 'bookmark']) if (opts[k] != null) o[k] = opts[k];
@@ -7179,6 +7348,7 @@ $('plDel').addEventListener('click', () => {
   if (!plArmed){ plArmed = true; $('plDel').textContent = `Tap again: deletes ${player().name}’s scores`; return; }
   const id = player().id;
   Object.keys(localStorage).filter(k => k.startsWith(`helldiver.v1.${id}.`)).forEach(k => localStorage.removeItem(k));
+  const du = loadDuel(), n = du.log.length; du.log = du.log.filter(d => !d.p.includes(id)); if (du.cur && du.cur.p.includes(id)) du.cur = null; if (n || localStorage.getItem(DUEL_KEY)) saveDuel(du);
   profiles.list = profiles.list.filter(x => x.id !== id); switchPlayer('p1');
 });
 renderPlayers();
@@ -7194,7 +7364,7 @@ async function checkXR(){
   st.textContent = xrAR ? 'Headset ready. Mixed reality puts the mine in your room; VR puts you inside it.'
     : xrVR ? 'VR is ready, but mixed reality isn’t available in this browser.'
     : 'This browser can’t start a headset session. Open the page in the Quest 3 browser to play.';
-  renderCarving(); renderAct3(); renderDrillActs(); renderMix();
+  renderCarving(); renderAct3(); renderDrillActs(); renderMix(); renderDuel();
 }
 // Acts past the bookmark are hidden entirely: no section, no link, no title.
 function applyBookmark(){
@@ -7202,7 +7372,7 @@ function applyBookmark(){
   $('bmBook').value = String(bm.book); $('bmCh').value = String(bm.ch);
   $('actLinks').innerHTML = open.map(n => `<a href="#${ACTS[n].section}">${esc(ACTS[n].nav)}</a>`).join('');
   for (const n of Object.keys(ACTS).map(Number)) $(ACTS[n].section).hidden = !open.includes(n);
-  if ($('wkStrip').children.length){ renderWeek(); renderMix(); }
+  if ($('wkStrip').children.length){ renderWeek(); renderMix(); renderDuel(); }
   const ahead = Object.keys(ACTS).filter(n => !ACTS[n].extra && !open.includes(+n)).length;
   $('bmNote').textContent = (ahead ? `${ahead} more act${ahead > 1 ? 's' : ''} unlock${ahead > 1 ? '' : 's'} as you read on. ` : '')
     + 'Nothing past your bookmark appears in the game. Move it forward as you read.';
@@ -7222,7 +7392,7 @@ checkXR();
 // Offline support (installable app). Only over https, so the local preview never caches.
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // Test hooks (read-only use by the automated checks).
-window.__hd = { coach, MIX, mixPick, loadSkill, lvShow, MIX_ACT, profiles, switchPlayer, tune, ACTS, dkPlan, mrFx, bed, sfx, audio, music, perf, thinScenery, setSpace, spawnCollapse, KIT, DACT, mat, 
+window.__hd = { loadDuel, saveDuel, makeDuel, duelWinner, coach, MIX, mixPick, loadSkill, lvShow, MIX_ACT, profiles, switchPlayer, tune, ACTS, dkPlan, mrFx, bed, sfx, audio, music, perf, thinScenery, setSpace, spawnCollapse, KIT, DACT, mat, 
   get game(){ return game; }, hands, head, playRoot, breach, music, audio, SPB, sim, hud, loadHist, loadCarv, saveCarv, computeRank, toCSV, THREE, scene, camera, setWorld, renderer,
   setTimescale(v){ TIMESCALE = clamp(v, 1, 40); },
   // Test hook: run n frames of dt seconds each without waiting for the browser (a hidden preview pane draws no frames).

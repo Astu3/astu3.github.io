@@ -259,7 +259,7 @@ Acts:
 - The tuning report lists the player and level changes.
 
 **Coach (`coach`, `voice/`).**
-- The Quest browser can't be relied on to speak (reports of `speechSynthesis` being missing), so 184 lines are recorded: `voice/coach.mp3` (1.6 MB) plus `voice/coach.json` (start and length of each). To change a line, edit `voice/lines.json` and run `powershell.exe -File voice\make.ps1 -Out <temp folder>`. It uses the Windows voice "Microsoft Mark"; its terms for publishing recordings haven't been checked. Any voice can replace it as long as the line names stay the same.
+- The Quest browser can't be relied on to speak (reports of `speechSynthesis` being missing), so 193 lines are recorded: `voice/coach.mp3` (1.7 MB) plus `voice/coach.json` (start and length of each). To change a line, edit `voice/lines.json` and run `powershell.exe -File voice\make.ps1 -Out <temp folder>`. It uses the Windows voice "Microsoft Mark"; its terms for publishing recordings haven't been checked. Any voice can replace it as long as the line names stay the same.
 - `say(line, prio, cooldown)`: 1 = names, times and tallies; 2 = cues; 3 = urgent. A higher priority cuts in; an equal or lower one is dropped, except that a new urgent cue always replaces an old one. `seq()` queues lines (what's next, then how to do it, the first time only). Board messages become cues through `COACH_MSG`. Faults (pace, too high, hands off the lights) must last 1–2.5 s before they're called.
 - Music dips to 45% while it speaks. Settings: Full, Short (names, times, tallies) or Off, and a volume.
 
@@ -270,6 +270,20 @@ Acts:
 
 **Tested** on autopilot in the desktop preview (Acts 1–7 and the mix; Acts 4–7 also at Level 1 and Level 10) and one mixed-reality mix in the IWER emulator (levels up and down, saving, the other player's data unchanged). All 184 clips were checked for clean cuts, by measurement and not by ear. Not yet played on a real headset; how fast levels move for a person is still a guess.
 
+## Family duel (Dec 21, 2026)
+
+- In the Daily mix section, for two or more players. Pick who goes first, "Set up a duel", then each player takes a turn (mixed reality or VR). Whoever's turn it is becomes the current player on tapping the button.
+- **Same for both:** six drills (fewer if the bookmarks have unlocked fewer), the place, and the timings. `makeDuel(ids)` picks them from what **both** bookmarks have unlocked, favoring drills the last duel didn't use. `MIX.fix` hands them to the mix's plan.
+- **Scoring:** each drill is a round worth 0–100, the share of its points earned at the player's own level (`tally.pct`, no level bonus, warm-up not counted). Highest total wins; equal totals are a draw. That's what lets a child and an adult meet evenly.
+- The second player sees the score to beat on the board, and hears who took each round. The first player only sees "You set the score".
+- A turn counts once the cool-down ends, and only the first finished one. Stopping early lets you replay it. Each turn also saves as that player's daily mix, levels included.
+- Stored for the whole headset in `helldiver.v1.duel` = `{ cur, log }` (last 60). If a player is removed, their duels go too. If a bookmark moves back past a drill in an open duel, the duel is dropped from view (`duelOk`).
+- The finished table (with drill names) only shows to the two who played it.
+- Previews never count. With nobody to chase yet, a preview makes up the other player's scores, and the results page says so.
+- The coach's file is now fetched as `?v=2`: raise `VOICE_V` in index.html and the two URLs in sw.js whenever the recording changes.
+
+**Tested:** both turns in the IWER emulator with forced scores (rounds won, lost and tied; a turn stopped early; handover; winner; history), and a preview against made-up scores. Not yet played on a real headset.
+
 ## Color Rank (`computeRank`)
 
 Gray (5K: continuous with all splits <10:29 / 9:45 per mile / 9:01 per mile), Obsidian (100 swings in 5:00: 35 lb / 50 lb / 50 lb one-arm), Blue (full-shift strike accuracy 80/88/95%), Yellow (consecutive completed weeks with ≥3 sessions and ≤2 hard days: 4/8/12), Frame (8-week average weight 180/175/170). Gold = tier II in the four colors + 170 frame. Sigils = Carving stages + color tiers (max 16).
@@ -277,6 +291,7 @@ Gray (5K: continuous with all splits <10:29 / 9:45 per mile / 9:01 per mile), Ob
 ## Storage (localStorage, per browser)
 
 - These are the first player's keys. Other players' are `helldiver.v1.<id>.…` (see Players above); `helldiver.v1.profiles` lists them.
+- `helldiver.v1.duel`: the open duel and past ones, shared by all players.
 - `helldiver.v1.skill`: `{ drill: level }`, −3 to 6.
 - `helldiver.v1.history`: Act 1 shift records (also exported as CSV).
 - `helldiver.v1.carving`: `{ tests:[], sessions:[], logs:[] }`. Log types: run_easy, run_hard, tt, kb, marcy, swing_test, weight.
@@ -366,4 +381,4 @@ Playwright + headless Chrome (SwiftShader): bot runs through every mode in the s
 
 ## Next ideas
 
-Tune thresholds, the level-up and level-down limits and the coach's timing from the first tuning reports; a family duel (same mix, two players, scores side by side); cache the baked textures if the Quest's bake time is long.
+Tune thresholds, the level-up and level-down limits and the coach's timing from the first tuning reports; cache the baked textures if the Quest's bake time is long.
