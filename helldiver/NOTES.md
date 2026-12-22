@@ -250,11 +250,28 @@ The finale of book 1: about 18 minutes, hard day, 126 bpm. Built on the drill ki
 **Two places, one world (`W8`):** phases with `air:true` belong to the heights. In the rest before the first of them, a white veil (`VEIL`, `tick8`) hides the switch (`setHeaven`), so nobody sees a jump or feels a lift. Olympus floats closer with every drill in the air. In a mix, Act 8's place is always the heights. In mixed reality the snow in your room turns into drifting gold.
 
 **Drills:**
-- `fly`: a ring every ~1.95 s (at least 1.05 s) takes 3.2 s to arrive. Three lanes, 0.4 m apart (× `spaceK`), at 0.99H (gold) or 0.74H (teal); never the same spot twice. Your head within 0.3 m (× reach scale, − 3% per level) of the centre counts; a near miss (× 1.25) earns 40%. Below Level 6 (`lv` 2) the lane only changes by one.
-- `shield`: a bolt lands on one light, or two (34%), 1.45 s after it's fired; a hand must be there as it lands. Five clean blocks charge a push: both hands forward at >1.6 m/s (× reach scale) stuns a Proctor (2 points).
+- `fly`: a ring every ~1.95 s (at least 1.05 s) takes 3.2 s to arrive. Three lanes, 0.42 m apart (× `spaceK` × reach scale, at least 0.7), at 0.99H (gold) or 0.74H (teal); never the same spot twice. Your head within 0.6 of a lane's width (− 3% per level) of the centre counts, so a ring is always narrower than the step to the next lane; a near miss (× 1.25) earns 40%. Below Level 6 (`lv` 2) the lane only changes by one.
+- `shield`: a bolt lands on one light, or two (34%), 1.45 s after it's fired; a hand must be there as it lands. Five clean blocks charge a push: both hands moving away from you at >1.6 m/s (× reach scale; `pushing`, also used for Pax's shove) stuns a Proctor (2 points).
 - `jupiter`: hits needed = seconds / 9 (17 in the full act). Razor (duck under 0.86H), bolts (both hands on the two lights), dive (≥ 26 cm out of the lane; he aims until 0.4 s before). A save opens his chest for 1.4 s. He gains the dive at two thirds, and at one third Sevro joins: two attacks in a row, then a 25% longer opening. Each attack is worth 3 points. He yields; nobody dies.
+- The windows never get shorter than 1.05 s (bolts, dive) or 1.1 s (his chest), so there's time to hear the call.
 
 **Tested:** full-length bot runs at 1.0, 1.05, 1.7 and 2.0 m eye height and at Levels 1, 4 and 10; a player who stands still (about 50 of 1,000 points) and one who drifts off a third of the time (789 points, Jupiter beaten in 127 s; a perfect player needs about 75 s); a mix with all three drills; both headset modes in the IWER emulator with no errors; and that at chapters 36 and 43 nothing about Act 8 shows. Not yet on a real headset: check the ring spacing, whether the veil is comfortable, and how close Jupiter feels.
+
+### Outside review of Act 8 (Antigravity, Dec 22, 2026)
+
+14 findings, all checked against the code and all real, though some were milder than rated. Fixed:
+
+- **Contrast:** the razor and axe bars, the dive lane, the rings around lights and the bolts were glows, which vanish against a bright sky or wall. They're now solid color with a dark edge (`warnEdge`, `ringEdge`, `laneEdge`, `boltEdge`). Rule for new warnings: no additive blending.
+- **Rings:** a tall player in a small space could stand still and score 52%. Standing still now earns 10–28% in every setup tried.
+- **Whiteout:** it kept running while paused and restarted after quitting. It's also a darker mist now, and the board and your hands stay visible in it.
+- **Shields:** the lights appear around where you stand now, not where the drill began; pulling back no longer counts as a push; with one controller lost, the other hand does for both lights. The lights on a child's bolts sit at least 44 cm apart and only turn teal if the block will count.
+- **Jupiter:** he's scaled to fit under the ceiling in mixed reality, the board moves beside him, and once Sevro joins he charges along the ground instead of flying. No countdown over the ending, which always gets its full 5 s (Pax's 4 s too).
+- **Shaders:** the warm-up missed the later sky, and compiled every particle material as the wrong variant (stand-ins had texture coordinates), so all acts had small hitches when snow or fog appeared. Act 8 now compiles nothing mid-act.
+- **Offline:** sw.js keeps a page only if its `VOICE_V` matches the recording in the cache, so a half-finished update can't silence the coach. **`V` in sw.js must be raised together with `VOICE_V`.**
+- **Tuning report:** ring, Jupiter-duck and Pax-duck values now count upward, so their near-misses are right.
+- Not in the review: in mixed reality the rings and Proctors start nearer (2.4 m and 1.9 m), because a real wall could hide them.
+
+Left alone: a few small per-frame allocations in the Jupiter drill, and a mix or duel result already on the page staying there if the bookmark is moved back in the same visit.
 
 ## Players, adaptive levels, the coach and the daily mix (Dec 21, 2026)
 
@@ -295,7 +312,7 @@ The finale of book 1: about 18 minutes, hard day, 126 bpm. Built on the drill ki
 - Stored for the whole headset in `helldiver.v1.duel` = `{ cur, log }` (last 60). If a player is removed, their duels go too. If a bookmark moves back past a drill in an open duel, the duel is dropped from view (`duelOk`).
 - The finished table (with drill names) only shows to the two who played it.
 - Previews never count. With nobody to chase yet, a preview makes up the other player's scores, and the results page says so.
-- The coach's file is fetched as `?v=5`: raise `VOICE_V` in index.html, and the two URLs and `CACHE` in sw.js, whenever the recording changes.
+- The coach's file is fetched as `?v=5`: raise `VOICE_V` in index.html and `V` in sw.js, whenever the recording changes.
 
 **Tested:** both turns in the IWER emulator with forced scores (rounds won, lost and tied; a turn stopped early; handover; winner; history), and a preview against made-up scores. Not yet played on a real headset.
 
@@ -401,7 +418,7 @@ Covered players, levels, the coach, the mix and the duel. Each finding was check
 
 Windows' license doesn't clearly allow publishing recordings of its voices, so "Microsoft Mark" was replaced by Kokoro-82M (Apache 2.0), voice `am_michael`.
 
-**To re-record** (after editing `voice/lines.json`): put these in one folder outside the repo, then run `powershell.exe -File voice\make.ps1 -Tools <that folder> -Out <temp folder>`. It takes about 12 minutes. Then raise `VOICE_V` and the numbers in sw.js.
+**To re-record** (after editing `voice/lines.json`): put these in one folder outside the repo, then run `powershell.exe -File voice\make.ps1 -Tools <that folder> -Out <temp folder>`. It takes about 12 minutes. Then raise `VOICE_V` in index.html and `V` in sw.js.
 - From Hugging Face, `onnx-community/Kokoro-82M-v1.0-ONNX` at commit `1939ad2`: `onnx/model_quantized.onnx` (92 MB), `tokenizer.json`, `voices/am_michael.bin`.
 - From jsDelivr, `onnxruntime-web@1.22.0/dist`: `ort.wasm.bundle.min.mjs`, `ort-wasm-simd-threaded.wasm` (11 MB). `phonemizer@1.2.1/dist/phonemizer.js`, saved as `phonemizer.mjs`.
 

@@ -1844,7 +1844,7 @@ const bed = {
    voice/coach.mp3 holds all of them and voice/coach.json says where each one starts (voice/make.ps1 builds both).
    say(line, prio): 0 instructions, 1 names and times, 2 cues, 3 urgent. A higher one cuts in; an equal or lower one is
    dropped, because a late cue is worse than none. Urgent ones always replace each other: the newest is the true one. seq() queues a few lines. "Short" mode keeps names, times and tallies. */
-const VOICE_V = 5;   // raise it (here and in sw.js) whenever the recording changes, so an old file never meets a new list
+const VOICE_V = 5;   // raise it (here and V in sw.js) whenever the recording changes, so an old file never meets a new list
 const COACH_LOUD = new Set(['drill', 'trial', 'draft', 'work', 'laurel']), COACH_FIXED = new Set(['lower', 'higher', 'lights']);
 const coach = {
   bytes:null, idx:null, buf:null, job:null, cur:null, q:[], last:{}, seen:{}, w:{}, off:0,
@@ -1930,7 +1930,7 @@ const coach = {
     if (!this.cur && this.ducked){ this.ducked = false; audio.duck.gain.setTargetAtTime(1, audio.ctx.currentTime, 0.25); }
     if (g.over) return;
     const ph = g.phase, w = this.w, once = (k, f) => { if (!w[k]){ w[k] = true; f(); } }, left = ph.dur ? ph.dur - g.t : 99;
-    const loud = !ph.easy && COACH_LOUD.has(ph.kind);
+    const loud = !ph.easy && COACH_LOUD.has(ph.kind) && !bossDown(g);
     if (loud && ph.dur >= 60 && ph.theme !== 'boss' && g.t >= ph.dur / 2) once('half', () => this.say('half'));
     if (loud && ph.dur >= 40 && left <= 10.4 && left > 8) once('ten', () => this.say('ten'));
     if (loud && left <= 3.1 && left > 0){ const n = Math.ceil(left - 0.1); if (n >= 1 && n <= 3) once(`c${n}`, () => this.say(`n${n}`, 1, 0)); }
@@ -1972,7 +1972,7 @@ const COACH_MSG = {
   'HARDER':['harder', 2, 5], 'BOTH HANDS UP TO THE GOLD LIGHT':['handsup'], 'FASTER CUT':['fastercut'], 'HANDS TOGETHER · ONE BLADE':['together', 2, 8],
   'AXE · DUCK':['duck', 3, 0], 'OVERHEAD · SLIP':['slip', 3, 0], 'HE GRABS · SHOVE':['shove', 3, 0], 'COUNTER FASTER':['moreshots', 2, 8], 'PAX YIELDS':['yields', 3, 0],
   'STEP ACROSS · THROUGH THE RING':['stepacross', 2, 9], 'LOWER · DROP INTO THE RING':['lower', 2, 9], 'HANDS TO THE LIGHTS':['lights', 2, 9], 'PUSH · BOTH HANDS':['push', 3, 0], 'PUSH HARDER':['harderpush', 2, 9],
-  'RAZOR · DUCK':['duck', 3, 0], 'PULSE BOLTS · SHIELDS UP':['shieldup', 3, 0], 'HE DIVES · STEP ASIDE':['aside', 3, 0], 'SEVRO HAS HIS BACK · FINISH IT':['sevro', 3, 0], 'JUPITER YIELDS':['jupdown', 3, 0],
+  'RAZOR · DUCK':['duck', 3, 0], 'PULSE BOLTS · SHIELDS UP':['shieldup', 3, 0], 'HE DIVES · STEP ASIDE':['aside', 3, 0], 'HE CHARGES · STEP ASIDE':['aside', 3, 0], 'HIGHER · STAND TALL':['higher', 2, 9], 'SEVRO HAS HIS BACK · FINISH IT':['sevro', 3, 0], 'JUPITER YIELDS':['jupdown', 3, 0],
   'DEER · LEFT':['deerleft', 2, 0], 'DEER · RIGHT':['deerright', 2, 0], 'CLEAN SHOT · DINNER':['cleanshot', 2, 0],
   'SNAP · A TWIG · SLOWER':['slower'], 'UNSEEN · CREEP BACK':['creepback', 2, 4], 'LOWER · STAY HIDDEN':['lower'],
   'HEEL TO TOE · FORWARD':['forward', 2, 0], 'FORWARD AGAIN':['forward', 2, 0], 'NOW BACKWARD · TOE TO HEEL':['backward', 2, 0], 'OFF THE TRUNK · BACK TO THE START':['offtrunk', 2, 4], 'SLOWER · HEEL TO TOE':['slower'],
@@ -3226,7 +3226,7 @@ const tune = {
     lines.push(`HELLDIVER TUNING v1 · ${localDate(new Date())} · ${what} · ${g.world || g.src} · ${(g.clock / 60).toFixed(1)} min${r.completed === false ? ' · ended early' : ''}`);
     const fps = d.frames ? 1000 / (d.frameMs / d.frames) : 0;
     lines.push(`H ${g.H.toFixed(2)} m · fps ${fps.toFixed(0)} · target ${perf.target || '–'} · slow frames ${d.frames ? (100 * d.slow / d.frames).toFixed(1) : 0}% · hand lost ${d.lost}× · re-centers ${d.recenters} · bake ${BAKE_MS} ms · speed ${g.duel ? 'normal (duel)' : opt('speed')} · space ${opt('space')}${opt('seated') ? ' · seated' : ''} · player ${player().id}${g.dk && g.dk.moves.length ? ` · levels ${g.dk.moves.map(m => `${m.k} ${m.from}→${m.to}`).join(', ')}` : ''}`);
-    const UNIT = { punch:'m/s', crest:'m/s', venom:'m/s', duck:'of H', bossDuck:'of H', dodge:'m', bossDodge:'m', squat:'of H', chain:'m', pushup:'m', goblet:'of H', gobletTempo:'s', lunge:'of H', plank:'s', wallsit:'s', orb:'s', tile:'s', slip:'m', slowSquat:'s', carry:'s', strike:'m/s', paxDuck:'of H', paxSlip:'m', ring:'m', shield:'on', jupDuck:'of H', jupDive:'m', jupShield:'on' };
+    const UNIT = { punch:'m/s', crest:'m/s', venom:'m/s', duck:'of H', bossDuck:'of H', dodge:'m', bossDodge:'m', squat:'of H', chain:'m', pushup:'m', goblet:'of H', gobletTempo:'s', lunge:'of H', plank:'s', wallsit:'s', orb:'s', tile:'s', slip:'m', slowSquat:'s', carry:'s', strike:'m/s', paxDuck:'of H', paxSlip:'m', ring:'(2 = centre)', shield:'on', jupDuck:'of H', jupDive:'m', jupShield:'on' };
     for (const [k, e] of Object.entries(d.ev)){
       const near = k === 'punch' ? (e.why.slow || 0) + (e.why.wide || 0) : e.vals.filter(v => v < e.thr && v >= 0.7 * e.thr).length;
       let t = `${k.padEnd(11)} ${e.ok}/${e.n} · p10 ${n2(q(e.vals, 0.1))} p50 ${n2(q(e.vals, 0.5))} p90 ${n2(q(e.vals, 0.9))} ${UNIT[k] || ''} (thr ${n2(e.thr)}) · near-miss ${near}`;
@@ -3285,7 +3285,7 @@ mat.hallDome = new THREE.MeshStandardMaterial({ color:0x2a2018, side:THREE.BackS
 mat.oculus = new THREE.MeshBasicMaterial({ color:0xfff1d6, fog:false });
 mat.orb = new THREE.MeshStandardMaterial({ color:0xffe2a0, emissive:0xffb030, emissiveIntensity:1.4, roughness:0.3, transparent:true });
 mat.orbGlow = new THREE.SpriteMaterial({ map:TX.glow, color:0xffc040, blending:add, depthWrite:false, transparent:true, opacity:0.8 });
-mat.orbRing = new THREE.MeshBasicMaterial({ color:0xffc040, transparent:true, opacity:0.9, blending:add, depthWrite:false, side:THREE.DoubleSide });
+mat.orbRing = new THREE.MeshBasicMaterial({ color:0xffc040, transparent:true, opacity:0.9, toneMapped:false, depthWrite:false, side:THREE.DoubleSide });
 mat.tile = new THREE.MeshBasicMaterial({ color:0x45d3cb, transparent:true, opacity:0.12, blending:add, depthWrite:false });
 
 // The admissions hall (VR only): a ring of marble pillars with gold capitals under a dark dome and a bright oculus.
@@ -3759,7 +3759,10 @@ const DK_COOL = ['Walk it out slowly', 'Breathe in 4, out 6', 'Reach overhead', 
 mat.crate = new THREE.MeshStandardMaterial({ color:0x8a5a32, roughness:0.85 });
 mat.strap = new THREE.MeshStandardMaterial({ color:0xc9a04a, metalness:0.8, roughness:0.35 });
 mat.stackPad = new THREE.MeshBasicMaterial({ color:0x45d3cb, transparent:true, opacity:0.35, blending:add, depthWrite:false, side:THREE.DoubleSide });
-mat.sweep = new THREE.MeshBasicMaterial({ color:0xff5a2a, transparent:true, opacity:0.75, blending:add, depthWrite:false });
+// warnings are solid color with a dark edge, not glows: a glow disappears against a bright sky, marble or a sunlit wall
+mat.sweep = new THREE.MeshBasicMaterial({ color:0xff3a14, transparent:true, opacity:0.9, depthWrite:false, toneMapped:false });
+mat.warnEdge = new THREE.MeshBasicMaterial({ color:0x2a0600, transparent:true, opacity:0.75, depthWrite:false, side:THREE.BackSide });
+mat.ringEdge = new THREE.MeshBasicMaterial({ color:0x0a1020, transparent:true, opacity:0.6, depthWrite:false, side:THREE.DoubleSide });
 mat.axe = new THREE.MeshStandardMaterial({ color:0xc8ccd4, metalness:0.9, roughness:0.22, emissive:0xff5a2a, emissiveIntensity:0.18 });
 mat.bowWood = new THREE.MeshStandardMaterial({ color:0x5a3a22, roughness:0.7 });
 mat.bowString = new THREE.LineBasicMaterial({ color:0xe8e0d0 });
@@ -3773,6 +3776,7 @@ const KIT = (() => {
     const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.04, 2), m);
     const glow = new THREE.Sprite(gm); glow.scale.setScalar(0.24);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.085, 0.1, 40), rm);
+    ring.add(new THREE.Mesh(new THREE.RingGeometry(0.1, 0.107, 40), mat.ringEdge));
     o.add(core, glow, ring); o.visible = false; group.add(o);
     return { o, core, glow, ring, m, gm, rm, near:[false, false], t:0, W:1, on:false };
   });
@@ -3788,7 +3792,7 @@ const KIT = (() => {
   const pad = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.22, 40), mat.stackPad); pad.rotation.x = -Math.PI / 2; pad.visible = false; group.add(pad);
   const stack = Array.from({ length:4 }, () => { const c = mkCrate(); c.visible = false; group.add(c); return c; });
   // Pax's axe sweep (a band at head height), his axe for the overhead chop, and his reaching hands
-  const sweep = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.07, 0.07), mat.sweep); sweep.visible = false; group.add(sweep);
+  const sweep = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.07, 0.07), mat.sweep); sweep.visible = false; group.add(sweep); sweep.renderOrder = 4; { const e = new THREE.Mesh(new THREE.BoxGeometry(2.64, 0.12, 0.12), mat.warnEdge); e.renderOrder = 3; sweep.add(e); }
   const axe = new THREE.Group(); group.add(axe); axe.visible = false;
   axe.add(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.9, 8).translate(0, 0.45, 0), mat.bowWood));
   const bladeShape = new THREE.Shape(); bladeShape.moveTo(0, -0.05); bladeShape.lineTo(0.08, -0.07); bladeShape.quadraticCurveTo(0.2, -0.16, 0.24, -0.12); bladeShape.quadraticCurveTo(0.28, 0, 0.24, 0.13); bladeShape.quadraticCurveTo(0.18, 0.1, 0.08, 0.06); bladeShape.lineTo(0, 0.05); bladeShape.closePath();
@@ -3833,8 +3837,11 @@ const handAt = (p, r) => hands.some(h => h.valid && h.local.distanceTo(p) < r);
 // Two lights need two hands: one hand held between them doesn't count for both.
 const handsAt = (ps, r) => {
   if (ps.length === 2 && handsOK()){ const [a, b] = [hands[0].local, hands[1].local], on = (h, p) => h.distanceTo(p) < r; return (on(a, ps[0]) && on(b, ps[1])) || (on(a, ps[1]) && on(b, ps[0])); }
+  if (ps.length === 2) return ps.some(p => handAt(p, r));      // one controller lost: the other hand does for both
   return ps.every(p => handAt(p, r));
 };
+// a real push: fast, away from you, and out in front
+const pushing = (h, v) => h.valid && h.speed > v && -h.peakVel.z > 0.75 * v && h.local.z < head.local.z - 0.2;
 const holdTop = (g, ph, P) => P.band[1] - (ph.key === 'wall' ? 0.015 * (g.dk.lv || 0) : 0);   // the wall: sit a little lower each level
 const bothAt = (p, r) => hands.some(h => h.valid) && hands.every(h => !h.valid || h.local.distanceTo(p) < r);
 // score bookkeeping: earned and possible points for the drill that's running
@@ -4115,15 +4122,15 @@ const DRILL = {
         }
       } else if (S.st === 'tell'){
         const u = S.t / S.W;
-        if (S.att === 'sweep'){ KIT.sweep.material.opacity = 0.35 + 0.5 * Math.sin(S.t * 20) ** 2; KIT.axe.position.set(1.0 * sc, KIT.sweep.position.y - 0.3 * sc, KIT.sweep.position.z); KIT.axe.rotation.set(0, 0, -Math.PI / 2 + 0.3); }
+        if (S.att === 'sweep'){ KIT.sweep.material.opacity = 0.55 + 0.45 * Math.sin(S.t * 20) ** 2; KIT.axe.position.set(1.0 * sc, KIT.sweep.position.y - 0.3 * sc, KIT.sweep.position.z); KIT.axe.rotation.set(0, 0, -Math.PI / 2 + 0.3); }
         if (S.att === 'chop'){ if (S.t < S.W - 0.25) S.aim.copy(head.local); KIT.axe.position.set(0.55 * sc, 1.45 * sc + 0.25 * u, KIT.pax.position.z + 0.2); KIT.axe.rotation.set(-0.4 - u * 0.8, 0, 0); }
-        if (S.att === 'grab'){ KIT.grab.forEach((m, i) => m.position.set((i ? 0.22 : -0.22) + head.local.x * u, 1.25 * sc + (head.local.y - 0.25 - 1.25 * sc) * u, KIT.pax.position.z + 0.3 + (head.local.z - 0.35 - KIT.pax.position.z - 0.3) * u)); if (S.t > 0.2 && hands.filter(h => h.valid && h.speed > 1.6 * a3k(g) && h.local.z < head.local.z - 0.2).length >= (handsOK() ? 2 : 1)) return save('SHOVED OFF'); }
+        if (S.att === 'grab'){ KIT.grab.forEach((m, i) => m.position.set((i ? 0.22 : -0.22) + head.local.x * u, 1.25 * sc + (head.local.y - 0.25 - 1.25 * sc) * u, KIT.pax.position.z + 0.3 + (head.local.z - 0.35 - KIT.pax.position.z - 0.3) * u)); if (S.t > 0.2 && hands.filter(h => pushing(h, 1.6 * a3k(g))).length >= (handsOK() ? 2 : 1)) return save('SHOVED OFF'); }
         if (S.t >= S.W){ S.st = 'strike'; S.t = 0; S.from.copy(KIT.axe.position); if (S.att !== 'grab') sfx.whoosh(PV.set(0, 0.9 * H, -0.8), 0.22, 0.35); }
       } else if (S.st === 'strike'){
         if (S.att === 'sweep'){
           const z = KIT.pax.position.z + 0.3 + (head.local.z + 0.4 - KIT.pax.position.z - 0.3) * clamp(S.t / 0.45, 0, 1);
           KIT.sweep.position.z = z; KIT.axe.position.set(-0.9 + 1.9 * clamp(1 - S.t / 0.45, 0, 1), KIT.sweep.position.y - 0.3 * sc, z);
-          if (z >= head.local.z){ const d = head.local.y / H; tune.note('paxDuck', d, 0.86); return d < 0.86 ? save('DUCKED') : fail('AXE CAUGHT YOU · DUCK'); }
+          if (z >= head.local.z){ const d = head.local.y / H; tune.note('paxDuck', 1 - d, 0.14); return d < 0.86 ? save('DUCKED') : fail('AXE CAUGHT YOU · DUCK'); }
         }
         if (S.att === 'chop'){
           const u = clamp(S.t / 0.22, 0, 1); KIT.axe.position.lerpVectors(S.from, SV.copy(S.aim).add(WP.set(0, 0.3, 0)), u); KIT.axe.rotation.x = -1.2 - u * 1.2;
@@ -4136,7 +4143,7 @@ const DRILL = {
         if (hi >= 0 && hands[hi].speed > 1.6 * a3k(g)){
           st.counters++; S.hp--; dkPts(g, ph, 3, 3); orbOff(o);
           KIT.pax.userData.flash = 1; burst(o.o.position, 0xffc040, 22); shock(o.o.position, 0xffd36b, 1); sfx.hit(4, o.o.position); buzz(hi, 1, 90);
-          if (S.hp <= 0){ st.won = true; S.st = 'down'; S.t = 0; sfx.roar(KIT.pax.position); setMsg('PAX YIELDS', '#ffb84d', 4, 3); g.t = Math.max(g.t, ph.dur - 4); return; }
+          if (S.hp <= 0){ st.won = true; S.st = 'down'; S.t = 0; sfx.roar(KIT.pax.position); setMsg('PAX YIELDS', '#ffb84d', 4, 3); g.t = ph.dur - 4; return; }
           setMsg(`COUNTER · ${S.hp} TO GO`, '#ffb84d', 0.9, 1); S.st = 'recover'; S.t = 0;
         } else if (S.t > S.W){ dkPts(g, ph, 1, 3); orbOff(KIT.orbs[0]); S.st = 'recover'; S.t = 0; setMsg('COUNTER FASTER', '#ff9a3a', 0.8, 1); }
       } else if (S.st === 'recover'){
@@ -4833,7 +4840,9 @@ mat.ring8 = new THREE.MeshStandardMaterial({ color:0xffc040, emissive:0xffc040, 
 mat.ringFill = new THREE.MeshBasicMaterial({ color:0xffc040, transparent:true, opacity:0.12, blending:add, depthWrite:false, side:THREE.DoubleSide });
 mat.bolt = new THREE.MeshBasicMaterial({ color:0xd8f0ff });
 mat.boltGlow = new THREE.SpriteMaterial({ map:TX.glow, color:0x6ab8ff, blending:add, depthWrite:false, transparent:true });
-mat.lane = new THREE.MeshBasicMaterial({ color:0xff5a2a, transparent:true, opacity:0.4, blending:add, depthWrite:false });
+mat.lane = new THREE.MeshBasicMaterial({ color:0xff3a14, transparent:true, opacity:0.7, depthWrite:false, toneMapped:false });
+mat.laneEdge = new THREE.MeshBasicMaterial({ color:0x3a0800, transparent:true, opacity:0.8, depthWrite:false });
+mat.boltEdge = new THREE.MeshBasicMaterial({ color:0x0a3ac0, side:THREE.BackSide, toneMapped:false });
 mat.wind = nearFade(new THREE.PointsMaterial({ size:0.03, map:TX.glow, color:0xfff4e0, transparent:true, opacity:0.7, blending:add, depthWrite:false }), 0.4, 1);
 mat.jupPlate = new THREE.MeshStandardMaterial({ normalMap:pbrMaps(PBR.armor, 1, 1).normalMap, color:0xe9e4da, metalness:0.25, roughness:0.38, envMapIntensity:1.1, emissive:0x6ab8ff, emissiveIntensity:0 });
 addRim(mat.jupPlate, 0x9ad0ff, 0.6);
@@ -4856,9 +4865,10 @@ Object.assign(KIT, (() => {
     g.add(new THREE.Mesh(new THREE.TorusGeometry(1, 0.07, 10, 48), m), new THREE.Mesh(new THREE.CircleGeometry(0.95, 40), f));
     g.visible = false; G.add(g); return { g, m, f, on:false };
   });
-  const ballG = new THREE.SphereGeometry(0.055, 14, 10);
-  const bolts = [0, 1].map(() => { const g = new THREE.Group(), s = new THREE.Sprite(mat.boltGlow); s.scale.setScalar(0.42); g.add(new THREE.Mesh(ballG, mat.bolt), s); g.visible = false; G.add(g); return g; });
-  const lane = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 2.2).rotateX(-Math.PI / 2), mat.lane); lane.visible = false; G.add(lane);
+  const ballG = new THREE.SphereGeometry(0.055, 14, 10), edgeG = new THREE.SphereGeometry(0.072, 14, 10);
+  const bolts = [0, 1].map(() => { const g = new THREE.Group(), s = new THREE.Sprite(mat.boltGlow); s.scale.setScalar(0.42); g.add(new THREE.Mesh(ballG, mat.bolt), new THREE.Mesh(edgeG, mat.boltEdge), s); g.visible = false; G.add(g); return g; });
+  const lane = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 2.2).rotateX(-Math.PI / 2), mat.lane); lane.renderOrder = 1; lane.visible = false; G.add(lane);
+  lane.add(new THREE.Mesh(new THREE.PlaneGeometry(0.6, 2.3).rotateX(-Math.PI / 2).translate(0, -0.004, 0), mat.laneEdge));
   const wind = cloud(120, mat.wind, (i, p) => { p[i * 3] = rnd(-2.4, 2.4); p[i * 3 + 1] = rnd(0.1, 2.8); p[i * 3 + 2] = rnd(-6, 2); }); wind.visible = false; G.add(wind);
   // the watching Proctors: Pax's build, small and far off, in white plate
   const plate = PAX.children[0].geometry, gold = PAX.children[1].geometry;
@@ -4885,9 +4895,12 @@ function windTick(dt, v){
   for (let i = 0; i < a.count; i++){ let z = a.getZ(i) + v * dt * (0.8 + (i % 5) * 0.1); if (z > 2) z -= 8; a.setZ(i, z); }
   a.needsUpdate = true;
 }
-const LANE8 = () => 0.4 * spaceK();                       // one step to the side
+const LANE8 = (g) => 0.42 * spaceK() * Math.max(0.7, a3k(g));   // one step to the side, shorter for a child or a small space
 const LOW8 = 0.74;                                        // a low ring sits at this share of your eye height
 const far8 = (vr, room) => mrOn() ? room : vr;            // in your room things start nearer
+// Color the lights by what will count: with two lights, one hand between them turns neither teal.
+const litShield = (n) => { const L = KIT.orbs, two = n === 2 && handsAt([L[0].o.position, L[1].o.position], 0.2), a = handAt(L[0].o.position, 0.2), b = n === 2 && handAt(L[1].o.position, 0.2);
+  for (let i = 0; i < n; i++) orbSet(L[i], n === 1 ? a ? 0x45d3cb : 0x3a90ff : two || (i ? b && !a : a && !b) ? 0x45d3cb : 0x3a90ff); };
 // a bolt's path from where it was fired to its light, u from 0 to 1
 const boltAt = (b, from, to, u) => { b.visible = true; b.position.lerpVectors(from, to, clamp(u, 0, 1)); };
 
@@ -4897,7 +4910,7 @@ Object.assign(DRILL, {
     init:() => ({ e:0, p:0, n:0, ok:0, streak:0 }),
     start:() => ({ next:1, lane:0, low:false, run:0, q:[] }),
     step(g, dt, ph, S){
-      const st = dks(g, ph), H = g.H, k = a3k(g), r0 = 0.3 * k * lvl(g, -0.03), z0 = far8(-14, -3.4);
+      const st = dks(g, ph), H = g.H, r0 = 0.6 * LANE8(g) * lvl(g, -0.03), z0 = far8(-14, -2.4);   // the ring is always narrower than the step to the next lane
       KIT.wind.visible = true; windTick(dt, 5);
       S.next -= dt;
       const T = 3.2 * g.travelMult;
@@ -4907,7 +4920,7 @@ Object.assign(DRILL, {
           let lane, low, reach = (g.dk.lv || 0) >= 2 ? 2 : 1;           // neighbours only, until you're quick
           do { lane = Math.floor(Math.random() * 3) - 1; low = Math.random() < 0.42; } while ((lane === S.lane && low === S.low) || Math.abs(lane - S.lane) > reach);
           S.lane = lane; S.low = low;
-          Object.assign(R, { on:true, t:0, T, x:lane * LANE8(), y:(low ? LOW8 : 0.99) * H, lane, low, r:r0 });
+          Object.assign(R, { on:true, t:0, T, x:lane * LANE8(g), y:(low ? LOW8 : 0.99) * H, lane, low, r:r0 });
           R.g.visible = true; R.g.scale.setScalar(r0); const hex = low ? 0x45d3cb : 0xffc040; R.m.color.setHex(hex); R.m.emissive.setHex(hex); R.f.color.setHex(hex); S.q.push(R);
         }
         S.next = Math.max(1.05, 1.95 * g.travelMult * lvl(g, -0.05));
@@ -4918,7 +4931,7 @@ Object.assign(DRILL, {
         const near = R === S.q[0]; R.m.opacity = Math.min(1, u * 4) * (near ? 1 : 0.55); R.f.opacity = near ? 0.16 : 0.06; R.m.emissiveIntensity = near ? 1.3 : 0.6;
         if (u >= 1){
           const d = Math.hypot(head.local.x - R.x, head.local.y - R.y), ok = d < R.r;
-          st.n++; tune.note('ring', d, R.r, { ok });
+          st.n++; tune.note('ring', 2 - d / R.r, 1, { ok });      // 2 = dead centre, 1 = the edge
           if (ok){
             st.ok++; S.run++; st.streak = Math.max(st.streak, S.run); dkPts(g, ph, 1, 1);
             tone(midi(69 + [0, 3, 5, 7, 10, 12][Math.min(S.run - 1, 5)]), 0.18, 'triangle', 0.12, 0, audio.sfx); sfx.whoosh(R.g.position, 0.12, 0.3); both([0.4, 40]); shock(PV.set(R.x, R.y, z - 0.4), R.low ? 0x45d3cb : 0xffd36b, 1.2);
@@ -4944,10 +4957,10 @@ Object.assign(DRILL, {
     step(g, dt, ph, S){
       const st = dks(g, ph), k = a3k(g), H = g.H; S.t += dt;
       KIT.proctors.forEach(P => {
-        const s = far8(1.5, 0.36), up = mrOn() ? Math.min(H - (P.i ? 0.3 : 0.55), mrFx.ceilY() - 0.75) : H - (P.i ? 0.8 : 1.4);
+        const s = far8(1.5, 0.3), up = mrOn() ? Math.min(H - (P.i ? 0.3 : 0.55), mrFx.ceilY() - 0.75) : H - (P.i ? 0.8 : 1.4);
         P.down = Math.max(0, P.down - dt);
         const fall = P.down > 0 ? (P.down > 2 ? sstep(3 - P.down, 0, 1) : sstep(P.down, 0, 1.2)) : 0;     // knocked out of the air, then another takes the place
-        P.g.visible = true; P.g.scale.setScalar(s); P.g.position.set(P.i * far8(4.6, 0.95), up - fall * far8(5, 2.4) + 0.08 * Math.sin(g.clock * 1.4 + P.i * 2), far8(-10, -2.3)); P.g.rotation.set(-1.2 * fall, -P.i * 0.35, 0);
+        P.g.visible = true; P.g.scale.setScalar(s); P.g.position.set(P.i * far8(4.6, 0.8), up - fall * far8(5, 2.4) + 0.08 * Math.sin(g.clock * 1.4 + P.i * 2), far8(-10, -1.9)); P.g.rotation.set(-1.2 * fall, -P.i * 0.35, 0);
       });
       if (S.st === 'gap'){
         if (S.t < S.gap) return;
@@ -4955,23 +4968,23 @@ Object.assign(DRILL, {
         const two = Math.random() < 0.34, y = () => [1.0, 0.8, 0.6][Math.floor(Math.random() * 3)] * H;
         let n; do n = Math.floor(Math.random() * 3); while (n === S.last); S.last = n;
         S.ps = two ? [[-1, y()], [1, y()]] : [[n - 1, y()]];
-        S.W = 1.45 * g.travelMult * lvl(g, -0.05); S.st = 'in'; S.t = 0;
+        S.W = 1.45 * g.travelMult * lvl(g, -0.05); S.st = 'in'; S.t = 0; S.ax = head.local.x; S.az = head.local.z;      // around where you stand now
         S.ps.forEach(([x, yy], i) => { const o = orbAt(i, S.ax + x * 0.42 * k, yy, S.az - 0.36 * k, 0x6ab8ff); o.ring.visible = true; });
         const up = KIT.proctors.filter(P => !P.down), P = up[Math.floor(Math.random() * up.length)] || KIT.proctors[1]; S.who = KIT.proctors.indexOf(P);
         S.from.copy(P.g.position); S.from.y += 1.2 * P.g.scale.x; tone(880, 0.12, 'square', 0.05, 440, audio.at(S.from));
       } else if (S.st === 'in'){
         const u = S.t / S.W, L = KIT.orbs.slice(0, S.ps.length);
-        L.forEach((o, i) => { boltAt(KIT.bolts[i], S.from, o.o.position, u); o.ring.scale.setScalar(1 + 1.6 * Math.max(0, 1 - u)); o.ring.lookAt(head.world); orbSet(o, handAt(o.o.position, 0.2) ? 0x45d3cb : 0x6ab8ff); });
+        L.forEach((o, i) => { boltAt(KIT.bolts[i], S.from, o.o.position, u); o.ring.scale.setScalar(1 + 1.6 * Math.max(0, 1 - u)); o.ring.lookAt(head.world); }); litShield(L.length);
         if (u >= 1){
           const on = L.length === 2 ? (handsAt(L.map(o => o.o.position), 0.2) ? 2 : L.some(o => handAt(o.o.position, 0.2)) ? 1 : 0) : +handAt(L[0].o.position, 0.2);
           st.n += L.length; st.ok += on; dkPts(g, ph, on, L.length); tune.note('shield', on / L.length, 1);
-          L.forEach((o, i) => { shock(o.o.position, on ? 0x6ab8ff : 0xff3020, 1); KIT.bolts[i].visible = false; });
+          L.forEach((o, i) => { shock(o.o.position, on === L.length || (on && handAt(o.o.position, 0.2)) ? 0x6ab8ff : 0xff3020, 1); KIT.bolts[i].visible = false; });
           if (on === L.length){ S.charge = Math.min(5, S.charge + 1); sfx.clank(); both([0.5, 50]); if (S.charge === 5) setMsg('CHARGED', '#ffc040', 0.6, 1); }
           else { sfx.thud(head.local); both([0.7, 110]); setMsg('HANDS TO THE LIGHTS', '#ff9a3a', 0.8, 1); }
           KIT.orbs.forEach(orbOff); S.st = 'gap'; S.t = 0; S.gap = 0.35 + Math.random() * 0.25;
         }
       } else if (S.st === 'push'){
-        const pushed = S.t > 0.15 && hands.filter(h => h.valid && h.speed > 1.6 * k && h.local.z < head.local.z - 0.2).length >= (handsOK() ? 2 : 1);
+        const pushed = S.t > 0.15 && hands.filter(h => pushing(h, 1.6 * k)).length >= (handsOK() ? 2 : 1);
         if (pushed || S.t > 1.8){
           st.pushes++; dkPts(g, ph, pushed ? 2 : 0, 2); S.charge = 0;
           if (pushed){
@@ -4998,10 +5011,11 @@ Object.assign(DRILL, {
   jupiter:{
     init:() => ({ e:0, p:0, att:0, def:0, counters:0, hp:0, won:false }),
     start(g, ph){
-      const s = clamp(g.H / 1.6, 0.7, 1.15) * 1.2, z = -1.6 + 0.85 * (1 - a3k(g)), J = KIT.jup, hp = Math.max(4, Math.round(ph.dur / 9));
-      J.scale.setScalar(s); J.position.set(0, 0.22, z); J.rotation.set(0, 0, 0); J.visible = true; mat.jupPlate.emissiveIntensity = 0; dks(g, ph).hp = hp;
+      // he always fits under your ceiling
+      const c = mrOn() ? mrFx.ceilY() - 0.05 : 99, s = Math.min(clamp(g.H / 1.6, 0.7, 1.15) * 1.2, (c - 0.12) / 1.95), z = -1.6 + 0.85 * (1 - a3k(g)), J = KIT.jup, hp = Math.max(4, Math.round(ph.dur / 9));
+      const room = Math.max(0, c - 1.95 * s), hov = Math.min(0.22, room * 0.6); J.scale.setScalar(s); J.position.set(0, hov, z); J.rotation.set(0, 0, 0); J.visible = true; mat.jupPlate.emissiveIntensity = 0; dks(g, ph).hp = hp;
       setMsg('PROCTOR JUPITER', '#9ad0ff', 2.5, 2); sfx.roar(J.position);
-      return { st:'idle', t:0, next:2.5, hp, max:hp, stage:1, chain:0, z, aim:new THREE.Vector3(), from:new THREE.Vector3(), to:new THREE.Vector3(0, 0.22, z) };
+      return { st:'idle', t:0, next:2.5, hp, max:hp, stage:1, chain:0, z, hov, up:Math.min(mrOn() ? 0.35 : 1.1, room), aim:new THREE.Vector3(), from:new THREE.Vector3(), to:new THREE.Vector3(0, hov, z) };
     },
     step(g, dt, ph, S){
       const st = dks(g, ph), H = g.H, J = KIT.jup, sc = J.scale.x, k = a3k(g);
@@ -5011,7 +5025,7 @@ Object.assign(DRILL, {
       const save = (txt) => {
         st.def++; hide(); sfx.good();
         if (S.stage === 3 && S.chain < 1){ S.chain++; dkPts(g, ph, 3, 3); setMsg(`${txt} · AGAIN`, '#45d3cb', 0.7, 2); S.st = 'idle'; S.t = 0; S.next = 0.45; return; }   // the last stage: two in a row
-        S.chain = 0; S.st = 'open'; S.t = 0; S.W = 1.4 * g.travelMult * lvl(g, -0.05) * (S.stage === 3 ? 1.25 : 1);
+        S.chain = 0; S.st = 'open'; S.t = 0; S.W = Math.max(1.1, 1.4 * g.travelMult * lvl(g, -0.05)) * (S.stage === 3 ? 1.25 : 1);
         setMsg(txt + ' · HIT HIS CHEST', '#45d3cb', 1.2, 2);
         S.to.set(J.position.x, S.stage === 3 ? 0 : 0.05, J.position.z); S.set = false;
       };
@@ -5020,7 +5034,7 @@ Object.assign(DRILL, {
       const R = KIT.razor; R.visible = true;
       if (S.st !== 'down' && !(S.att === 'razor' && (S.st === 'tell' || S.st === 'strike'))){ R.position.set(0.44 * sc, 0.75 * sc, 0.22 * sc).add(J.position); R.rotation.set(0.5, 0, -0.5 + 0.06 * Math.sin(g.clock * 3)); }
       R.scale.setScalar(sc);
-      if (S.st === 'idle' || S.st === 'recover') S.to.set(S.stage === 2 ? 0.28 * Math.sin(g.clock * 0.9) : 0, S.stage === 3 ? 0 : 0.22 + 0.06 * Math.sin(g.clock * 1.7), S.z);
+      if (S.st === 'idle' || S.st === 'recover') S.to.set(S.stage === 2 ? 0.28 * Math.sin(g.clock * 0.9) : 0, S.stage === 3 ? 0 : S.hov * (1 + 0.27 * Math.sin(g.clock * 1.7)), S.z);
       const quick = S.st === 'strike' && S.att === 'dive';
       if (S.st !== 'down') J.position.lerp(S.to, Math.min(1, dt * (quick ? 14 : 5)));
       jupPose(g, S, dt);
@@ -5029,21 +5043,21 @@ Object.assign(DRILL, {
         if (S.t > S.next){
           const list = S.stage === 1 ? ['razor', 'bolts'] : ['razor', 'bolts', 'dive'];
           let a; do a = list[Math.floor(Math.random() * list.length)]; while (a === S.att && Math.random() < 0.6);
-          S.att = a; S.st = 'tell'; S.t = 0; st.att++; S.W = (a === 'bolts' ? 1.25 : 0.95) * g.travelMult * lvl(g, -0.06); if (a !== 'razor') S.W = Math.max(S.W, 0.85);
+          S.att = a; S.st = 'tell'; S.t = 0; st.att++; S.W = (a === 'bolts' ? 1.25 : 0.95) * g.travelMult * lvl(g, -0.06); if (a !== 'razor') S.W = Math.max(S.W, 1.05);      // time to hear the call and still move
           const at = audio.at(J.position);
           if (a === 'razor'){ KIT.sweep.visible = true; KIT.sweep.position.set(0, 0.93 * H, J.position.z + 0.3); setMsg('RAZOR · DUCK', '#9ad0ff', S.W, 2); sfx.scrape(J.position, S.W); }
           if (a === 'bolts'){
             setMsg('PULSE BOLTS · SHIELDS UP', '#9ad0ff', S.W, 2); const y = [[0.98, 0.98], [0.72, 0.72], [0.98, 0.68], [0.68, 0.98]][Math.floor(Math.random() * 4)];
-            [-1, 1].forEach((s, i) => { const o = orbAt(i, head.local.x + s * 0.26 * k, y[i] * H, head.local.z - 0.38 * k, 0x6ab8ff); o.ring.visible = true; });
+            [-1, 1].forEach((s, i) => { const o = orbAt(i, head.local.x + s * Math.max(0.22, 0.26 * k), y[i] * H, head.local.z - 0.38 * k, 0x6ab8ff); o.ring.visible = true; });
             S.from.copy(J.position); S.from.y += 1.25 * sc; S.from.z += 0.3; tone(440, S.W, 'square', 0.05, 1320, at);
           }
-          if (a === 'dive'){ setMsg('HE DIVES · STEP ASIDE', '#9ad0ff', S.W + 0.2, 2); KIT.lane.visible = true; S.aim.copy(head.local); S.to.set(J.position.x, mrOn() ? 0.35 : 1.1, S.z - 0.25); tone(140, S.W, 'sawtooth', 0.12, 520, at); }
+          if (a === 'dive'){ setMsg(S.stage === 3 ? 'HE CHARGES · STEP ASIDE' : 'HE DIVES · STEP ASIDE', '#9ad0ff', S.W + 0.2, 2); KIT.lane.visible = true; S.aim.copy(head.local); S.to.set(J.position.x, S.stage === 3 ? 0 : S.up, S.z - 0.25); tone(140, S.W, 'sawtooth', 0.12, 520, at); }
         }
       } else if (S.st === 'tell'){
         const u = S.t / S.W;
-        if (S.att === 'razor'){ KIT.sweep.material.opacity = 0.35 + 0.5 * Math.sin(S.t * 20) ** 2; R.position.set(0.75 * sc + J.position.x, KIT.sweep.position.y, KIT.sweep.position.z); R.rotation.set(0, 0, -Math.PI / 2 + 0.3); }
-        if (S.att === 'bolts') [0, 1].forEach(i => { const o = KIT.orbs[i]; boltAt(KIT.bolts[i], S.from, o.o.position, (u - 0.25) / 0.75); if (u < 0.25) KIT.bolts[i].visible = false; o.ring.scale.setScalar(1 + 1.6 * Math.max(0, 1 - u)); o.ring.lookAt(head.world); orbSet(o, handAt(o.o.position, 0.2) ? 0x45d3cb : 0x6ab8ff); });
-        if (S.att === 'dive'){ if (S.t < S.W - 0.4) S.aim.copy(head.local); KIT.lane.position.set(S.aim.x, 0.02, S.aim.z - 0.5); mat.lane.opacity = 0.25 + 0.4 * u; }
+        if (S.att === 'razor'){ KIT.sweep.material.opacity = 0.55 + 0.45 * Math.sin(S.t * 20) ** 2; R.position.set(0.75 * sc + J.position.x, KIT.sweep.position.y, KIT.sweep.position.z); R.rotation.set(0, 0, -Math.PI / 2 + 0.3); }
+        if (S.att === 'bolts') [0, 1].forEach(i => { const o = KIT.orbs[i]; boltAt(KIT.bolts[i], S.from, o.o.position, (u - 0.25) / 0.75); if (u < 0.25) KIT.bolts[i].visible = false; o.ring.scale.setScalar(1 + 1.6 * Math.max(0, 1 - u)); o.ring.lookAt(head.world); }); if (S.att === 'bolts') litShield(2);
+        if (S.att === 'dive'){ if (S.t < S.W - 0.4) S.aim.copy(head.local); KIT.lane.position.set(S.aim.x, 0.02, S.aim.z - 0.5); mat.lane.opacity = 0.5 + 0.45 * u; }
         if (S.t >= S.W){
           if (S.att === 'bolts'){ const ok = handsAt([KIT.orbs[0].o.position, KIT.orbs[1].o.position], 0.2); tune.note('jupShield', +ok, 1); KIT.orbs.slice(0, 2).forEach(o => shock(o.o.position, ok ? 0x6ab8ff : 0xff3020, 1)); return ok ? save('BLOCKED') : fail('BOTH HANDS ON THE LIGHTS'); }
           S.st = 'strike'; S.t = 0; sfx.whoosh(PV.set(0, 0.9 * H, -0.8), 0.22, 0.35);
@@ -5053,7 +5067,7 @@ Object.assign(DRILL, {
         if (S.att === 'razor'){
           const u = clamp(S.t / 0.42, 0, 1), z0 = J.position.z + 0.3, z = lerp(z0, head.local.z + 0.4, u);
           KIT.sweep.position.z = z; R.position.set(J.position.x + lerp(0.75, -0.5, u) * sc, KIT.sweep.position.y, lerp(z0, z, 0.5)); R.rotation.set(0, 0, -Math.PI / 2 + 0.3 + u * 2.4);
-          if (z >= head.local.z){ const d = head.local.y / H; tune.note('jupDuck', d, 0.86, { ok:d < 0.86 }); return d < 0.86 ? save('DUCKED') : fail('RAZOR · DUCK LOWER'); }
+          if (z >= head.local.z){ const d = head.local.y / H; tune.note('jupDuck', 1 - d, 0.14); return d < 0.86 ? save('DUCKED') : fail('RAZOR · DUCK LOWER'); }
         } else if (S.t >= 0.3){
           const off = Math.abs(head.local.x - S.aim.x), need = 0.26 * Math.max(0.8, k); tune.note('jupDive', off, need);
           emit(sparks, PV.set(S.aim.x, 0.05, S.aim.z - 0.4), 0x9ad0ff, 30, 4, 1.5, 0.5); sfx.rumble(PV); shock(PV, 0x9ad0ff, 2);
@@ -5080,7 +5094,7 @@ Object.assign(DRILL, {
       }
     },
     fall(g, ph, S, st){
-      st.won = true; S.st = 'down'; S.t = 0; KIT.jup.position.set(0, 0, S.z); sfx.roar(KIT.jup.position); setMsg('JUPITER YIELDS', '#ffb84d', 4, 3); g.t = Math.max(g.t, ph.dur - 5);
+      st.won = true; S.st = 'down'; S.t = 0; KIT.jup.position.set(0, 0, S.z); sfx.roar(KIT.jup.position); setMsg('JUPITER YIELDS', '#ffb84d', 4, 3); g.t = ph.dur - 5;      // always the whole ending, early or late
       [0, 0.35, 0.8].forEach((d, i) => howl(spot([-5, 4, 0][i], 1, -7), 330 + i * 45, d));   // the Howlers answer
     },
     finish(){ KIT.jup.position.y = 0; KIT.jup.rotation.x = 0; mat.jupPlate.emissiveIntensity = 0; KIT.jup.visible = KIT.razor.visible = KIT.lane.visible = false; KIT.bolts.forEach(b => { b.visible = false; }); },
@@ -5129,7 +5143,7 @@ mat.olympus = new THREE.MeshStandardMaterial({ map:marbleTex(2, 2), color:0xf4ef
 mat.skyRock = new THREE.MeshStandardMaterial({ map:groundTex('stone'), color:0xb8a898, roughness:1 });
 mat.cloudSea = new THREE.MeshStandardMaterial({ color:0xd8ccd4, roughness:1, emissive:0x5a5478, emissiveIntensity:0.35 });
 mat.puff = nearFade(new THREE.PointsMaterial({ size:9, map:TX.smoke, color:0xe8c0a8, transparent:true, opacity:0.35, depthWrite:false }), 6, 14);
-mat.veil = new THREE.MeshBasicMaterial({ color:0xcfd8e2, transparent:true, opacity:0, side:THREE.BackSide, depthTest:false, depthWrite:false, fog:false });
+mat.veil = new THREE.MeshBasicMaterial({ color:0x7f8b9c, transparent:true, opacity:0, side:THREE.BackSide, depthWrite:false, fog:false });
 const H8 = hills(3.5, 0.045, 29, 0.1);
 const W8 = (() => {
   const g = new THREE.Group(); g.visible = false; playRoot.add(g);
@@ -5183,7 +5197,8 @@ const W8 = (() => {
   return g;
 })();
 DK_WORLDS.push(W8);
-const VEIL = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 12), mat.veil); VEIL.visible = false; VEIL.renderOrder = 60; VEIL.frustumCulled = false; playRoot.add(VEIL);
+// The mist closes in beyond arm's length, and the board is drawn over it: your hands and the board stay in view, so you keep your bearings.
+const VEIL = new THREE.Mesh(new THREE.SphereGeometry(1.1, 24, 16), mat.veil); VEIL.visible = false; VEIL.renderOrder = 60; VEIL.frustumCulled = false; playRoot.add(VEIL);
 const FOG8 = { low:{ fog:[0xa4aeba, 0.034], hemi:0.85, col:[0xdfe8f4, 0x8a96a8] }, high:{ fog:[0xd89a78, 0.006], hemi:0.85, col:[0x9ab4e8, 0xffd0a8] } };
 // which of the two places the current phase belongs to: a rest already belongs to the drill after it
 function air8(g){
@@ -5193,17 +5208,18 @@ function air8(g){
 }
 function setHeaven(air){
   const u = W8.userData, F = air ? FOG8.high : FOG8.low; u.air = air; u.low.visible = !air; u.high.visible = air;
+  if (air && game && game.act !== MIX_ACT) u.oly.position.z = -44;      // start far off again
   ROOM.snow.visible = !air; ROOM.seed.visible = air;
   if (!W8.visible) return;
   scene.fog = new THREE.FogExp2(F.fog[0], F.fog[1]); scene.background = new THREE.Color(F.fog[0]); hemi.intensity = F.hemi; hemi.color.setHex(F.col[0]); hemi.groundColor.setHex(F.col[1]);
 }
 function tick8(g, dt){
-  const u = W8.userData, want = air8(g);
+  const u = W8.userData, want = g.over ? u.air : air8(g);      // once it's over, stay where you are
   if (want !== u.air && !u.veil) u.veil = 0.001;
-  if (u.veil){
+  if (u.veil && !g.paused){
     u.veil += dt / 2.6; const k = u.veil < 0.45 ? sstep(u.veil, 0, 0.45) : 1 - sstep(u.veil, 0.55, 1);
     if (u.veil >= 0.5 && u.air !== want){ setHeaven(want); if (want) sfx.whoosh(PV.set(0, 1.2, -1), 0.3, 1.4); }
-    mat.veil.opacity = k; VEIL.visible = W8.visible && k > 0.01; VEIL.position.copy(head.local);
+    mat.veil.opacity = k; VEIL.visible = W8.visible && k > 0.01; VEIL.position.copy(head.local); hud.mesh.renderOrder = VEIL.visible ? 61 : 0;
     if (u.veil >= 1){ u.veil = 0; VEIL.visible = false; }
   }
   if (!W8.visible) return;
@@ -5213,7 +5229,8 @@ function tick8(g, dt){
     u.torches.forEach((s, i) => s.scale.setScalar(1.5 + 0.25 * Math.sin(g.clock * 11 + i * 2) + 0.12 * Math.sin(g.clock * 27 + i)));
   } else {
     u.puffs.rotation.y += dt * 0.006;
-    const P = g.plan.filter(p => p.air), i = P.indexOf(g.phase), n = i >= 0 ? (i + Math.min(1, g.t / (g.phase.dur || 1))) / P.length : g.plan.slice(0, g.pi).filter(p => p.air).length / (P.length || 1);
+    let all = 0, n = 0; for (let i = 0; i < g.plan.length; i++) if (g.plan[i].air){ all++; if (i < g.pi) n++; else if (i === g.pi) n += Math.min(1, g.t / (g.phase.dur || 1)); }
+    n /= all || 1;
     u.oly.position.z += ((g.act === MIX_ACT ? -30 : -44 + 17 * n) - u.oly.position.z) * Math.min(1, dt * 0.6); u.oly.position.y = -1.5 + 0.35 * Math.sin(g.clock * 0.25);   // closer with every drill
   }
 }
@@ -5552,10 +5569,11 @@ function dkScore(g){
 }
 /* Where the board floats (Acts 3–7): up = metres above eye height. In mixed reality a raised board would go through a
    normal ceiling, so there it moves to your left, turned toward you, and the cue tag on the figure carries the call. */
-function boardAt(g, dt, up){
+function boardAt(g, dt, up, side = false){
   const high = up > 0.8;   // behind and above a giant
   let x = 0, y = clamp(g.H + up, 1, high ? 3 : 2.6), z = high ? -2.3 : -1.6, ry = 0, k = 1;
-  if (mrOn()){
+  if (side){ x = -1.2; z = -1.15; ry = 0.8; k = 0.8; y = mrOn() ? Math.min(g.H + 0.05, mrFx.ceilY() - 0.38) : g.H + 0.05; }   // beside a giant who fills the view ahead
+  else if (mrOn()){
     const c = mrFx.ceilY();
     if (up > 0.3 && y + 0.45 > c){ x = -1.2; z = -1.15; ry = 0.8; k = 0.8; y = Math.min(g.H + 0.05, c - 0.38); }
     else y = Math.min(y, c - 0.45);
@@ -5575,7 +5593,7 @@ function cueTag(text, color, x, y, z){
 function dkStep(g, dt, ph){
   dkSync(g, ph);
   mat.holo.uniforms.time.value = g.clock;
-  boardAt(g, dt, ph.theme === 'boss' ? 1.3 : ph.drill === 'fly' || ph.drill === 'shield' ? 0.78 : ph.drill === 'bow' ? (mrOn() ? 0.15 : 0.7) : ph.key === 'hide' ? -0.5 : ph.key === 'wall' ? -0.2 : 0.05);   // low drills get a low board
+  boardAt(g, dt, ph.theme === 'boss' ? 1.3 : ph.drill === 'fly' || ph.drill === 'shield' ? 0.78 : ph.drill === 'bow' ? (mrOn() ? 0.15 : 0.7) : ph.key === 'hide' ? -0.5 : ph.key === 'wall' ? -0.2 : 0.05, ph.drill === 'jupiter');   // low drills get a low board
   if (ph.kind === 'drill' && g.dk.S) DRILL[ph.drill].step(g, dt, ph, g.dk.S);
 }
 function dkHud(g, ph, T){
@@ -5598,7 +5616,7 @@ function dkHud(g, ph, T){
   return { title, time, main, sub, bar, barColor, left, right };
 }
 function dkFinish(g, completed){
-  g.quitting = true; dkClose(g); kitReset(); KIT.pax.position.y = 0; KIT.pax.rotation.x = 0; W8.userData.veil = 0; VEIL.visible = false;
+  g.quitting = true; dkClose(g); kitReset(); KIT.pax.position.y = 0; KIT.pax.rotation.x = 0; W8.userData.veil = 0; VEIL.visible = false; hud.mesh.renderOrder = 0;
   const n = g.dk.n, d = loadAct(n, DK_EMPTY), stats = {};
   for (const [k, s] of Object.entries(g.dk.st)){ const o = {}; for (const [a, v] of Object.entries(s)) o[a] = Array.isArray(v) ? (v.length ? +mean3(v).toFixed(2) : null) : typeof v === 'number' ? +v.toFixed(2) : v; stats[k] = o; }
   g.result = { act:n, kind:g.kind, preview:g.noSave, completed, ts:Date.now(), date:localDate(new Date()), minutes:+(g.clock / 60).toFixed(1), score:dkScore(g), stats, levels:g.dk.moves,
@@ -5972,6 +5990,7 @@ function recenter(){
 }
 
 /* ================= game step ================= */
+const bossDown = (g) => g.phase.theme === 'boss' && g.dk?.S?.st === 'down';   // beaten: no countdown over the ending
 function step(dt){
   const g = game;
   if (g.over) return;
@@ -5984,7 +6003,7 @@ function step(dt){
   if (ph.dur && (ph.kind === 'vent' || ph.kind === 'warm' || ph.kind === 'rest')){
     const sec = Math.ceil(ph.dur - g.t);
     if (sec <= 3 && sec >= 1 && sec !== g.lastBeep){ g.lastBeep = sec; sfx.beep(false); }
-  } else if (ph.dur && !ph.easy && (ph.kind === 'drill' || ph.kind === 'trial' || ph.kind === 'draft')){
+  } else if (ph.dur && !ph.easy && !bossDown(g) && (ph.kind === 'drill' || ph.kind === 'trial' || ph.kind === 'draft')){
     const sec = Math.ceil(ph.dur - g.t);
     if (sec <= 3 && sec >= 1 && sec !== g.lastBeep){ g.lastBeep = sec; tone(880, 0.05, 'sine', 0.07, 0, audio.sfx); }
   }
@@ -7665,13 +7684,14 @@ function prewarm(){
   // the gas puffs carry per-puff alpha (4-component colors), which is a different shader
   pgeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
   pgeo.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1], 4));
+  const dots = new THREE.BufferGeometry(); dots.setAttribute('position', pgeo.attributes.position);   // plain particles have no texture coordinates; with them it's a different shader
   const mgeo = geo.clone(); mgeo.setAttribute('color', new THREE.Float32BufferAttribute(new Array(16).fill(1), 4));   // the hand streaks: meshes with 4-component colors
   for (const m of [...Object.values(mat), getDuckLabel().mat])
-    box.add(m.isSpriteMaterial ? new THREE.Sprite(m) : m.isPointsMaterial ? new THREE.Points(m.vertexColors ? pgeo : geo, m) : new THREE.Mesh(m === mat.trail ? mgeo : geo, m));
+    box.add(m.isSpriteMaterial ? new THREE.Sprite(m) : m.isPointsMaterial ? new THREE.Points(m.vertexColors ? pgeo : dots, m) : new THREE.Mesh(m === mat.trail ? mgeo : geo, m));
   // instanced plants and rocks, lines and the cue tag use shaders of their own; the stand-ins borrow the real geometry, so nothing is uploaded
-  const seen = new Set();
+  const seen = new Set(), known = new Set(Object.values(mat));
   scene.traverse(o => {
-    if (!(o.isInstancedMesh || o.isLine || o === CUE.mesh) || Array.isArray(o.material)) return;
+    if (!(o.isInstancedMesh || o.isLine || o === CUE.mesh || (o.isMesh && !known.has(o.material))) || Array.isArray(o.material)) return;      // and every one-off material, such as the skies of places you reach later
     const k = `${o.material.uuid}${!!o.instanceColor}${o.isInstancedMesh ? 'i' : ''}`; if (seen.has(k)) return; seen.add(k);
     let m;
     if (o.isInstancedMesh){ m = new THREE.InstancedMesh(o.geometry, o.material, 1); if (o.instanceColor) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3).fill(1), 3); }
@@ -7680,7 +7700,7 @@ function prewarm(){
   });
   extra.forEach(m => box.add(m));
   fixAdditive(box);
-  const done = () => { geo.dispose(); pgeo.dispose(); mgeo.dispose(); };
+  const done = () => { geo.dispose(); pgeo.dispose(); dots.dispose(); mgeo.dispose(); };
   try { (renderer.compileAsync ? renderer.compileAsync(box, camera, scene) : Promise.resolve(renderer.compile(box, camera, scene))).then(done, done); } catch (e) { done(); }
 }
 // three draws the headset's depth image into the depth buffer before everything else (renderer.xr's
