@@ -127,6 +127,7 @@ h1{font-size:clamp(44px,8vw,76px)}
 .wk i{display:block;font-style:normal;font-size:18px;margin-top:2px}
 .wk .today{border-color:var(--amber)} .wk .today b{color:var(--amber)}
 .wk .done i{color:#45d3cb} .wk .past{opacity:.75}
+@media (max-width:480px){.wk{grid-template-columns:repeat(4,minmax(0,1fr))} .wk div{padding:8px 2px}}
 .today-card{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:var(--bg2);border-radius:12px;padding:14px 16px}
 .today-card p{margin:0;flex:1 1 260px;font-size:18px}
 .today-card small{display:block;color:var(--mute);font-size:15px}
@@ -256,6 +257,7 @@ h3{font-size:24px;margin:22px 0 8px}
   </div>
   <div class="btns">
     <button id="tAR" disabled>Baseline test · mixed reality</button>
+    <button id="tVR" disabled>VR</button>
     <button id="tDesk" class="ghost">Preview the test</button>
   </div>
   <p class="note">The test counts max push-ups, then times a plank and a wall-sit (you'll need a clear wall). Log your 100-swing test and 1-mile run below. A retest every 2 weeks that beats any of the three numbers completes a Carving stage and earns a sigil.</p>
@@ -533,11 +535,15 @@ const PROF_COLORS = ['#ffb84d', '#45d3cb', '#ff7a5a', '#a8d46a', '#c8b8ff', '#8a
 // Saved data may be damaged or missing: anything that isn't a plain object counts as empty.
 const readObj = (key) => { try { const o = JSON.parse(localStorage.getItem(key) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
 const arr = (x) => Array.isArray(x) ? x.filter(v => v && typeof v === 'object') : [];
+// A record needs a real date: one without gets it from its timestamp, or is left out.
+const isDay = (s) => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s);
+const dated = (x) => arr(x).map(r => { if (isDay(r.date)) return r; const d = typeof r.ts === 'number' && r.ts > 0 ? localDate(new Date(r.ts)) : ''; return isDay(d) ? { ...r, date:d } : null; }).filter(Boolean);
+const num = (v) => typeof v === 'number' && Number.isFinite(v) ? v : 0;
 function loadProfiles(){
   const p = readObj(PROF_KEY), list = [];
-  for (const x of arr(p.list)) if (/^p[1-9]\d*$/.test(x.id) && !list.some(y => y.id === x.id)) list.push({ id:x.id, name:String(x.name || 'Player').slice(0, 14) });
+  for (const x of arr(p.list)) if (/^p[1-9]\d{0,6}$/.test(x.id) && !list.some(y => y.id === x.id)) list.push({ id:x.id, name:String(x.name || 'Player').slice(0, 14) });
   if (!list.some(x => x.id === 'p1')) list.unshift({ id:'p1', name:'Player 1' });   // the first player is always there
-  return { cur:p.cur, next:Math.max(2, Number(p.next) || 2, ...list.map(x => +x.id.slice(1) + 1)), list };   // never hand out an id that's in use
+  return { cur:p.cur, next:Math.max(2, Number.isInteger(p.next) && p.next < 1e6 ? p.next : 2, ...list.map(x => +x.id.slice(1) + 1)), list };   // never hand out an id that's in use
 }
 const profiles = loadProfiles();
 const player = () => profiles.list.find(x => x.id === profiles.cur) || profiles.list[0];
@@ -1529,7 +1535,7 @@ const chain = (() => {
   const mk = () => Array.from({ length:CH_N }, () => new THREE.Vector3());
   return { mesh, X:mk(), O:mk(), V:mk(), L:0.055, broken:false, heat:0, live:false };
 })();
-const chainThr = () => Math.max(0.95, 0.6 * game.H);
+const chainThr = () => Math.max(0.65, 0.6 * game.H);      // a child's arms are shorter
 const wrist = (h, out) => out.copy(h.local).add(_c.set(0, -0.025, 0.02));
 function chainReset(){
   const c = chain, A = wrist(hands[0], new THREE.Vector3()), B = wrist(hands[1], new THREE.Vector3());
@@ -2853,7 +2859,7 @@ function makeGauntlet(){
   return g;
 }
 const head = { world:new THREE.Vector3(0, 1.7, 0), quat:new THREE.Quaternion(), local:new THREE.Vector3(), prev:new THREE.Vector3(), vy:0, fresh:true };
-const hands = [0, 1].map(i => ({ i, grip:null, sim:new THREE.Group(), world:new THREE.Vector3(), local:new THREE.Vector3(), prev:new THREE.Vector3(), last:new THREE.Vector3(), vel:new THREE.Vector3(), peakVel:new THREE.Vector3(), speed:0, inst:0, valid:false, fresh:true, source:null, squeeze:false }));
+const hands = [0, 1].map(i => ({ i, grip:null, sim:new THREE.Group(), world:new THREE.Vector3(), local:new THREE.Vector3(), prev:new THREE.Vector3(), last:new THREE.Vector3(), vel:new THREE.Vector3(), peakVel:new THREE.Vector3(), speed:0, inst:0, push:0, valid:false, fresh:true, source:null, squeeze:false }));
 for (const h of hands){
   const grip = renderer.xr.getControllerGrip(h.i);
   grip.add(makeGauntlet());
@@ -2882,13 +2888,13 @@ function headYaw(){
 
 /* ================= storage ================= */
 function loadHist(){
-  try { const a = JSON.parse(localStorage.getItem(pk('history')) || '[]'); return arr(a); } catch (e) { return []; }
+  try { const a = JSON.parse(localStorage.getItem(pk('history')) || '[]'); return dated(a); } catch (e) { return []; }
 }
 function saveHist(a){
   try { localStorage.setItem(pk('history'), JSON.stringify(a)); return true; } catch (e) { return false; }
 }
 function loadCarv(){
-  const c = readObj(pk('carving')); return { tests:arr(c.tests), sessions:arr(c.sessions), logs:arr(c.logs) };
+  const c = readObj(pk('carving')); return { tests:dated(c.tests).map(t => ({ ...t, pushups:num(t.pushups), plankSec:num(t.plankSec), wallSec:num(t.wallSec) })), sessions:dated(c.sessions), logs:dated(c.logs) };
 }
 function saveCarv(c){ try { localStorage.setItem(pk('carving'), JSON.stringify(c)); return true; } catch (e) { return false; } }
 const loadOpts = () => readObj(pk('options'));
@@ -2899,7 +2905,9 @@ function saveOpts(o){
 // Comfort settings (page, and thumbsticks in the headset). speed: hazard speed; space: play-square size; seated: no ducks, dodges or squats.
 const OPT_DEFAULT = { speed:'normal', space:'standard', seated:false, volume:0.8, fx:1, coach:'full', cv:0.8, adapt:true };
 let optCache = null;
-const opt = (k) => (optCache || (optCache = { ...OPT_DEFAULT, ...loadOpts() }))[k];
+const share = (v) => typeof v === 'number' && v >= 0 && v <= 1, OPT_OK = { speed:(v) => ['slower', 'normal', 'faster'].includes(v), space:(v) => ['small', 'standard'].includes(v), coach:(v) => ['full', 'short', 'off'].includes(v), volume:share, fx:share, cv:share };
+function readOpts(){ const o = { ...OPT_DEFAULT, ...loadOpts() }; for (const [k, ok] of Object.entries(OPT_OK)) if (!ok(o[k])) o[k] = OPT_DEFAULT[k]; return o; }
+const opt = (k) => (optCache || (optCache = readOpts()))[k];
 // Body weight goals (Frame rank, the weight log) are for the first player; anyone else has to switch them on.
 const tracksWeight = () => { const w = opt('weight'); return w == null ? isMain() : !!w; };
 function avg8(hist){
@@ -2913,7 +2921,7 @@ const parseDate = (s) => { const [y, m, d] = s.split('-').map(Number); return ne
 const daysBetween = (a, b) => Math.round((parseDate(b) - parseDate(a)) / 864e5);
 const addDays = (s, n) => { const d = parseDate(s); d.setDate(d.getDate() + n); return localDate(d); };
 const shortDate = (s) => parseDate(s).toLocaleDateString('en-US', { month:'short', day:'numeric' });
-const fmt = (n) => n == null ? '–' : Math.round(n).toLocaleString('en-US');
+const fmt = (n) => n == null || Number.isNaN(+n) ? '–' : Math.round(n).toLocaleString('en-US');
 const mmss = (s) => `${Math.floor(Math.max(0, s) / 60)}:${pad(Math.floor(Math.max(0, s) % 60))}`;
 const parseMMSS = (t) => { const m = String(t).trim().match(/^(\d{1,3}):([0-5]\d)$/); return m ? +m[1] * 60 + +m[2] : null; };
 
@@ -3841,7 +3849,8 @@ const handsAt = (ps, r) => {
   return ps.every(p => handAt(p, r));
 };
 // a real push: fast, away from you, and out in front
-const pushing = (h, v) => h.valid && h.speed > v && -h.peakVel.z > 0.75 * v && h.local.z < head.local.z - 0.2;
+// (h.push, set in derive: how fast the hand went while going mostly forward, so pulling back first to wind up doesn't spoil it)
+const pushing = (h, v) => h.valid && h.push > v && h.local.z < head.local.z - 0.2;
 const holdTop = (g, ph, P) => P.band[1] - (ph.key === 'wall' ? 0.015 * (g.dk.lv || 0) : 0);   // the wall: sit a little lower each level
 const bothAt = (p, r) => hands.some(h => h.valid) && hands.every(h => !h.valid || h.local.distanceTo(p) < r);
 // score bookkeeping: earned and possible points for the drill that's running
@@ -3855,7 +3864,7 @@ const dkPts = (g, ph, e, p) => { const s = dks(g, ph); s.e += e; s.p += p; s.be 
    level below takes 5% off, so scores stay comparable. Easy phases (warm-ups, breathing, stretching) don't adapt. */
 const LV_MIN = -3, LV_MAX = 6, LV_BONUS = 0.05, LV_UP = 90, LV_DOWN = 55;
 const LV_NAMES = { pump:'Run', sprint:'Sprint', ambush:'Ambush', carry:'Haul', wall:'Wall', strike:'Strikes', chop:'Reaping cuts', twist:'Blade turns', pax:'Pax', bow:'Bow', stalk:'Stalking', line:'Trunk walk', balance:'One-leg balance', hide:'Stillness', climb:'Climb', fly:'Flight', shield:'Pulse shields', jupiter:'Proctor Jupiter' };
-const loadSkill = () => readObj(pk('skill'));
+const loadSkill = () => Object.fromEntries(Object.entries(readObj(pk('skill'))).filter(([, v]) => Number.isFinite(v)));
 const saveSkill = (o) => { try { localStorage.setItem(pk('skill'), JSON.stringify(o)); } catch (e) { /* ignore */ } };
 const lvShow = (lv) => clamp(Math.round(lv || 0), LV_MIN, LV_MAX) - LV_MIN + 1;   // −3…6 → 1…10
 const lvl = (g, step) => 1 + step * (g.dk.lv || 0);                                // a factor: lvl(g, 0.05) is 5% more per level
@@ -3957,7 +3966,8 @@ const DRILL = {
         if (S.hold > 0.25){ S.st = 'carry'; S.t = 0; sfx.wood(c.position); both([0.3, 40]); S.last = c.position.clone(); }
         else if (S.t > 12){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); S.st = 'spawn'; }
       } else if (S.st === 'carry'){
-        midHands(c.position); c.position.y -= 0.05;
+        midHands(c.position); if (!handsOK()){ const h = hands.find(h => h.valid); if (h) c.position.copy(h.local); else c.position.copy(S.last).y += 0.05; }     // one controller lost: the crate goes with the other hand
+        c.position.y -= 0.05;
         st.m += c.position.distanceTo(S.last); S.last.copy(c.position);
         top(); KIT.pad.material.opacity = 0.3 + 0.25 * Math.sin(g.clock * 8) ** 2;
         if (handsOK() && hands[0].local.distanceTo(hands[1].local) > 0.65){ st.n++; dkPts(g, ph, 0, 1); sfx.thud(c.position); setMsg('DROPPED IT · BOTH HANDS', '#ff9a3a', 1.2, 2); S.st = 'spawn'; }
@@ -4172,7 +4182,7 @@ const DRILL = {
       const u = S.ph === 'in' ? S.t / IN : 1 - S.t / OUT;
       S.o.core.scale.setScalar(1 + 2.2 * clamp(u, 0, 1)); S.o.glow.scale.setScalar(0.24 + 0.5 * clamp(u, 0, 1));
       const hy = hands.filter(h => h.valid).map(h => h.local.y - head.local.y);
-      if (hy.length && S.t > (S.ph === 'in' ? 2.5 : 3.5)){ const up = Math.min(...hy) > -0.3, down = Math.max(...hy) < -0.5; if (S.ph === 'in' ? !up : !down) S.good = false; }
+      if (hy.length && S.t > (S.ph === 'in' ? 2.5 : 3.5)){ const k = a3k(g), up = Math.min(...hy) > -0.3 * k, down = Math.max(...hy) < -0.5 * k; if (S.ph === 'in' ? !up : !down) S.good = false; }
       if (S.ph === 'in' && S.t >= IN){ S.ph = 'out'; S.t = 0; S.goodIn = S.good; S.good = true; tone(220, 0.6, 'sine', 0.05, 0, audio.sfx); sfx.breath(false); }
       else if (S.ph === 'out' && S.t >= OUT){ st.n++; const ok = S.goodIn && S.good; if (ok) st.ok++; dkPts(g, ph, ok ? 1 : 0.4, 1); S.ph = 'in'; S.t = 0; S.good = true; tone(330, 0.6, 'sine', 0.05, 0, audio.sfx); if (g.t < ph.dur - 3) sfx.breath(true); }
     },
@@ -5219,7 +5229,7 @@ function tick8(g, dt){
   if (u.veil && !g.paused){
     u.veil += dt / 2.6; const k = u.veil < 0.45 ? sstep(u.veil, 0, 0.45) : 1 - sstep(u.veil, 0.55, 1);
     if (u.veil >= 0.5 && u.air !== want){ setHeaven(want); if (want) sfx.whoosh(PV.set(0, 1.2, -1), 0.3, 1.4); }
-    mat.veil.opacity = k; VEIL.visible = W8.visible && k > 0.01; VEIL.position.copy(head.local); hud.mesh.renderOrder = VEIL.visible ? 61 : 0;
+    mat.veil.opacity = k; VEIL.visible = W8.visible && k > 0.01; VEIL.position.copy(head.local); VEIL.scale.setScalar(clamp(head.local.y - 0.08, 0.5, 1.1) / 1.1); hud.mesh.renderOrder = VEIL.visible ? 61 : 0;
     if (u.veil >= 1){ u.veil = 0; VEIL.visible = false; }
   }
   if (!W8.visible) return;
@@ -5368,7 +5378,9 @@ const MIX_POOL = [
   { from:8, cat:'power', mk:(q) => PD('shield', 'Pulse shields', pdur(q, 50, 20)) },
   { from:8, cat:'power', mk:(q) => PD('jupiter', 'Proctor Jupiter', pdur(q, 75, 40), { theme:'boss' }) }
 ];
-for (const o of MIX_POOL){ const ph = o.mk(false); o.key = keyOf(ph); }
+for (const o of MIX_POOL){ const ph = o.mk(false); o.key = keyOf(ph); o.boss = ph.theme === 'boss'; }
+// the first n of a list, with no more than one boss fight
+const pickN = (list, n, had = []) => { const out = []; for (const o of list) if (out.length < n && !(o.boss && [...had, ...out].some(x => x.boss))) out.push(o); return out; };
 const MIX = { base:4, fix:null };   // fix: a duel's own drills and place, the same for both players
 // the last time each drill was done, from saved runs: { key: timestamp }
 function drillDates(){
@@ -5381,9 +5393,9 @@ function mixPick(){
   if (!pool.length) return [];
   const seed = `${localDate(new Date())}${player().id}`, luck = (k) => { let h = 2166136261; for (const c of seed + k) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h ^ (h >>> 13)) >>> 0; };
   const order = (a, b) => (last[a.key] || 0) - (last[b.key] || 0) || luck(a.key) - luck(b.key);
-  const sets = ['legs', 'power', 'calm'].map(c => pool.filter(o => o.cat === c).sort(order).slice(0, 2)), pick = [];
+  const sets = ['legs', 'power', 'calm'].map(c => pickN(pool.filter(o => o.cat === c).sort(order), 2)), pick = [];
   for (let i = 0; i < 2; i++) for (const set of sets) if (set[i]) pick.push(set[i]);
-  for (const o of pool.slice().sort(order)) if (pick.length < 6 && !pick.includes(o)) pick.push(o);      // early in the book there are fewer to pick from
+  pick.push(...pickN(pool.filter(o => !pick.includes(o)).sort(order), 6 - pick.length, pick));      // early in the book there are fewer to pick from
   for (let i = 0; pick.length < 6; i++) pick.push(pick[i]);
   return pick;
 }
@@ -5423,8 +5435,11 @@ function renderMix(){
    names:{ id: name }, res:{ id: { d:{ drill:[score, level] }, total } } }; a finished duel moves to log. */
 const DUEL_KEY = 'helldiver.v1.duel', DUEL_LOG = 60;
 function loadDuel(){
-  const o = readObj(DUEL_KEY), ok = (c) => !!c && Array.isArray(c.p) && c.p.length === 2 && Array.isArray(c.keys) && !!c.res && typeof c.res === 'object';
-  return { cur:ok(o.cur) ? o.cur : null, log:arr(o.log).filter(c => ok(c) && c.p.every(id => c.res[id] && c.res[id].d)) };
+  const o = readObj(DUEL_KEY), obj = (x) => !!x && typeof x === 'object';
+  // a finished turn has a total and a score for every drill
+  const turn = (c, r) => obj(r) && obj(r.d) && Number.isFinite(r.total) && c.keys.every(k => Array.isArray(r.d[k]) && Number.isFinite(r.d[k][0]));
+  const ok = (c) => obj(c) && Array.isArray(c.p) && c.p.length === 2 && c.p[0] !== c.p[1] && Array.isArray(c.keys) && c.keys.length > 0 && c.keys.every(k => typeof k === 'string') && obj(c.res) && c.p.every(id => typeof id === 'string' && (c.res[id] == null || turn(c, c.res[id])));
+  return { cur:ok(o.cur) ? o.cur : null, log:arr(o.log).filter(c => ok(c) && isDay(c.date) && c.p.every(id => c.res[id])) };
 }
 function saveDuel(o){ try { localStorage.setItem(DUEL_KEY, JSON.stringify(o)); return true; } catch (e) { return false; } }
 const duelActs = (ids) => { const [a, b] = ids.map(id => actsUnlocked(id)); return a.filter(n => b.includes(n)); };
@@ -5438,9 +5453,9 @@ function makeDuel(ids){
   const open = duelActs(ids), pool = MIX_POOL.filter(o => open.includes(o.from)), prev = (loadDuel().log.slice(-1)[0] || {}).keys || [];
   if (!open.includes(MIX_ACT) || !pool.length) return null;
   const luck = new Map(pool.map(o => [o, Math.random() + (prev.includes(o.key) ? 1 : 0)]));   // drills from the last duel come last
-  const order = (a, b) => luck.get(a) - luck.get(b), sets = ['legs', 'power', 'calm'].map(c => pool.filter(o => o.cat === c).sort(order).slice(0, 2)), pick = [];
+  const order = (a, b) => luck.get(a) - luck.get(b), sets = ['legs', 'power', 'calm'].map(c => pickN(pool.filter(o => o.cat === c).sort(order), 2)), pick = [];
   for (let i = 0; i < 2; i++) for (const set of sets) if (set[i]) pick.push(set[i]);
-  for (const o of pool.slice().sort(order)) if (pick.length < 6 && !pick.includes(o)) pick.push(o);
+  pick.push(...pickN(pool.filter(o => !pick.includes(o)).sort(order), 6 - pick.length, pick));
   const places = open.filter(n => DRILL_ACTS.includes(n));
   return { id:Date.now(), date:localDate(new Date()), keys:pick.map(o => o.key), base:places[Math.floor(Math.random() * places.length)], breathe:open.includes(6), p:ids.slice(),
     space:ids.some(id => readObj(pkey(id, 'options')).space === 'small') ? 'small' : 'standard',   // one room, one size
@@ -5569,13 +5584,23 @@ function dkScore(g){
 }
 /* Where the board floats (Acts 3–7): up = metres above eye height. In mixed reality a raised board would go through a
    normal ceiling, so there it moves to your left, turned toward you, and the cue tag on the figure carries the call. */
+// beside a figure: in front of its arm, near enough to the middle to read without turning, and clear of a scanned wall on your left
+const SIDE = { x:-0.75, z:-1.06, ry:0.62, k:0.52 };
+function sideX(){
+  let x = SIDE.x;
+  for (const c of roomCols) if (c.type === 'v' && c.n.x > 0.5){
+    const wx = c.c.x - c.n.z * (SIDE.z + 0.25 - c.c.z) / c.n.x;
+    if (wx < 0 && c.y1 > 1) x = Math.max(x, wx + 0.37);
+  }
+  return Math.min(x, -0.6);
+}
 function boardAt(g, dt, up, side = false){
   const high = up > 0.8;   // behind and above a giant
   let x = 0, y = clamp(g.H + up, 1, high ? 3 : 2.6), z = high ? -2.3 : -1.6, ry = 0, k = 1;
-  if (side){ x = -1.2; z = -1.15; ry = 0.8; k = 0.8; y = mrOn() ? Math.min(g.H + 0.05, mrFx.ceilY() - 0.38) : g.H + 0.05; }   // beside a giant who fills the view ahead
+  if (side){ x = sideX(); z = SIDE.z; ry = SIDE.ry; k = SIDE.k; y = mrOn() ? Math.min(g.H + 0.05, mrFx.ceilY() - 0.38) : g.H + 0.05; }   // beside a giant who fills the view ahead
   else if (mrOn()){
     const c = mrFx.ceilY();
-    if (up > 0.3 && y + 0.45 > c){ x = -1.2; z = -1.15; ry = 0.8; k = 0.8; y = Math.min(g.H + 0.05, c - 0.38); }
+    if (up > 0.3 && y + 0.45 > c){ x = sideX(); z = SIDE.z; ry = SIDE.ry; k = SIDE.k; y = Math.min(g.H + 0.05, c - 0.38); }
     else y = Math.min(y, c - 0.45);
   }
   const u = Math.min(1, dt * 3);
@@ -5724,7 +5749,7 @@ const ACTS = {
     jarvis:(r) => r.kind === 'test'
       ? { what:'Carving test', hard:true, line:r.test ? `Carving test · ${r.test.pushups} push-ups · plank ${mmss(r.test.plankSec)} · wall-sit ${mmss(r.test.wallSec)}` : 'Carving test' }
       : { what:'Carving session', hard:true, line:`Carving session · push-ups ${r.pushupSets.join('/') || '–'} · ${r.minutes} min` },
-    done:() => ({ main:'SESSION SAVED', sub:'' })
+    done:(r) => ({ main:!r.completed ? 'ENDED EARLY' : r.preview ? 'PREVIEW COMPLETE' : 'SESSION SAVED', sub:'' })
   },
   3: {
     name:'The Testing', nav:'Act 3', at:{ book:1, ch:17 }, section:'act3', bpm:TEST_BPM,
@@ -5755,13 +5780,17 @@ function showAct(act, ar){ DK_WORLDS.forEach(w => { w.visible = false; }); KIT.g
 
 /* ---- reading bookmark: how far into the books the player has read. Acts past it stay hidden. ---- */
 const BOOKMARK_DEFAULT = { book:1, ch:44 };
-const getBookmark = (id = player().id) => Object.assign({}, BOOKMARK_DEFAULT, readObj(pkey(id, 'options')).bookmark);
+// a damaged bookmark goes back to the start of the book: better to hide an act you've read than show one you haven't
+function getBookmark(id = player().id){
+  const b = readObj(pkey(id, 'options')).bookmark; if (b == null) return { ...BOOKMARK_DEFAULT };
+  const n = (v, hi) => clamp(parseInt(v, 10) || 1, 1, hi); return { book:n(b.book, 7), ch:n(b.ch, 99) };
+}
 const reached = (at, bm = getBookmark()) => bm.book > at.book || (bm.book === at.book && bm.ch >= at.ch);
 const actsUnlocked = (id) => { const bm = getBookmark(id); return Object.keys(ACTS).map(Number).filter(n => reached(ACTS[n].at, bm)); };
 
 // Storage for acts added from now on, one key per act (Acts 1 and 2 keep their original keys).
 // Always a fresh runs list: `empty` is shared, so its own list must never be handed out and pushed to.
-function loadAct(n, empty = {}){ const d = Object.assign({}, empty, readObj(pk(`act${n}`))); d.runs = arr(d.runs).filter(r => r.act == null || r.act === n); return d; }
+function loadAct(n, empty = {}){ const d = Object.assign({}, empty, readObj(pk(`act${n}`))); d.runs = dated(d.runs).filter(r => r.act == null || r.act === n).map(r => ({ ...r, score:Number.isFinite(r.score) ? r.score : null, stats:r.stats && typeof r.stats === 'object' ? r.stats : {}, levels:arr(r.levels) })); if ('lvl' in d) d.lvl = num(d.lvl); return d; }
 function saveAct(n, d){ try { localStorage.setItem(pk(`act${n}`), JSON.stringify(d)); return true; } catch (e) { return false; } }
 
 function newGame(src, act = 1, kind = null, preview = false){
@@ -5794,7 +5823,7 @@ function newGame(src, act = 1, kind = null, preview = false){
   setRoomColliders([]);
   game.workTotal = game.plan.filter(p => p.kind === 'work' || p.kind === 'laurel').reduce((t, p) => t + p.dur, 0);
   head.fresh = true;
-  hands.forEach(h => { h.fresh = true; h.speed = 0; });
+  hands.forEach(h => { h.fresh = true; h.speed = h.push = 0; });
   $('results').hidden = true;
   // what's visible in each act
   showAct(act, mrOn());
@@ -5890,7 +5919,7 @@ function nextPhase(){
     g.H = s.length ? clamp(s[Math.floor(s.length / 2)], g.seated ? 0.7 : 0.95, 2.1) : (g.seated ? 1.2 : 1.7);
     if (g.src === 'xr') setRoot(g.calibAvg);
     setMsg('CALIBRATED', '#45d3cb', 1.2);
-    ACTS[g.act].calibrated?.(g);
+    if (ACTS[g.act].calibrated) ACTS[g.act].calibrated(g); else if (g.src === 'xr' && g.world === 'ar') g.planeWait = 0;     // every act reads the room: its real ceiling, and anything in your way
   }
   if (g.chop) endChop();
   g.pi++;
@@ -5928,7 +5957,7 @@ function sampleXR(frame, dt){
   // No wall yet (say the spatial-data prompt was still up): look again every 2 s through the warm-up.
   if (game && game.planeRetry != null && game.clock > game.planeRetry && game.planeWait == null){
     game.planeRetry = null;
-    if (game.phase.kind === 'calib' || game.phase.kind === 'warm'){ game.planeWait = 0; game.planeN = -1; game.rescan = 'retry'; }
+    if (game.phase.kind === 'calib' || game.phase.kind === 'warm' || (game.act !== 1 && game.clock < 60)){ game.planeWait = 0; game.planeN = -1; game.rescan = 'retry'; }
   }
 }
 
@@ -5950,7 +5979,7 @@ function derive(dt){
 
   let act = 2 * Math.abs(head.vy);
   for (const h of hands){
-    if (!h.valid){ h.fresh = true; h.inst = 0; h.vel.set(0, 0, 0); h.speed = Math.max(0, h.speed - 6 * dt); continue; }
+    if (!h.valid){ h.fresh = true; h.inst = 0; h.vel.set(0, 0, 0); h.speed = Math.max(0, h.speed - 6 * dt); h.push = Math.max(0, h.push - 6 * dt); continue; }
     h.local.copy(h.world); playRoot.worldToLocal(h.local);
     if (h.fresh){ h.prev.copy(h.local); h.fresh = false; }
     h.last.copy(h.prev);
@@ -5959,6 +5988,7 @@ function derive(dt){
     if (h.inst > 15){ h.inst = 0; h.vel.set(0, 0, 0); } // tracking glitch (real punches top out well below 15 m/s)
     if (h.inst >= h.speed) h.peakVel.copy(h.vel);        // direction of the fastest recent movement, for knockback
     h.speed = Math.max(h.inst, h.speed - 6 * dt);
+    h.push = Math.max(Math.min(h.inst, -h.vel.z / 0.75), h.push - 6 * dt, 0);
     h.prev.copy(h.local);
     act += h.inst / 2;
   }
@@ -5983,8 +6013,20 @@ function derive(dt){
 // Re-center the play area on where you stand and face now. The breach and room colliders were placed in the
 // old frame, so in mixed reality the room is scanned again into the new one.
 function recenter(){
-  const g = game;
+  const g = game, px = head.local.x, pz = head.local.z;
   setRoot();
+  head.local.copy(head.world); playRoot.worldToLocal(head.local);
+  for (const h of hands) if (h.valid){ h.local.copy(h.world); playRoot.worldToLocal(h.local); h.last.copy(h.local); h.prev.copy(h.local); }
+  // lights set out around where you stood come with you
+  const bring = (S, orbs) => { if (!S || S.ax == null) return; for (const o of orbs){ o.o.position.x -= S.ax; o.o.position.z -= S.az; } S.ax = S.az = 0; };
+  const back = (v) => { if (v && v.isVector3){ v.x -= px; v.z -= pz; } };
+  if (g.a3){ const a = g.a3, k = g.phase.kind; if (k === 'warm') bring(a.pol, A3.orbs); if (g.phase.trial === 'reflex') bring(a.rf, A3.orbs); if (k === 'draft' && a.dr){ back(a.dr.aim); a.dr.slipZ -= pz; } }
+  const S = g.dk && g.phase.kind === 'drill' ? g.dk.S : null;
+  if (S){
+    if (S.ax != null) bring(S, KIT.orbs); else if (S.o){ S.o.o.position.x = 0; S.o.o.position.z = -0.7; }      // the breathing light
+    else if (g.phase.drill === 'jupiter' && S.att === 'bolts') KIT.orbs.forEach(o => { if (o.on) back(o.o.position); });
+    back(S.aim); if (S.prev && S.prev.isVector3) S.prev.copy(head.local);
+  }
   if (g.src === 'xr' && g.world === 'ar' && g.planeWait == null){ g.planeWait = 0; g.planeN = -1; g.rescan = 'recenter'; }
   if (tune.d) tune.d.recenters++; setMsg('RE-CENTERED', '#45d3cb', 1); sfx.beep(true);
 }
@@ -6903,8 +6945,21 @@ function pointInPoly(x, z, poly){
   }
   return inside;
 }
+// furniture or walls in the play square: the nearest one is called out
+function roomWarn(g, r){
+  if (!r || !r.warnings.length) return;
+  const w = r.warnings.sort((a, b) => a.ft - b.ft)[0];
+  const where = w.ft < 0.2 ? `INSIDE YOUR SQUARE · ${w.side.toUpperCase()}` : `${w.ft.toFixed(1)} FT ${w.side.toUpperCase()}`;
+  setTimeout(() => { if (game === g && !g.over){ setMsg(`CLEAR SPACE · ${w.label.toUpperCase()} ${where}`, '#ff3b2f', 6, 3); sfx.miss(); } }, 3200);
+}
 function roomReport(r, rescan){
   const g = game;
+  if (g.act !== 1){      // the breach is Act 1's: the others only need the ceiling, the walls and the warnings
+    setRoomColliders(r ? r.colliders : []);
+    if (r && r.planes){ if (r.ceilY == null && g.room) r.ceilY = g.room.ceilY; g.room = r; roomWarn(g, r); }
+    else if (rescan !== 'recenter') g.planeRetry = g.clock + 2;
+    return;
+  }
   if (rescan === 'retry' && !(r && r.wall)){ g.planeRetry = g.clock + 2; return; }   // still no wall: stay quiet, try again
   const had = !!(g.room && g.room.wall);
   g.room = r;
@@ -6921,11 +6976,7 @@ function roomReport(r, rescan){
   if (g.src === 'xr' && g.world === 'ar' && !(r && r.wall) && !rescan) g.planeRetry = g.clock + 2;
   if (r && r.wall){ placeBreach(r.wall.t, r.wall.yaw); setMsg(`BREACH ON YOUR WALL · ${(r.wall.t * M_TO_FT).toFixed(1)} FT`, '#45d3cb', 3); }
   else { placeBreach(3.0, 0); if (g.world === 'ar') setMsg(r && r.planes ? 'NO WALL AHEAD · BREACH AT 9.8 FT' : 'NO ROOM SCAN · BREACH AT 9.8 FT', '#c9b0a2', 3); }
-  if (r && r.warnings.length){
-    const w = r.warnings.sort((a, b) => a.ft - b.ft)[0];
-    const where = w.ft < 0.2 ? `INSIDE YOUR SQUARE · ${w.side.toUpperCase()}` : `${w.ft.toFixed(1)} FT ${w.side.toUpperCase()}`;
-    setTimeout(() => { if (game === g && !g.over){ setMsg(`CLEAR SPACE · ${w.label.toUpperCase()} ${where}`, '#ff3b2f', 6, 3); sfx.miss(); } }, 3200);
-  }
+  roomWarn(g, r);
 }
 
 /* ================= Act 2: the Carving ================= */
@@ -6937,9 +6988,9 @@ function placeFloorHud(){
 // Main panel lazily follows your gaze at eye level, so it's readable wherever the set takes you.
 function followHud(dt){
   const ph = game.phase;
-  if ((ph.kind === 'set' || ph.kind === 'test') && MOVES[ph.move].floor && head.local.y < 1.1) return;
+  if ((ph.kind === 'set' || ph.kind === 'test') && MOVES[ph.move].floor && head.local.y < 1.1 * offFloor(game.H)) return;
   const yaw = headYaw(), d = 1.7;
-  PV.set(head.local.x - Math.sin(yaw) * d, clamp(head.local.y + 0.02, 1.0, 2.0), head.local.z - Math.cos(yaw) * d);
+  PV.set(head.local.x - Math.sin(yaw) * d, clamp(head.local.y + 0.02, Math.min(1.0, 0.8 * game.H), 2.0), head.local.z - Math.cos(yaw) * d);
   hud.mesh.position.lerp(PV, Math.min(1, dt * 1.5));
   hud.mesh.rotation.set(0, Math.atan2(head.local.x - hud.mesh.position.x, head.local.z - hud.mesh.position.z), 0);
 }
@@ -6954,11 +7005,13 @@ function tuneBand(kind, inBand, r, v){
   if (r.wasIn && !inBand){ const o = tune.d.outBand[kind] || (tune.d.outBand[kind] = { n:0, vals:[] }); o.n++; if (o.vals.length < 8) o.vals.push(v); }
   r.wasIn = inBand;
 }
+// eye height that means you're off the floor (kneeling up), and the one that means you're standing: lower for a child
+const offFloor = (H) => Math.min(1.0, 0.62 * H), standing = (H) => Math.min(1.2, 0.72 * H);
 function setStep(dt){
   const g = game, ph = g.phase, r = g.rep, mv = MOVES[ph.move], y = head.local.y, H = g.H;
   r.t += dt;
   if (r.t < ph.setup){
-    if (mv.floor && y > 1.0) placeFloorHud();
+    if (mv.floor && y > offFloor(H)) placeFloorHud();
     const s = Math.ceil(ph.setup - r.t);
     if (s <= 3 && s !== r.lastBeep){ r.lastBeep = s; sfx.beep(false); }
     return;
@@ -6968,7 +7021,7 @@ function setStep(dt){
   // --- rep counting from head height (frozen once the set is done) ---
   if (r.doneAt){ /* set finished: ignore extra movement */ }
   else if (ph.move === 'pushup' || ph.move === 'pushup_max'){
-    if (y > 1.0){ r.floorT = 0; r.win = []; r.settle = 0; r.armed = false; r.state = 'up'; r.downTop = null; }
+    if (y > offFloor(H)){ r.floorT = 0; r.win = []; r.settle = 0; r.armed = false; r.state = 'up'; r.downTop = null; }
     else {
       r.floorT += dt; r.win.push([r.t, y]);
       while (r.win.length && r.t - r.win[0][0] > 2.0) r.win.shift();
@@ -7008,7 +7061,7 @@ function setStep(dt){
     if (r.state === 'up' && y < 0.84 * H) r.state = 'down';
     else if (r.state === 'down' && y > 0.94 * H){ r.state = 'up'; repDone(r); }
   } else if (ph.move === 'plank'){
-    const inBand = y > 0.12 && y < 0.95;
+    const inBand = y > 0.12 && y < 0.95 * offFloor(H);
     tuneBand('plank', inBand, r, y);
     if (inBand){ r.started = true; r.held += dt; r.outT = 0; } else if (r.started) r.outT += dt;
   } else if (ph.move === 'wallsit'){
@@ -7019,7 +7072,7 @@ function setStep(dt){
   // --- end conditions ---
   let done = el >= ph.max || r.confirmed;
   if (ph.target && !MOVES[ph.move].confirm && r.reps >= ph.target) done = true;
-  if (ph.move === 'pushup_max' && r.reps > 0 && (r.t - r.lastRepAt > (r.state === 'down' ? 12 : 6) || y > 1.2)) done = true;
+  if (ph.move === 'pushup_max' && r.reps > 0 && (r.t - r.lastRepAt > (r.state === 'down' ? 12 : 6) || y > standing(H))) done = true;
   if ((ph.move === 'plank' || ph.move === 'wallsit') && r.started && r.outT > 1.2) done = true;
   if (done){
     if (!r.doneAt) r.doneAt = r.t;
@@ -7285,7 +7338,7 @@ function renderCarving(){
   ];
   $('cRx').innerHTML = items.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('');
   $('cAR').disabled = !s.started || !xrAR; $('cVR').disabled = !s.started || !xrVR;
-  $('tAR').disabled = !xrAR;
+  $('tAR').disabled = !xrAR; $('tVR').disabled = !xrVR;
   $('tAR').textContent = !s.started ? 'Baseline test · mixed reality' : s.due ? 'Retest (due) · mixed reality' : 'Retest · mixed reality';
 }
 const LOG_NAMES = { run_easy:'Easy run', run_hard:'Hard run or tempo', tt:'Time trial', kb:'Kettlebell session', marcy:'Marcy session', swing_test:'100-swing test', weight:'Weight' };
@@ -7352,7 +7405,7 @@ let wkAction = null;
 function renderWeek(){
   const plan = weekPlan(), today = localDate(new Date()), mon = weekKey(today), done = doneByDate();
   const act2 = actsUnlocked().includes(2), cs = carvStatus();
-  const kindOf = (k) => WK_KINDS[k] && WK_KINDS[k].act && !actsUnlocked().includes(WK_KINDS[k].act) ? 'free' : k;
+  const open2 = actsUnlocked(), kindOf = (k) => !Object.hasOwn(WK_KINDS, k) || (WK_KINDS[k].act && !open2.includes(WK_KINDS[k].act)) ? 'free' : k;
   let sessions = 0, hard = 0, todayIdx = 0;
   $('wkStrip').innerHTML = WK_DAYS.map((d, i) => {
     const date = addDays(mon, i), did = done[date] || [], k = kindOf(plan[i]);
@@ -7744,6 +7797,7 @@ $('cAR').addEventListener('click', () => enterXR('ar', 2, 'carving'));
 $('cVR').addEventListener('click', () => enterXR('vr', 2, 'carving'));
 $('cDesk').addEventListener('click', () => enterDesk(2, 'carving'));
 $('tAR').addEventListener('click', () => enterXR('ar', 2, 'test'));
+$('tVR').addEventListener('click', () => enterXR('vr', 2, 'test'));
 $('tDesk').addEventListener('click', () => enterDesk(2, 'test'));
 $('x3AR').addEventListener('click', () => enterXR('ar', 3, 'full'));
 $('x3VR').addEventListener('click', () => enterXR('vr', 3, 'full'));
@@ -7827,6 +7881,15 @@ function switchPlayer(id){
   plMode = null; $('plForm').hidden = true;
   applyVolume(); renderPlayers(); renderSettings(); applyBookmark(); renderAll();
 }
+// The page left open past midnight: today's plan, mix and log date move on to the new day.
+let pageDay = localDate(new Date());
+function newDay(){
+  const d = localDate(new Date()); if (d === pageDay || game || enterXR.busy) return;
+  if ($('lDate').value === pageDay) $('lDate').value = d;
+  pageDay = d; renderAll();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) newDay(); });
+window.addEventListener('focus', newDay); setInterval(newDay, 60000);
 function freshOpts(){ optCache = null; for (const k of Object.keys(opts)) delete opts[k]; Object.assign(opts, loadOpts()); $('optMusic').checked = opts.music !== false; audio.on = opts.music !== false; }
 // The page open twice: when the other tab saves something, show it here too (after the session, if one is running).
 let tabTimer = 0, tabsStale = false;
@@ -7863,7 +7926,9 @@ $('plDel').addEventListener('click', () => {
   const id = player().id; syncProfiles();
   Object.keys(localStorage).filter(k => k.startsWith(`helldiver.v1.${id}.`)).forEach(k => localStorage.removeItem(k));
   const du = loadDuel(), n = du.log.length; du.log = du.log.filter(d => !d.p.includes(id)); if (du.cur && du.cur.p.includes(id)) du.cur = null; if (n || localStorage.getItem(DUEL_KEY)) saveDuel(du);
-  profiles.list = profiles.list.filter(x => x.id !== id); switchPlayer('p1');
+  profiles.list = profiles.list.filter(x => x.id !== id); profiles.cur = 'p1';
+  const ok = saveProfiles();      // switchPlayer reads the saved list again, so it has to be saved first
+  switchPlayer('p1'); if (!ok) $('plNote').textContent = 'This browser blocked saving, so the player couldn’t be removed.';
 });
 renderPlayers();
 $('optMusic').checked = opts.music !== false;

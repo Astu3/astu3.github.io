@@ -148,7 +148,7 @@ The mine breaking into your room. All cosmetic; VR and the plain screen preview 
 
 - Baseline/retest (`testPlan`): max push-ups, plank hold, wall-sit, all counted from headset height. A retest that beats any number completes a Carving stage (max 4) and earns a sigil.
 - Carving session (`carvingPlan`): 3 rounds of push-ups (50/60/70% of latest max by 2-week block), goblet squats (3-second lowering checked by head descent ≥2.4 s), reverse lunges, Marcy rows and press (confirmed by trigger or pinch), then a sigil check and the "unwrapping" (swings with the headset off).
-- Rep thresholds (in `setStep`): push-up down = 0.13 m below the 2-s rolling top, up = within 0.05 m of the top you went down from (`r.downTop`; a rolling top used to sink while you held the bottom and count a phantom rep). The max test ends 6 s after the last rep at the top, or 12 s if you're still down mid-grind; goblet 0.92H→0.74H; lunge 0.94H→0.84H; plank band 0.12–0.95 m; wall-sit band 0.45H–0.8H. H = calibrated standing eye height.
+- Rep thresholds (in `setStep`): push-up down = 0.13 m below the 2-s rolling top, up = within 0.05 m of the top you went down from (`r.downTop`; a rolling top used to sink while you held the bottom and count a phantom rep). The max test ends 6 s after the last rep at the top, or 12 s if you're still down mid-grind; goblet 0.92H→0.74H; lunge 0.94H→0.84H; plank band 0.12–0.95 m (less below 1.6 m eye height, see `offFloor`); wall-sit band 0.45H–0.8H. H = calibrated standing eye height.
 - Body hologram grows and turns gold with each stage; sigil glyphs (original designs) show on the back of the gauntlets.
 
 ## Act 3 — The Testing (book 1, ch. 14–17)
@@ -272,6 +272,25 @@ The finale of book 1: about 18 minutes, hard day, 126 bpm. Built on the drill ki
 - Not in the review: in mixed reality the rings and Proctors start nearer (2.4 m and 1.9 m), because a real wall could hide them.
 
 Left alone: a few small per-frame allocations in the Jupiter drill, and a mix or duel result already on the page staying there if the bookmark is moved back in the same visit.
+
+### Outside review of the whole game (Antigravity, Dec 22, 2026)
+
+3 problems with the Act 8 fixes and 10 findings (WG-01 to WG-10), all checked against the code, all real, all fixed:
+
+- **Pushes** (`h.push`, `pushing`): pulling back to wind up and then shoving didn't count, for Pax or for the pulse. `h.push` is now the hand's speed while it's moving mostly forward, fading at 6 m/s². `peakVel` stays as it was, for knockback only.
+- **Board beside a figure** (`SIDE`, `sideX`): closer, smaller and nearer the middle, so all of it is in view and none of it is behind the figure's arm (the review's suggested spot was). It shifts right when the scan finds a wall close on the left.
+- **Whiteout:** the mist ball shrinks with eye height, so the floor doesn't show through under a child.
+- **Players:** removing one brought them straight back, empty (`switchPlayer` reads the saved list again, so save first).
+- **Damaged saved data:** every loader now checks what it reads (`dated`, `num`, `readOpts`, `loadDuel`, `getBookmark`). A record without a real date takes it from its timestamp or is skipped. A damaged bookmark goes to chapter 1, never forward. Rule: **anything a page render reads from storage goes through one of these.**
+- **Room scan in every act** (`roomReport`): re-centering in Acts 2–8 used to set off Act 1's breach. Those acts now only take the ceiling height, the walls and the "clear space" warning. New: they scan after calibrating too, so Jupiter and the boards use your real ceiling instead of 2.45 m.
+- **Re-centering mid-drill** (`recenter`): lights laid out around the player (`S.ax`, `S.az`) come along. A new drill that anchors to where you stand should use the same two names.
+- **Hauling with one controller lost:** the crate goes with the hand that's left.
+- **Child heights:** breathing, push-ups, planks and the chains used adult distances (`offFloor`, `standing`, `chainThr`). Nothing changes from about 1.67 m eye height up; below that they shrink in step.
+- **Midnight** (`newDay`): a page left open moves on to the new day. A log date you picked yourself stays.
+- **Daily mix and duel:** never two boss fights in one (`pickN`).
+- **Small:** Act 2 says "Ended early" or "Preview complete" when that's what happened, its baseline test has a VR button, and the week shows four days per row on phones.
+
+Also fixed, not in the review: a finished duel with a damaged date, and a damaged next-player number, both of which could break the page.
 
 ## Players, adaptive levels, the coach and the daily mix (Dec 21, 2026)
 
