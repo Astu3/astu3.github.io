@@ -259,7 +259,7 @@ Acts:
 - The tuning report lists the player and level changes.
 
 **Coach (`coach`, `voice/`).**
-- The Quest browser can't be relied on to speak (reports of `speechSynthesis` being missing), so 195 lines are recorded: `voice/coach.mp3` (1.8 MB) plus `voice/coach.json` (start and length of each). To change a line, edit `voice/lines.json` and run `powershell.exe -File voice\make.ps1 -Out <temp folder>`. It uses the Windows voice "Microsoft Mark"; Windows' license doesn't clearly allow publishing its recordings, so a replacement with a clear license is recommended (see the review below). Write "pushups", not "push-ups": Mark spells out "U-P-S". Any voice can replace it as long as the line names stay the same.
+- The Quest browser can't be relied on to speak (reports of `speechSynthesis` being missing), so 195 lines are recorded: `voice/coach.mp3` (1.9 MB) plus `voice/coach.json` (start and length of each). The voice is `am_michael` from Kokoro-82M, a free voice model under Apache 2.0 that allows publishing what it says; see "The coach's voice" below for how to re-record. Any voice can replace it as long as the line names stay the same.
 - `say(line, prio, cooldown)`: 1 = names, times and tallies; 2 = cues; 3 = urgent. A higher priority cuts in; an equal or lower one is dropped, except that a new urgent cue always replaces an old one. `seq()` queues lines (what's next, then how to do it, the first time only). Board messages become cues through `COACH_MSG`. Faults (pace, too high, hands off the lights) must last 1–2.5 s before they're called.
 - Music dips to 45% while it speaks. Settings: Full, Short (names, times, tallies) or Off, and a volume.
 
@@ -280,7 +280,7 @@ Acts:
 - Stored for the whole headset in `helldiver.v1.duel` = `{ cur, log }` (last 60). If a player is removed, their duels go too. If a bookmark moves back past a drill in an open duel, the duel is dropped from view (`duelOk`).
 - The finished table (with drill names) only shows to the two who played it.
 - Previews never count. With nobody to chase yet, a preview makes up the other player's scores, and the results page says so.
-- The coach's file is fetched as `?v=3`: raise `VOICE_V` in index.html, and the two URLs and `CACHE` in sw.js, whenever the recording changes.
+- The coach's file is fetched as `?v=4`: raise `VOICE_V` in index.html, and the two URLs and `CACHE` in sw.js, whenever the recording changes.
 
 **Tested:** both turns in the IWER emulator with forced scores (rounds won, lost and tied; a turn stopped early; handover; winner; history), and a preview against made-up scores. Not yet played on a real headset.
 
@@ -380,7 +380,26 @@ Covered players, levels, the coach, the mix and the duel. Each finding was check
 - The default bookmark stays at chapter 36: it's the family's own device default.
 - Small per-frame allocations in the drills, and `fixAdditive` walking the scene: wait for headset numbers.
 - Act 5's warm-up still shares the blade-turn tally.
-- **Open: the voice.** Kokoro-82M (Apache 2.0) or Piper's `joe` (CC0 data) are free voices with clear licenses.
+- The voice's license: settled the next day, see "The coach's voice".
+
+## The coach's voice (Dec 22, 2026)
+
+Windows' license doesn't clearly allow publishing recordings of its voices, so "Microsoft Mark" was replaced by Kokoro-82M (Apache 2.0), voice `am_michael`.
+
+**To re-record** (after editing `voice/lines.json`): put these in one folder outside the repo, then run `powershell.exe -File voice\make.ps1 -Tools <that folder> -Out <temp folder>`. It takes about 12 minutes. Then raise `VOICE_V` and the numbers in sw.js.
+- From Hugging Face, `onnx-community/Kokoro-82M-v1.0-ONNX` at commit `1939ad2`: `onnx/model_quantized.onnx` (92 MB), `tokenizer.json`, `voices/am_michael.bin`.
+- From jsDelivr, `onnxruntime-web@1.22.0/dist`: `ort.wasm.bundle.min.mjs`, `ort-wasm-simd-threaded.wasm` (11 MB). `phonemizer@1.2.1/dist/phonemizer.js`, saved as `phonemizer.mjs`.
+
+**How it works:** `make.mjs` records 6 takes of short lines and 2 of long ones. `make.ps1` has Windows' speech recognition match each take against all the lines and keeps the clearest. `pack.py` evens out the loudness and joins them.
+
+**What was learned:**
+- Kokoro is weak on single short words, so two or three words beat one. "Hit!", "Harder." and "Superb." became "Hit his chest!", "Hit harder." and "Superb work.".
+- Read the sounds in `<temp folder>\_*.log` after a change: "Use both hands" came out with the noun "use", "Alternate" as the adjective, and "Pitvipers" with a short i. Those lines were reworded.
+- The kokoro-js package uses espeak's sound symbols; the model was trained on misaki's (`ALPHABET` converts them).
+- "Three", "thirteen" and "thirty" were heard as "four..." until spelled out by hand (`SPELL`) and slowed down.
+- `am_michael` was the clearest of six voices on the hard words (Fenrir, Puck, George, Heart and Bella were worse), by speech recognition and not by ear.
+
+**Tested:** speech recognition hears 194 of the 195 lines right (it stops after the first sentence of `how_chop`, which is another line). In the finished MP3 every line starts where `coach.json` says, with silence on both sides. Played in a desktop preview; not yet on a real headset.
 
 ## First family test (Dec 20, 2026): "glitchy" in mixed reality
 

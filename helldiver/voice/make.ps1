@@ -1,10 +1,10 @@
-# Records the coach's lines (lines.json) with a voice built into Windows, one WAV per line, then pack.py joins them.
-# Run with Windows PowerShell 5.1:  powershell -File voice\make.ps1 -Out <temp folder>
-param([string]$Out, [string]$Voice = 'Microsoft Mark')
+# Builds the coach's recording from lines.json: records a few takes of every line with Kokoro (make.mjs), lets Windows' speech
+# recognition pick the take it understands best, then joins them (pack.py) and encodes coach.mp3. NOTES.md lists the downloads.
+# Run with Windows PowerShell 5.1:  powershell.exe -File voice\make.ps1 -Tools <folder with the downloads> -Out <temp folder> [-Reuse]
+# -Reuse keeps the takes already in the temp folder and only scores, joins and encodes them.
+param([Parameter(Mandatory)][string]$Tools, [Parameter(Mandatory)][string]$Out, [string]$Voice = 'am_michael', [switch]$Reuse)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
-$null = [Windows.Media.SpeechSynthesis.SpeechSynthesizer, Windows.Media.SpeechSynthesis, ContentType = WindowsRuntime]
-$null = [Windows.Storage.Streams.DataReader, Windows.Storage.Streams, ContentType = WindowsRuntime]
 $null = [Windows.Media.Transcoding.MediaTranscoder, Windows.Media.Transcoding, ContentType = WindowsRuntime]
 $null = [Windows.Media.MediaProperties.MediaEncodingProfile, Windows.Media.MediaProperties, ContentType = WindowsRuntime]
 $null = [Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]
@@ -13,19 +13,39 @@ $asOp = ($ext | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Coun
 $asAct = ($ext | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncActionWithProgress`1' })[0]
 function Await($op, $type) { $t = $asOp.MakeGenericMethod($type).Invoke($null, @($op)); $t.Wait(); $t.Result }
 New-Item -ItemType Directory -Force $Out | Out-Null
-$lines = Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'lines.json') | ConvertFrom-Json
-$all = [ordered]@{}; $lines.PSObject.Properties | ForEach-Object { $all[$_.Name] = $_.Value }
-1..40 | ForEach-Object { $all["n$_"] = "$_." }
-$s = New-Object Windows.Media.SpeechSynthesis.SpeechSynthesizer
-$s.Voice = [Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices | Where-Object { $_.DisplayName -eq $Voice } | Select-Object -First 1
-$s.Options.SpeakingRate = 1.12
-foreach ($k in $all.Keys) {
-  $st = Await ($s.SynthesizeTextToStreamAsync($all[$k])) ([Windows.Media.SpeechSynthesis.SpeechSynthesisStream])
-  $r = New-Object Windows.Storage.Streams.DataReader($st.GetInputStreamAt(0))
-  $null = Await ($r.LoadAsync([uint32]$st.Size)) ([uint32])
-  $b = New-Object byte[] $st.Size; $r.ReadBytes($b); [IO.File]::WriteAllBytes((Join-Path $Out "$k.wav"), $b)
+$Out = (Resolve-Path $Out).Path; $Tools = (Resolve-Path $Tools).Path; $shares = 8
+if (-not $Reuse) {
+  $jobs = 1..$shares | ForEach-Object { Start-Process node -PassThru -NoNewWindow -RedirectStandardOutput "$Out\_$_.log" -ArgumentList "`"$PSScriptRoot\make.mjs`"", "`"$Tools`"", "`"$Out`"", $Voice, "$_/$shares" }
+  $jobs | ForEach-Object { $null = $_.Handle; $_.WaitForExit(); if ($_.ExitCode) { throw "make.mjs failed ($($_.ExitCode))" } }
 }
-& python (Join-Path $PSScriptRoot 'pack.py') $Out
+& python (Join-Path $PSScriptRoot 'pack.py') prep $Out; if ($LASTEXITCODE) { throw 'pack.py prep failed' }
+
+# Score each take: which of all the lines does it sound like, and how surely? Heard twice, bare and with room noise around it.
+Add-Type -AssemblyName System.Speech
+$want = [ordered]@{}
+(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'lines.json') | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $want[$_.Name] = ($_.Value.ToLower() -replace '[.,!?]', '' -replace '-', ' ').Trim() }
+$ones = -split 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'; $tens = '', '', 'twenty', 'thirty', 'forty'
+1..40 | ForEach-Object { $want["n$_"] = if ($_ -lt 20) { $ones[$_] } elseif ($_ % 10) { "$($tens[[math]::Floor($_ / 10)]) $($ones[$_ % 10])" } else { $tens[$_ / 10] } }
+$ear = New-Object System.Speech.Recognition.SpeechRecognitionEngine
+$all = New-Object System.Speech.Recognition.Choices; $all.Add([string[]]($want.Values | Sort-Object -Unique))
+$ear.LoadGrammar((New-Object System.Speech.Recognition.Grammar((New-Object System.Speech.Recognition.GrammarBuilder($all)))))
+$ear.UpdateRecognizerSetting('CFGConfidenceRejectionThreshold', 0); $ear.UpdateRecognizerSetting('AdaptationOn', 0)
+$ear.BabbleTimeout = 0; $ear.InitialSilenceTimeout = [TimeSpan]::FromSeconds(20)
+function Hear($file, $text) { $ear.SetInputToWaveFile($file); $x = $ear.Recognize(); if ($x -and $x.Text -eq $text) { [double]$x.Confidence } elseif ($x) { -[double]$x.Confidence } else { 0.0 } }
+$picks = [ordered]@{}; $weak = 0
+foreach ($k in $want.Keys) {
+  $best = $null
+  foreach ($f in Get-ChildItem $Out -Filter "$k~*.wav") {
+    $a = Hear $f.FullName $want[$k]; $b = Hear (Join-Path "$Out\heard" $f.Name) $want[$k]
+    if (-not $best -or $a + $b -gt $best.sum) { $best = @{ sum = $a + $b; a = $a; b = $b; take = [int]($f.BaseName -split '~')[1] } }
+  }
+  if (-not $best) { throw "no recording of $k" }
+  $picks[$k] = $best.take
+  if ($best.a -le 0.3 -or $best.b -le 0.3) { $weak++; 'unclear: {0} "{1}" {2:n2} {3:n2}' -f $k, $want[$k], $best.a, $best.b }   # below 0: heard as another line
+}
+$picks | ConvertTo-Json | Set-Content -Encoding UTF8 (Join-Path $Out 'picks.json')
+"$($want.Count) lines, $weak unclear"
+& python (Join-Path $PSScriptRoot 'pack.py') join $Out; if ($LASTEXITCODE) { throw 'pack.py join failed' }
 # WAV -> MP3 with Windows' own encoder
 $src = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync((Join-Path $Out '_coach.wav'))) ([Windows.Storage.StorageFile])
 $dir = Await ([Windows.Storage.StorageFolder, Windows.Storage, ContentType = WindowsRuntime]::GetFolderFromPathAsync($PSScriptRoot)) ([Windows.Storage.StorageFolder])
