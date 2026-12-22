@@ -2,7 +2,7 @@
 
 A Red Rising–inspired fitness game for Adam's Meta Quest 3, played in the Quest browser (WebXR, three.js r170 from jsDelivr). Everything lives in `index.html`: the page (HTML/CSS) and one `<script type="module">` with the game. No build step.
 
-**Spoilers:** Adam is reading *Red Rising* for the first time (as of Dec 21, 2026, through chapter 36). Never add story content, names, places or reveals from later in the book. Ask how far Adam has read before adding anything new from the story. The page's reading bookmark (below) is the running record; a device that hasn't set one starts at book 1, chapter 36 (`BOOKMARK_DEFAULT`).
+**Spoilers:** Adam is reading *Red Rising* for the first time and finished book 1 on Dec 22, 2026. Never add story content, names, places or reveals from book 2 (*Golden Son*) or later, and don't hint at them. Ask how far Adam has read before adding anything new from the story. The page's reading bookmark (below) is the running record; a device that hasn't set one starts at book 1, chapter 44, the end of the book (`BOOKMARK_DEFAULT`).
 
 ## Run it
 
@@ -15,7 +15,7 @@ A Red Rising–inspired fitness game for Adam's Meta Quest 3, played in the Ques
 The plan is to add acts as Adam reads, not to plan the whole series up front (that would mean deciding the story from the books, which spoils them). Expect a new act whenever the story moves somewhere new, every handful of chapters, not one per book.
 
 - **Registry:** `ACTS` in `index.html` (just above `newGame`) has one entry per act. The shared engine (headset, hands, physics, beat, board, results, history) only reaches an act through its hooks: `plan`, `setup`, `show`, `enter`, `calibrated`, `step`, `hud`, `done`, `finish`, `results`, `trigger`, `pose`, `autopilot`, plus the flags `hazards`, `beatGauntlets`, `copyRow`, `deskPreview`. The comment above `ACTS` documents each one. No other code checks which act is running.
-- **Bookmark:** a Book / Chapter picker at the top of the page, saved in options (`helldiver.v1.options` → `bookmark`). Each act has `at: { book, ch }`, the furthest point in the books it draws on. An act past the bookmark is hidden completely: no section, no link, no title. The page only says how many more acts unlock. Act 1 is `{1, 1}`, Act 2 is `{1, 13}`, Act 3 is `{1, 17}`, Act 4 `{1, 25}`, Act 5 `{1, 31}`, Act 6 `{1, 34}`, Act 7 `{1, 36}`.
+- **Bookmark:** a Book / Chapter picker at the top of the page, saved in options (`helldiver.v1.options` → `bookmark`). Each act has `at: { book, ch }`, the furthest point in the books it draws on. An act past the bookmark is hidden completely: no section, no link, no title. The page only says how many more acts unlock. Act 1 is `{1, 1}`, Act 2 is `{1, 13}`, Act 3 is `{1, 17}`, Act 4 `{1, 25}`, Act 5 `{1, 31}`, Act 6 `{1, 34}`, Act 7 `{1, 36}`, Act 8 `{1, 44}`.
 - **Storage for new acts:** `loadAct(n, empty)` / `saveAct(n, data)` use the key `helldiver.v1.act<n>`. Acts 1 and 2 keep their original keys.
 
 ### Adding an act
@@ -44,9 +44,9 @@ Each act leans on one kind of training, so the week stays varied as acts pile up
 
 ### Act map across the series
 
-Book 1's acts through chapter 36 come from a chapter-by-chapter summary read on Dec 21, 2026 (chapter-summaries.com). Adam asked for this instead of picking the moments. Nothing past chapter 36 was used. Later books stay training-only until Adam reads them. Act numbers are estimates.
+Book 1's acts through chapter 36 come from a chapter-by-chapter summary read on Dec 21, 2026 (chapter-summaries.com). Adam asked for this instead of picking the moments. Act 8's come from the same site and ursummary.com, read on Dec 22, 2026, using only what both agree on. Later books stay training-only until Adam reads them. Act numbers are estimates.
 
-Book 1 (bookmark at chapter 36 as of Dec 21, 2026):
+Book 1 (finished; all eight acts are built):
 
 | Act | Slot | Story source | Workout idea | Status |
 | --- | --- | --- | --- | --- |
@@ -57,9 +57,9 @@ Book 1 (bookmark at chapter 36 as of Dec 21, 2026):
 | 5 | Power (and core) | **The House of Rage** (ch. 26–31): the night raid on Minerva, the Reaping Dance on horseback, Cassius's Kravat lessons, the duel with Pax in the burned clearing | explosive pushes and throws, controller "blade" twists (anti-rotation core), boss: Pax (break his hold, slip his axe, counter) | built |
 | 6 | Mobility and recovery (easy day) | **The Northwoods** (ch. 34): the cave in early winter, slow recovery, hunting with a bow | slow breathing, stretching flows, bow draw-and-hold, quiet stalking steps | built |
 | 7 | Balance and coordination | **A Second Test** (ch. 35–36): carving slingBlades in the keep at night, the balance trial on the tree-trunk ramp, lying buried in snow before dawn, rushing the Ceres walls | single-leg holds and a "trunk walk" heel-to-toe line, low snow-hide holds, a dawn wall-rush interval | built |
-| 8 | Finale: boss shift mixing everything so far | the book's ending (not read yet) | | next, once the book is finished |
+| 8 | Finale: a bit of everything | **War on Heaven** (ch. 37–44): the march south, the fall of Apollo's castle, the blizzard, then up to Olympus in gravBoots and Proctor Jupiter | sprint, strikes, a braced hold, cuts and a climb on the ground; then steps and squats through rings, shield reaches and pushes; boss: Jupiter (duck, shield, step, counter) | built |
 
-Left out on purpose: the Passage (ch. 19), Titus's death (ch. 29), Lea (ch. 32) and Cassius's duel (ch. 33). These are killings and betrayals, not training moments. They can still color the HUD text and results in the acts around them.
+Left out on purpose: the Passage (ch. 19), Titus's death (ch. 29), Lea (ch. 32) and Cassius's duel (ch. 33). These are killings and betrayals, not training moments. They can still color the HUD text and results in the acts around them. Act 8 leaves out chapter 41 the same way; Pax gets one kind line in its closing words.
 
 Books 2–7, about 3–4 acts each, rotating through the slots:
 
@@ -166,9 +166,9 @@ The mine breaking into your room. All cosmetic; VR and the plain screen preview 
 - Desk preview: mouse touches the lights; A/D step left/right, W/S step front/back on the grid, S/Space squat; W steps in during the Draft. `?autopilot=1` plays it all.
 - Tuning report keys: `orb` (reaction time, misses `near`/`far` with nearest hand distance), `tile`, `slip` (offset at impact), `slowSquat` (descent seconds).
 
-## Acts 4–7 — the drill kit (book 1, ch. 20–36)
+## Acts 4–8 — the drill kit (book 1, ch. 20–44)
 
-Acts 4–7 share one engine instead of each having its own code. A drill phase is `{ kind:'drill', drill, name, dur, ...params }`. `DRILL[drill]` has `init` (counters), `start`, `step`, `hud`, `auto` (the test bot), `rows` (result rows) and optionally `finish`. Each drill adds earned / possible points (`dkPts`) under `ph.key || ph.drill`. An act's score out of 1,000 is the average of its drills' percentages (`dkScore`; weights per act in `DACT[n].w`, default equal). `DACT[n]` holds the act's plan, world, words, result cells and page KPIs; `drillAct(n)` turns it into an `ACTS` entry. `dkPlan` adds the calibration, rests between drills (with "Next: …") and the cool-down. The kit (`KIT`: 4 lights, a 3×3 floor grid, crate and stack, Pax and his axe, bow and deer, trunk line) shows in mixed reality too; the worlds `W4`, `W5`, `W6` are VR only. Saved per act in `helldiver.v1.act<n>` (`{ runs:[] }`, last 60).
+Acts 4–8 share one engine instead of each having its own code. A drill phase is `{ kind:'drill', drill, name, dur, ...params }`. `DRILL[drill]` has `init` (counters), `start`, `step`, `hud`, `auto` (the test bot), `rows` (result rows) and optionally `finish`. Each drill adds earned / possible points (`dkPts`) under `ph.key || ph.drill`. An act's score out of 1,000 is the average of its drills' percentages (`dkScore`; weights per act in `DACT[n].w`, default equal). `DACT[n]` holds the act's plan, world, words, result cells and page KPIs; `drillAct(n)` turns it into an `ACTS` entry. `dkPlan` adds the calibration, rests between drills (with "Next: …") and the cool-down. The kit (`KIT`: 4 lights, a 3×3 floor grid, crate and stack, Pax and his axe, bow and deer, trunk line) shows in mixed reality too; the worlds `W4`, `W5`, `W6` are VR only. Saved per act in `helldiver.v1.act<n>` (`{ runs:[] }`, last 60).
 
 Drills:
 - `pump`: run or march in place; counts arm swings (a hand rising then dropping ≥9 cm relative to the head). Cadence over the last 5 s must stay above `ph.lo` per minute (75% of it earns half). Each swing is logged as 0.8 m of distance.
@@ -241,6 +241,21 @@ Acts:
 
 **Tested:** autopilot through Acts 1–7 on the screen (Acts 4–7 at full length, plus Acts 2–3 previews), Pax and the deer in emulated mixed reality, Pax in emulated VR, thumbstick volume, and measured sound levels per act (no clipping). The sound mix, the 2 m deer and the left-hand board still need a real headset.
 
+## Act 8 — War on Heaven (Dec 22, 2026)
+
+The finale of book 1: about 18 minutes, hard day, 126 bpm. Built on the drill kit, with three drills of its own.
+
+**Plan:** on the ground, march south, rush the gates (sprint), the ramparts (strikes), brace in the blizzard (wall hold), the slingBlade (cuts), over the wall (climb). Then above the clouds: rings, shields, blade turns, rings, shields, Jupiter (2:30). Quick version about 3 minutes.
+
+**Two places, one world (`W8`):** phases with `air:true` belong to the heights. In the rest before the first of them, a white veil (`VEIL`, `tick8`) hides the switch (`setHeaven`), so nobody sees a jump or feels a lift. Olympus floats closer with every drill in the air. In a mix, Act 8's place is always the heights. In mixed reality the snow in your room turns into drifting gold.
+
+**Drills:**
+- `fly`: a ring every ~1.95 s (at least 1.05 s) takes 3.2 s to arrive. Three lanes, 0.4 m apart (× `spaceK`), at 0.99H (gold) or 0.74H (teal); never the same spot twice. Your head within 0.3 m (× reach scale, − 3% per level) of the centre counts; a near miss (× 1.25) earns 40%. Below Level 6 (`lv` 2) the lane only changes by one.
+- `shield`: a bolt lands on one light, or two (34%), 1.45 s after it's fired; a hand must be there as it lands. Five clean blocks charge a push: both hands forward at >1.6 m/s (× reach scale) stuns a Proctor (2 points).
+- `jupiter`: hits needed = seconds / 9 (17 in the full act). Razor (duck under 0.86H), bolts (both hands on the two lights), dive (≥ 26 cm out of the lane; he aims until 0.4 s before). A save opens his chest for 1.4 s. He gains the dive at two thirds, and at one third Sevro joins: two attacks in a row, then a 25% longer opening. Each attack is worth 3 points. He yields; nobody dies.
+
+**Tested:** full-length bot runs at 1.0, 1.05, 1.7 and 2.0 m eye height and at Levels 1, 4 and 10; a player who stands still (about 50 of 1,000 points) and one who drifts off a third of the time (789 points, Jupiter beaten in 127 s; a perfect player needs about 75 s); a mix with all three drills; both headset modes in the IWER emulator with no errors; and that at chapters 36 and 43 nothing about Act 8 shows. Not yet on a real headset: check the ring spacing, whether the veil is comfortable, and how close Jupiter feels.
+
 ## Players, adaptive levels, the coach and the daily mix (Dec 21, 2026)
 
 **Players (`profiles`, `pk(k)`).**
@@ -259,7 +274,7 @@ Acts:
 - The tuning report lists the player and level changes.
 
 **Coach (`coach`, `voice/`).**
-- The Quest browser can't be relied on to speak (reports of `speechSynthesis` being missing), so 195 lines are recorded: `voice/coach.mp3` (1.9 MB) plus `voice/coach.json` (start and length of each). The voice is `am_michael` from Kokoro-82M, a free voice model under Apache 2.0 that allows publishing what it says; see "The coach's voice" below for how to re-record. Any voice can replace it as long as the line names stay the same.
+- The Quest browser can't be relied on to speak (reports of `speechSynthesis` being missing), so 208 lines are recorded: `voice/coach.mp3` (2.1 MB) plus `voice/coach.json` (start and length of each). The voice is `am_michael` from Kokoro-82M, a free voice model under Apache 2.0 that allows publishing what it says; see "The coach's voice" below for how to re-record. Any voice can replace it as long as the line names stay the same.
 - `say(line, prio, cooldown)`: 1 = names, times and tallies; 2 = cues; 3 = urgent. A higher priority cuts in; an equal or lower one is dropped, except that a new urgent cue always replaces an old one. `seq()` queues lines (what's next, then how to do it, the first time only). Board messages become cues through `COACH_MSG`. Faults (pace, too high, hands off the lights) must last 1–2.5 s before they're called.
 - Music dips to 45% while it speaks. Settings: Full, Short (names, times, tallies) or Off, and a volume.
 
@@ -280,7 +295,7 @@ Acts:
 - Stored for the whole headset in `helldiver.v1.duel` = `{ cur, log }` (last 60). If a player is removed, their duels go too. If a bookmark moves back past a drill in an open duel, the duel is dropped from view (`duelOk`).
 - The finished table (with drill names) only shows to the two who played it.
 - Previews never count. With nobody to chase yet, a preview makes up the other player's scores, and the results page says so.
-- The coach's file is fetched as `?v=4`: raise `VOICE_V` in index.html, and the two URLs and `CACHE` in sw.js, whenever the recording changes.
+- The coach's file is fetched as `?v=5`: raise `VOICE_V` in index.html, and the two URLs and `CACHE` in sw.js, whenever the recording changes.
 
 **Tested:** both turns in the IWER emulator with forced scores (rounds won, lost and tied; a turn stopped early; handover; winner; history), and a preview against made-up scores. Not yet played on a real headset.
 
@@ -377,7 +392,7 @@ Covered players, levels, the coach, the mix and the duel. Each finding was check
 **Tested:** bot runs of the mix and Acts 4–7 at 1.7 m and 1.0–1.1 m eye height, at the standard level, and spot checks at Levels 1 and 10; Acts 1–3 and a duel in previews; two players' mixes and a quit duel turn in the IWER emulator; damaged data, two tabs and blocked saving; offline with the server stopped. Speech recognition hears "pushups" in the new clips. Not on a real headset.
 
 **Not changed:**
-- The default bookmark stays at chapter 36: it's the family's own device default.
+- The default bookmark (now chapter 44) is the family's own device default. A player who has read less sets their own at the top of the page.
 - Small per-frame allocations in the drills, and `fixAdditive` walking the scene: wait for headset numbers.
 - Act 5's warm-up still shares the blade-turn tally.
 - The voice's license: settled the next day, see "The coach's voice".
@@ -399,7 +414,7 @@ Windows' license doesn't clearly allow publishing recordings of its voices, so "
 - "Three", "thirteen" and "thirty" were heard as "four..." until spelled out by hand (`SPELL`) and slowed down.
 - `am_michael` was the clearest of six voices on the hard words (Fenrir, Puck, George, Heart and Bella were worse), by speech recognition and not by ear.
 
-**Tested:** speech recognition hears 194 of the 195 lines right (it stops after the first sentence of `how_chop`, which is another line). In the finished MP3 every line starts where `coach.json` says, with silence on both sides. Played in a desktop preview; not yet on a real headset.
+**Tested:** speech recognition hears 194 of the 195 lines right (it stops after the first sentence of `how_chop`, which is another line); the 13 lines added for Act 8 are all heard right. To add lines only, run `node voice/make.mjs <tools> <out> am_michael name1,name2`, then `make.ps1` with `-Reuse`. In the finished MP3 every line starts where `coach.json` says, with silence on both sides. Played in a desktop preview; not yet on a real headset.
 
 ## First family test (Dec 20, 2026): "glitchy" in mixed reality
 
