@@ -82,10 +82,10 @@ Headset rules for every act: stay inside the 6.5 × 6.5 ft square, no jumping, n
 
 ## Act 1 — Helldiver Shift (mixed reality or VR)
 
-- Plan (`buildPlan`): calibrate 5 s → warm-up 3:00 → 16 rounds of 40 s work / 20 s vent (60 s vent after round 8; round 16 is the 60 s boss) → Laurel push 3:00 at 1.5× points → break the chains 2×15 → cool-down 3:00. About 27 min. Test run is about 3 min.
+- Plan (`buildPlan`): calibrate 5 s → warm-up 0:30 → 9 rounds of 40 s work / 12 s vent (round 9 is the 60 s boss) → Laurel push 1:00 at 1.5× points → break the chains 2×10 (at most 35 s a set) → cool-down 0:45. 11:48 at most. Test run is about 4 min.
 - Hazards: pitviper strikes (punch, hand speed ≥0.9 m/s within 0.17 m), gas band (head below 82% of standing eye height when it passes), cave-ins (be ≥0.18 m to the other side when the warning ends), drill the vein (both hands to the high ore, then the low ore).
 - Every hazard's moment of truth is snapped to the 128 BPM beat grid (`snapEvent`).
-- Boss, the Pit Queen (`spawnBoss`, `bossStep`): round 16 of a full shift (60 s; theme `boss`). The test run ends with a 40 s version. HP is 12 full, 9 easy, 6 test. She's a giant pitviper (same tube body at `bossR` radius) rising out of the breach. Her loop: idle → telegraph → attack on the beat → dazed or recover.
+- Boss, the Pit Queen (`spawnBoss`, `bossStep`): the last round of a full shift (60 s; theme `boss`). The test run ends with a 40 s version. HP is 12 full, 9 easy, 6 test. She's a giant pitviper (same tube body at `bossR` radius) rising out of the breach. Her loop: idle → telegraph → attack on the beat → dazed or recover.
   - Lunge: floor danger side. Dodge rule = cave-in (≥0.18 m to the other side).
   - Sweep: red line at 0.82H. Duck rule = gas.
   - Spit: below half HP, 3 venom globs. Punch rule = pitviper (≥0.9 m/s within 0.17 m).
@@ -154,7 +154,7 @@ The mine breaking into your room. All cosmetic; VR and the plain screen preview 
 ## Act 3 — The Testing (book 1, ch. 14–17)
 
 - World: `buildHall` (VR only), a ring of 12 marble pillars with gold capitals, gold floor rings, a dark dome and a bright oculus. The marble texture is drawn on a canvas (`MARBLE`). The act's own pieces (`A3`) show in mixed reality too: 6 lights (`orbs`), a 3×3 floor grid (`tiles`, 0.42 m apart × `spaceK`), and Fitchner as a hologram (`mat.holo`) with a gauntlet fist.
-- Plan (`testingPlan`, about 12 min): calibrate → **The Polemides** 2:30 → two rounds of three trials (reflex 50 s, footwork 50 s, gravity 45 s), each after a 20 s "Proctor review" → **The Draft** 75 s → cool-down 60 s. The quick test (and the desk preview) runs about 3 min and isn't saved.
+- Plan (`testingPlan`, about 9 min): calibrate → **The Polemides** 0:30 → two rounds of three trials (reflex 50 s, footwork 50 s, gravity 45 s), each after a 12 s "Proctor review" → **The Draft** 75 s → cool-down 60 s. The quick test (and the desk preview) runs about 3 min and isn't saved.
 - **The Polemides** (`polStep`): 6 positions (high/mid/low on each side, as fractions of H; reach scales with `a3k` = H/1.65, 0.65–1). Watch a pattern light up (0.75 s per step), then touch the same lights in order: 12 cm for the right light, 7 cm for a wrong one, so brushing past doesn't fail you. 3.2 s per step. Patterns start at 3 and grow to 7 after each success, one shorter after a miss.
 - **Reflex** (`reflexStep`): one light at a time from a 4×3 grid within reach. Gold lights must be touched before the ring closes (1.35 s in round I, 1.05 s in round II, × hazard speed × level). Red lights (12% in round I, 25% in round II) must be left alone. Reaction time is logged.
 - **Footwork** (`footStep`): a tile lights up and you step your head over it (within 0.2 m) in 2.3 s / 1.9 s, then step back to the centre.
@@ -186,9 +186,9 @@ Drills:
 - `climb`: touch the high hold (H + 0.28), then pull that hand down 30 cm below your eyes; alternate sides. Points at the end against `dur / 1.6`.
 
 Acts:
-- **Act 4, Our Dominion** (endurance, about 23 min, hard day): dawn march, then three legs of run the highlands (2:30 above 130 swings/min), an ambush in the grass (1:00) and hauling supplies (1:15), then hold the wall twice (sit at 0.68–0.9H, hands on the shield lights, rams on the gate). World: highlands at dawn, instanced grass, hills, a fort on the skyline.
-- **Act 5, The House of Rage** (power and core, about 14 min, hard day): Kravat warm-up, three rounds of the night raid (strikes), the Reaping Dance and blade turns, then Pax (1:40). World: a burned clearing at night with embers and a moon.
-- **Act 6, The Northwoods** (easy day, about 12 min): breathing, an 11-pose stretch flow (15 s each), the hunt with the bow, quiet stalking steps, breathing. World: winter pines, falling snow, a campfire.
+- **Act 4, Our Dominion** (endurance, about 12 min, hard day): dawn march, then two legs of run the highlands (1:40 above 130 swings/min), an ambush in the grass (0:45) and hauling supplies (1:00), then hold the wall twice (sit at 0.68–0.9H, hands on the shield lights, rams on the gate). World: highlands at dawn, instanced grass, hills, a fort on the skyline.
+- **Act 5, The House of Rage** (power and core, about 12 min, hard day): Kravat warm-up, three rounds of the night raid (strikes), the Reaping Dance and blade turns, then Pax (1:40). World: a burned clearing at night with embers and a moon.
+- **Act 6, The Northwoods** (easy day, about 10 min): one breath (12 s), an 11-pose stretch flow (15 s each), the hunt with the bow, quiet stalking steps, one more breath. World: winter pines, falling snow, a campfire.
 - **Act 7, A Second Test** (balance, about 12 min): walk the keep, then twice: one-leg balance (30 s each foot, arms out on the lights, still), the trunk walk, buried in snow (head at 0.3–0.74H and still), rush the walls (sprint above 180 swings/min) and climb. World: the Northwoods before dawn with the castle walls and torches on the skyline.
 - The weekly plan knows them as Dominion and Rage (hard days), Northwoods and Second Test. All count toward the Yellow streak. The plan editor only lists kinds whose act is unlocked, so no title past the bookmark shows there.
 - Every quick try runs about 3 minutes.
@@ -243,9 +243,9 @@ Acts:
 
 ## Act 8 — War on Heaven (Dec 22, 2026)
 
-The finale of book 1: about 18 minutes, hard day, 126 bpm. Built on the drill kit, with three drills of its own.
+The finale of book 1: about 12 minutes, hard day, 126 bpm. Built on the drill kit, with three drills of its own.
 
-**Plan:** on the ground, march south, rush the gates (sprint), the ramparts (strikes), brace in the blizzard (wall hold), the slingBlade (cuts), over the wall (climb). Then above the clouds: rings, shields, blade turns, rings, shields, Jupiter (2:30). Quick version about 3 minutes.
+**Plan:** on the ground, march south, rush the gates (sprint), the ramparts (strikes), brace in the blizzard (wall hold), the slingBlade (cuts), over the wall (climb). Then above the clouds: rings (1:40), shields, Jupiter (2:30). Quick version about 3 minutes.
 
 **Two places, one world (`W8`):** phases with `air:true` belong to the heights. In the rest before the first of them, a white veil (`VEIL`, `tick8`) hides the switch (`setHeaven`), so nobody sees a jump or feels a lift. Olympus floats closer with every drill in the air. In a mix, Act 8's place is always the heights. In mixed reality the snow in your room turns into drifting gold.
 
@@ -490,6 +490,20 @@ Played by Adam's son. No tuning report came back. Reported: stutter, moves not c
   - Strike targets sit `0.5 × clamp(H/1.65, 0.75, 1)` m ahead, within a shorter player's reach.
 
 Still needed from the headset: the tuning report after a run (Results → To Jarvis), especially fps, slow frames and H.
+
+## First headset session with Act 1 (Dec 23, 2026): what changed
+
+The player's list after part of Act 1, and what each one became:
+
+- **Time limits, every act** (`ACT_MAX` 720 s, `WARM_S` 30, `BREAK_S` 12): no act runs past 12 minutes, warm-ups are 30 s, breathing breaks and the breaks between drills are 12 s. The coach's longest instruction is 10.1 s, so they all still fit. Longest possible lengths: Act 1 11:48, Act 3 9:04, Act 4 11:43, Act 5 11:42, Act 6 9:44, Act 7 11:27, Act 8 11:43, mix about 9 min. Act 2's sets take as long as they take, so `carveCap` ends a Carving session at 12:00 and banks it; it's two rounds now, with 15–20 s rests, which strength sets need. The baseline test is 11:55 at most: push-ups stop at 90 s and each hold at 3:45.
+- **Cave-ins**: the warning is 2.7 s (was 1.7). Debris used to fall within 0.6 m around the player, so facing the breach you hardly saw it; 70% now falls 0.5–1.7 m ahead on the danger side (`fallX`, `fallZ`). Grit, pebbles and dust thicken through the warning, then 30 rocks (5 of them slabs) pour for about a second, and dust rolls off the floor. Hanging rocks stay above the board (`hangAt`) so they never cover the call. Only one cave-in is live at a time (`conflict`), because the floor can only mark one side.
+- **Pitvipers and gas** (`gasCeiling`): while a gas band is in the air, or will be before the strike is over, a viper's whole path stays at least 0.305 m under the band's edge.
+- **Sigils** (`sigilsRed`): red in Act 1 always, red in Act 2 until the sigil check at the end of the first Carving session, gold from then on and in every later act. The emblem on the page follows saved Carving sessions.
+- **Penalties**: Act 1 (`penalty`, `PENALTY`): bitten or burned −5, vein lost −8, gassed, crushed or hit by the Queen −10; the quota never goes below zero. Drill acts: a clean miss also costs a quarter of what the try was worth (`DK_MISS`); levels and duels judge by the share earned, without it. Act 3: −5 per miss. Every miss ends the streak.
+- **Scorebug** (`BUG`, `placeBug`, `drawBug`): time left in the act, score (quota, reps in Act 2) and streak, fixed to the top left of the view in every act, drawn over everything, redrawn only when a value changes. It turns red for 0.7 s on a miss. The countdown shows the longest the rest could take, so it jumps down when you finish a chain set or beat a boss early.
+- Full shifts now save `shiftV:2`, `bestStreak`, `misses` and `penaltyPts`. Averages, ranks and the ghost only use shifts of the same version, since a 27-minute quota can't be compared with a 12-minute one.
+
+**Tested:** bot runs of every act at full length, a player who never moves in Acts 1, 2, 3, 5 and 8, Act 1 at 1.0 and 1.7 m eye height and in easy mode. In every frame of the Act 1 runs, gas and vipers stayed at least 0.32 m apart and no two cave-ins overlapped. The scorebug's place was measured in an emulated Quest 3 view. Not tested in a headset: how the scorebug feels, and frame rate with the extra debris and dust.
 
 ## How it was tested
 
