@@ -1,7 +1,7 @@
 // Helldiver Shift offline support.
 // The page itself: network first (updates show up right away when online), the cached copy when offline.
 // three.js from jsDelivr, the Google fonts and the coach's recording: cache first, since those URLs are pinned to a version.
-const V = 5;   // the coach recording's version: the same number as VOICE_V in index.html
+const V = 6;   // the coach recording's version: the same number as VOICE_V in index.html
 const CACHE = `helldiver-v${V}`;
 // Needed to play offline: if any of these fails to download, the new version isn't installed and the old copy stays.
 const CORE = ['./', './index.html', `./voice/coach.mp3?v=${V}`, `./voice/coach.json?v=${V}`, 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'];

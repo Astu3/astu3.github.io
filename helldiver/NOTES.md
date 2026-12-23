@@ -310,7 +310,7 @@ Also fixed, not in the review: a finished duel with a damaged date, and a damage
 - The tuning report lists the player and level changes.
 
 **Coach (`coach`, `voice/`).**
-- The Quest browser can't be relied on to speak (reports of `speechSynthesis` being missing), so 208 lines are recorded: `voice/coach.mp3` (2.1 MB) plus `voice/coach.json` (start and length of each). The voice is `am_michael` from Kokoro-82M, a free voice model under Apache 2.0 that allows publishing what it says; see "The coach's voice" below for how to re-record. Any voice can replace it as long as the line names stay the same.
+- The Quest browser can't be relied on to speak (reports of `speechSynthesis` being missing), so 208 lines are recorded: `voice/coach.mp3` (2.3 MB) plus `voice/coach.json` (start and length of each). The voice is `bm_daniel` (British) from Kokoro-82M, a free voice model under Apache 2.0 that allows publishing what it says; see "The coach's voice" below for how to re-record. Any voice can replace it as long as the line names stay the same.
 - `say(line, prio, cooldown)`: 1 = names, times and tallies; 2 = cues; 3 = urgent. A higher priority cuts in; an equal or lower one is dropped, except that a new urgent cue always replaces an old one. `seq()` queues lines (what's next, then how to do it, the first time only). Board messages become cues through `COACH_MSG`. Faults (pace, too high, hands off the lights) must last 1–2.5 s before they're called.
 - Music dips to 45% while it speaks. Settings: Full, Short (names, times, tallies) or Off, and a volume.
 
@@ -435,22 +435,27 @@ Covered players, levels, the coach, the mix and the duel. Each finding was check
 
 ## The coach's voice (Dec 22, 2026)
 
-Windows' license doesn't clearly allow publishing recordings of its voices, so "Microsoft Mark" was replaced by Kokoro-82M (Apache 2.0), voice `am_michael`.
+Windows' license doesn't clearly allow publishing recordings of its voices, so "Microsoft Mark" was replaced by Kokoro-82M (Apache 2.0). The coach is British: voice `bm_daniel`, picked by ear from four (Daniel, Fable, George, Lewis). Before that it was `am_michael`.
 
 **To re-record** (after editing `voice/lines.json`): put these in one folder outside the repo, then run `powershell.exe -File voice\make.ps1 -Tools <that folder> -Out <temp folder>`. It takes about 12 minutes. Then raise `VOICE_V` in index.html and `V` in sw.js.
-- From Hugging Face, `onnx-community/Kokoro-82M-v1.0-ONNX` at commit `1939ad2`: `onnx/model_quantized.onnx` (92 MB), `tokenizer.json`, `voices/am_michael.bin`.
+- From Hugging Face, `onnx-community/Kokoro-82M-v1.0-ONNX` at commit `1939ad2`: `onnx/model_quantized.onnx` (92 MB), `tokenizer.json`, `voices/bm_daniel.bin`.
 - From jsDelivr, `onnxruntime-web@1.22.0/dist`: `ort.wasm.bundle.min.mjs`, `ort-wasm-simd-threaded.wasm` (11 MB). `phonemizer@1.2.1/dist/phonemizer.js`, saved as `phonemizer.mjs`.
 
-**How it works:** `make.mjs` records 6 takes of short lines and 2 of long ones. `make.ps1` has Windows' speech recognition match each take against all the lines and keeps the clearest. `pack.py` evens out the loudness and joins them.
+**How it works:** `make.mjs` records 6 takes of short lines and 2 of long ones; the numbers 1 to 20 get 7 more, said between other numbers and cut out. `make.ps1` has Windows' speech recognition match each take against all the lines and keeps the clearest. `pack.py` evens out the loudness and joins them.
 
 **What was learned:**
 - Kokoro is weak on single short words, so two or three words beat one. "Hit!", "Harder." and "Superb." became "Hit his chest!", "Hit harder." and "Superb work.".
 - Read the sounds in `<temp folder>\_*.log` after a change: "Use both hands" came out with the noun "use", "Alternate" as the adjective, and "Pitvipers" with a short i. Those lines were reworded.
 - The kokoro-js package uses espeak's sound symbols; the model was trained on misaki's (`ALPHABET` converts them).
-- "Three", "thirteen" and "thirty" were heard as "four..." until spelled out by hand (`SPELL`) and slowed down.
-- `am_michael` was the clearest of six voices on the hard words (Fenrir, Puck, George, Heart and Bella were worse), by speech recognition and not by ear.
+- American voices only: "three", "thirteen" and "thirty" were heard as "four..." until spelled out by hand (`SPELL`) and slowed down.
+- Daniel mumbles short numbers said alone (nine of them were unclear). Saying them between two tens ("Ten. Four. Ten.") or in counting order and cutting out the middle one fixed that; other spellings didn't help. Speech recognition also can't judge a lone "three", so `check_count.ps1` hears each number between its neighbours, the way the game says it. The takes for 3 and 6 were chosen that way and are fixed in `make.ps1` (`$counted`): after any change to the numbers' takes, run the check again and update them.
+- Voices that start with "b" are British. `make.mjs` gives them British sounds (`BRIT`); with American sounds George had scored badly.
+- Style: British in the praise, the pushes and the openers ("Right then", "Lovely pace", "Cracking work", "Off you go"). Instructions stay plain, and a cue's first word is the action ("Duck down!").
+- Among the American-sound recordings, `am_michael` was the clearest of six voices on the hard words (Fenrir, Puck, George, Heart and Bella were worse), by speech recognition and not by ear.
 
-**Tested:** speech recognition hears 194 of the 195 lines right (it stops after the first sentence of `how_chop`, which is another line); the 13 lines added for Act 8 are all heard right. To add lines only, run `node voice/make.mjs <tools> <out> am_michael name1,name2`, then `make.ps1` with `-Reuse`. In the finished MP3 every line starts where `coach.json` says, with silence on both sides. Played in a desktop preview; not yet on a real headset.
+**Tested (Daniel, 208 lines):** speech recognition matches every line except "three" and "eight" said alone. Between their neighbours those score 0.84 and 0.92. In that check "two" and "fourteen" are misheard whichever take is used, so it can't judge them; alone they score 0.91 and 0.98. In the finished MP3 all 208 lines start where `coach.json` says, with silence on both sides and no clipping. The spoken instructions fit in every rest of Acts 4–8 and the mix (10.4 s at most, in rests of 12 s or more). All of Act 8 and Act 1 up to the cave-ins were played in a sped-up desktop preview with sound; not yet on a real headset, and judged by measurement, not by ear.
+
+To add lines only, run `node voice/make.mjs <tools> <out> bm_daniel name1,name2`, then `make.ps1` with `-Reuse`.
 
 ## First family test (Dec 20, 2026): "glitchy" in mixed reality
 

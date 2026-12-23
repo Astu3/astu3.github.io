@@ -2,7 +2,7 @@
 # recognition pick the take it understands best, then joins them (pack.py) and encodes coach.mp3. NOTES.md lists the downloads.
 # Run with Windows PowerShell 5.1:  powershell.exe -File voice\make.ps1 -Tools <folder with the downloads> -Out <temp folder> [-Reuse]
 # -Reuse keeps the takes already in the temp folder and only scores, joins and encodes them.
-param([Parameter(Mandatory)][string]$Tools, [Parameter(Mandatory)][string]$Out, [string]$Voice = 'am_michael', [switch]$Reuse)
+param([Parameter(Mandatory)][string]$Tools, [Parameter(Mandatory)][string]$Out, [string]$Voice = 'bm_daniel', [switch]$Reuse)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $null = [Windows.Media.Transcoding.MediaTranscoder, Windows.Media.Transcoding, ContentType = WindowsRuntime]
@@ -27,13 +27,21 @@ $want = [ordered]@{}
 $ones = -split 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'; $tens = '', '', 'twenty', 'thirty', 'forty'
 1..40 | ForEach-Object { $want["n$_"] = if ($_ -lt 20) { $ones[$_] } elseif ($_ % 10) { "$($tens[[math]::Floor($_ / 10)]) $($ones[$_ % 10])" } else { $tens[$_ / 10] } }
 $ear = New-Object System.Speech.Recognition.SpeechRecognitionEngine
-$all = New-Object System.Speech.Recognition.Choices; $all.Add([string[]]($want.Values | Sort-Object -Unique))
-$ear.LoadGrammar((New-Object System.Speech.Recognition.Grammar((New-Object System.Speech.Recognition.GrammarBuilder($all)))))
+function Listen($texts) {   # listen for these lines only
+  $c = New-Object System.Speech.Recognition.Choices; $c.Add([string[]]($texts | Sort-Object -Unique))
+  $ear.UnloadAllGrammars(); $ear.LoadGrammar((New-Object System.Speech.Recognition.Grammar((New-Object System.Speech.Recognition.GrammarBuilder($c)))))
+}
+# Numbers are only ever heard while counting, so they're told apart from each other, not from every line.
+# These short ones the recognizer can't judge alone: the take was picked by hearing it between its neighbours (check_count.ps1).
+$counted = @{ n3 = 10; n6 = 1 }
 $ear.UpdateRecognizerSetting('CFGConfidenceRejectionThreshold', 0); $ear.UpdateRecognizerSetting('AdaptationOn', 0)
 $ear.BabbleTimeout = 0; $ear.InitialSilenceTimeout = [TimeSpan]::FromSeconds(20)
 function Hear($file, $text) { $ear.SetInputToWaveFile($file); $x = $ear.Recognize(); if ($x -and $x.Text -eq $text) { [double]$x.Confidence } elseif ($x) { -[double]$x.Confidence } else { 0.0 } }
-$picks = [ordered]@{}; $weak = 0
+$picks = [ordered]@{}; $weak = 0; $nums = $want.Keys | Where-Object { $_ -match '^n\d+$' }
+Listen $want.Values
 foreach ($k in $want.Keys) {
+  if ($k -eq 'n1') { Listen ($nums | ForEach-Object { $want[$_] }) }   # the numbers come last
+  if ($Voice -eq 'bm_daniel' -and $counted.ContainsKey($k)) { $picks[$k] = $counted[$k]; continue }
   $best = $null
   foreach ($f in Get-ChildItem $Out -Filter "$k~*.wav") {
     $a = Hear $f.FullName $want[$k]; $b = Hear (Join-Path "$Out\heard" $f.Name) $want[$k]
