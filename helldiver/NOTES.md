@@ -530,6 +530,22 @@ The player asked for a fresh look at bugs and play, streak rewards, a fuzzy view
 
 **Tested with simulated players** (Act 1, full shift): doing 95% or 90% of the moves right, no shutdowns; 80%, 0 to 2; 60%, 5 or 6. A shutdown forced into every round of Acts 1, 3, 4, 5, 7, 8 and the mix always recovered, and every act stayed under 12 minutes. Also a player who never moves, a seated shift, easy and test shifts, a controller dropping out, 1.05 m eye height, and a reboot in an emulated Quest 3. Not tested in a headset: how strong the static feels in passthrough, its cost in frame rate, and whether five squats is the right price.
 
+## Graphics pass 2 and the best-run line (Dec 23, 2026)
+
+**Best run on the scorebug.** Every scored run now saves its score every 10 s (`trace`). The scorebug's extra line shows `BEST 1,240` (what your best run had by this moment) and your lead in teal or orange. Acts 3–8 and the mix compare with the best run of the same `SCORE_V` (`runGhost`); Act 1 compares full with full and easy with easy (`bestGhost(mode)`). No line in Act 2, duels, tests, quick tries, or until one run with a trace is saved. Mix runs differ in their drills, so there it's a rough pace, not a like-for-like race.
+
+**Figures** (`sculpt`): a body is a list of ellipsoids and tapered limbs blended into one skin (a distance field meshed with surface nets, ~20 ms each on a PC). `human(muscle, waist, arms)` makes the trainer (re-sculpted when your carving stage changes) and Fitchner; the deer, Pax's armor and Jupiter's use it too. Holograms draw a depth-only copy first (`mat.depthOnly`): both vertex shaders must compute the position the same way (`projectionMatrix * modelViewMatrix`), or dark blotches appear.
+
+**Skies** (`skyBake`): clouds lit from the sun's side and three mountain ranges, drawn once at load into a texture (six of them, about 40 MB of graphics memory), one lookup per pixel in play.
+
+**Ground** (`groundLight`, `lightGround`): shadows of trees, trunks, rocks and walls, thrown away from the sun and painted into one texture per place; it multiplies the ground (and the grass in Act 4). No shadow pass. If scenery moves, the painting must be redone.
+
+**Pines** (`pineGeo`, `pines`): ragged boughs with needles, shade and snow in one mesh; a lighter build beyond 12 m. `boxUV`/`stoneOf`: castle walls as one mesh with the same block size everywhere. Flames have a flame shape. Mine: chipped flat stones instead of round beads, calmer wood grain, unstretched rust on the cart.
+
+**Cost** on the PC at headset size, old → new, ms per eye: mine 2.25 → 2.28, highlands 1.12 → 1.23, night 0.91 → 0.93, snowy woods 1.11 → 1.56, storm 0.80 → 1.00. The woods are the heaviest in triangles (about 300,000 for both eyes). `thinScenery` now also swaps in the lighter pines. Not yet measured on a headset.
+
+**Recording check**: right after the last push the site served the new line list with the old recording for about ten minutes, which would have made every line the wrong words (and the app would have kept the pair). The game now compares the recording's length with the list and fetches again, or stays silent. `VOICE_V`/`V` went to 8 with no new lines, to replace any mismatched copy.
+
 ## How it was tested
 
 Playwright + headless Chrome (SwiftShader): bot runs through every mode in the screen preview, and Meta's IWER emulator (`iwer` on npm, `metaQuest3`, `installRuntime({ forceInstall:true })`) for the real WebXR path, including a fake room module that feeds wall/table planes. Not yet tested on a physical Quest.
