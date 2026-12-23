@@ -3059,8 +3059,13 @@ function finish1(g, completed){
 }
 function finish2(g, completed){
   g.result = buildCarvRecord(completed && (g.kind === 'test' ? !!g.act2.testRec : true));
-  if (g.kind === 'carving' && g.result.completed && !g.noSave){ const c = loadCarv(); const { test, prev, ...rest } = g.result; c.sessions.push(rest); g.saved = saveCarv(c); }
-  if (g.kind === 'test' && !g.act2.testRec) g.result.completed = false;
+  if (g.result.completed) bankCarving(g);
+}
+// The Carving session is saved the moment the unwrapping starts: that's when the board says to take the headset off.
+function bankCarving(g){
+  if (g.kind !== 'carving' || g.noSave || g.act2.banked) return;
+  g.act2.banked = true;
+  const c = loadCarv(), { test, prev, ...rest } = buildCarvRecord(true); c.sessions.push(rest); g.saved = saveCarv(c);
 }
 
 function results1(rec, saved){
@@ -3849,8 +3854,9 @@ const handsAt = (ps, r) => {
   return ps.every(p => handAt(p, r));
 };
 // a real push: fast, away from you, and out in front
-// (h.push, set in derive: how fast the hand went while going mostly forward, so pulling back first to wind up doesn't spoil it)
+// (h.push, set in derive: how fast the hand went while going forward, so pulling back first to wind up doesn't spoil it)
 const pushing = (h, v) => h.valid && h.push > v && h.local.z < head.local.z - 0.2;
+const freshPush = () => hands.forEach(h => { h.push = 0; });      // a shove has to start after the call, not before it
 const holdTop = (g, ph, P) => P.band[1] - (ph.key === 'wall' ? 0.015 * (g.dk.lv || 0) : 0);   // the wall: sit a little lower each level
 const bothAt = (p, r) => hands.some(h => h.valid) && hands.every(h => !h.valid || h.local.distanceTo(p) < r);
 // score bookkeeping: earned and possible points for the drill that's running
@@ -3921,7 +3927,7 @@ const DRILL = {
         if (y > 0.87 * H){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); setMsg('SPOTTED · STAY LOW', '#ff9a3a', 1.2, 2); S.st = 'reset'; S.t = 0; }
         else if (S.t > S.wait){
           S.st = 'spring'; S.t = 0; S.W = 1.5 * g.travelMult * lvl(g, -0.04); sfx.horn();
-          orbAt(0, head.local.x + (Math.random() - 0.5) * 0.3, 0.88 * H, head.local.z - Math.max(0.38, 0.5 * a3k(g)), 0xff5a2a);
+          S.ax = head.local.x; S.az = head.local.z; orbAt(0, S.ax + (Math.random() - 0.5) * 0.3, 0.88 * H, S.az - Math.max(0.38, 0.5 * a3k(g)), 0xff5a2a);
           setMsg('NOW · UP AND STRIKE', '#ff5a2a', 1.2, 2);
         }
       } else if (S.st === 'spring'){
@@ -4124,7 +4130,7 @@ const DRILL = {
          
           if (S.att === 'sweep'){ KIT.sweep.visible = true; KIT.sweep.position.set(0, 0.93 * H, KIT.pax.position.z + 0.3); setMsg('AXE · DUCK', '#ff5a2a', S.W, 2); }
           if (S.att === 'chop') setMsg('OVERHEAD · SLIP', '#ff5a2a', S.W, 2);
-          if (S.att === 'grab'){ KIT.grab.forEach(m => { m.visible = true; }); setMsg('HE GRABS · SHOVE', '#ff5a2a', S.W + 0.6, 2); }
+          if (S.att === 'grab'){ freshPush(); KIT.grab.forEach(m => { m.visible = true; }); setMsg('HE GRABS · SHOVE', '#ff5a2a', S.W + 0.6, 2); }
           const at = audio.at(KIT.pax.position);
           if (S.att === 'sweep') sfx.scrape(KIT.pax.position, S.W);                                  // the axe scrapes
           if (S.att === 'chop') tone(90, S.W, 'sawtooth', 0.12, 260, at);                            // a rising heave
@@ -4974,7 +4980,7 @@ Object.assign(DRILL, {
       });
       if (S.st === 'gap'){
         if (S.t < S.gap) return;
-        if (S.charge >= 5){ S.st = 'push'; S.t = 0; setMsg('PUSH · BOTH HANDS', '#ffc040', 1.6, 2); return; }
+        if (S.charge >= 5){ S.st = 'push'; freshPush(); S.t = 0; setMsg('PUSH · BOTH HANDS', '#ffc040', 1.6, 2); return; }
         const two = Math.random() < 0.34, y = () => [1.0, 0.8, 0.6][Math.floor(Math.random() * 3)] * H;
         let n; do n = Math.floor(Math.random() * 3); while (n === S.last); S.last = n;
         S.ps = two ? [[-1, y()], [1, y()]] : [[n - 1, y()]];
@@ -5058,7 +5064,8 @@ Object.assign(DRILL, {
           if (a === 'razor'){ KIT.sweep.visible = true; KIT.sweep.position.set(0, 0.93 * H, J.position.z + 0.3); setMsg('RAZOR · DUCK', '#9ad0ff', S.W, 2); sfx.scrape(J.position, S.W); }
           if (a === 'bolts'){
             setMsg('PULSE BOLTS · SHIELDS UP', '#9ad0ff', S.W, 2); const y = [[0.98, 0.98], [0.72, 0.72], [0.98, 0.68], [0.68, 0.98]][Math.floor(Math.random() * 4)];
-            [-1, 1].forEach((s, i) => { const o = orbAt(i, head.local.x + s * Math.max(0.22, 0.26 * k), y[i] * H, head.local.z - 0.38 * k, 0x6ab8ff); o.ring.visible = true; });
+            S.ax = head.local.x; S.az = head.local.z;
+            [-1, 1].forEach((s, i) => { const o = orbAt(i, S.ax + s * Math.max(0.22, 0.26 * k), y[i] * H, S.az - 0.38 * k, 0x6ab8ff); o.ring.visible = true; });
             S.from.copy(J.position); S.from.y += 1.25 * sc; S.from.z += 0.3; tone(440, S.W, 'square', 0.05, 1320, at);
           }
           if (a === 'dive'){ setMsg(S.stage === 3 ? 'HE CHARGES · STEP ASIDE' : 'HE DIVES · STEP ASIDE', '#9ad0ff', S.W + 0.2, 2); KIT.lane.visible = true; S.aim.copy(head.local); S.to.set(J.position.x, S.stage === 3 ? 0 : S.up, S.z - 0.25); tone(140, S.W, 'sawtooth', 0.12, 520, at); }
@@ -5071,7 +5078,7 @@ Object.assign(DRILL, {
         if (S.t >= S.W){
           if (S.att === 'bolts'){ const ok = handsAt([KIT.orbs[0].o.position, KIT.orbs[1].o.position], 0.2); tune.note('jupShield', +ok, 1); KIT.orbs.slice(0, 2).forEach(o => shock(o.o.position, ok ? 0x6ab8ff : 0xff3020, 1)); return ok ? save('BLOCKED') : fail('BOTH HANDS ON THE LIGHTS'); }
           S.st = 'strike'; S.t = 0; sfx.whoosh(PV.set(0, 0.9 * H, -0.8), 0.22, 0.35);
-          if (S.att === 'dive') S.to.set(S.aim.x, 0.02, Math.max(S.aim.z - 1.05, S.z));
+          if (S.att === 'dive') diveAt(S);
         }
       } else if (S.st === 'strike'){
         if (S.att === 'razor'){
@@ -5229,7 +5236,7 @@ function tick8(g, dt){
   if (u.veil && !g.paused){
     u.veil += dt / 2.6; const k = u.veil < 0.45 ? sstep(u.veil, 0, 0.45) : 1 - sstep(u.veil, 0.55, 1);
     if (u.veil >= 0.5 && u.air !== want){ setHeaven(want); if (want) sfx.whoosh(PV.set(0, 1.2, -1), 0.3, 1.4); }
-    mat.veil.opacity = k; VEIL.visible = W8.visible && k > 0.01; VEIL.position.copy(head.local); VEIL.scale.setScalar(clamp(head.local.y - 0.08, 0.5, 1.1) / 1.1); hud.mesh.renderOrder = VEIL.visible ? 61 : 0;
+    mat.veil.opacity = k; VEIL.visible = W8.visible && k > 0.01; VEIL.position.copy(head.local); VEIL.scale.setScalar(clamp(head.local.y - 0.08, 0.25, 1.1) / 1.1); hud.mesh.renderOrder = VEIL.visible ? 61 : 0;
     if (u.veil >= 1){ u.veil = 0; VEIL.visible = false; }
   }
   if (!W8.visible) return;
@@ -5586,21 +5593,23 @@ function dkScore(g){
    normal ceiling, so there it moves to your left, turned toward you, and the cue tag on the figure carries the call. */
 // beside a figure: in front of its arm, near enough to the middle to read without turning, and clear of a scanned wall on your left
 const SIDE = { x:-0.75, z:-1.06, ry:0.62, k:0.52 };
-function sideX(){
-  let x = SIDE.x;
+function sideAt(){
+  let x = SIDE.x, k = SIDE.k, wall = -9;
   for (const c of roomCols) if (c.type === 'v' && c.n.x > 0.5){
     const wx = c.c.x - c.n.z * (SIDE.z + 0.25 - c.c.z) / c.n.x;
-    if (wx < 0 && c.y1 > 1) x = Math.max(x, wx + 0.37);
+    if (wx < 0 && c.y1 > 1) wall = Math.max(wall, wx);
   }
-  return Math.min(x, -0.6);
+  x = clamp(wall + 0.38, x, -0.52);                              // any nearer the middle and it would cover the figure's chest,
+  k = clamp((x - wall - 0.04) / (0.8 * Math.cos(SIDE.ry)), 0.36, k);   // so next to a very close wall it shrinks instead (0.8: half the steel frame)
+  return { x, z:SIDE.z, ry:SIDE.ry, k };
 }
 function boardAt(g, dt, up, side = false){
   const high = up > 0.8;   // behind and above a giant
   let x = 0, y = clamp(g.H + up, 1, high ? 3 : 2.6), z = high ? -2.3 : -1.6, ry = 0, k = 1;
-  if (side){ x = sideX(); z = SIDE.z; ry = SIDE.ry; k = SIDE.k; y = mrOn() ? Math.min(g.H + 0.05, mrFx.ceilY() - 0.38) : g.H + 0.05; }   // beside a giant who fills the view ahead
+  if (side){ ({ x, z, ry, k } = sideAt()); y = mrOn() ? Math.min(g.H + 0.05, mrFx.ceilY() - 0.38) : g.H + 0.05; }   // beside a giant who fills the view ahead
   else if (mrOn()){
     const c = mrFx.ceilY();
-    if (up > 0.3 && y + 0.45 > c){ x = sideX(); z = SIDE.z; ry = SIDE.ry; k = SIDE.k; y = Math.min(g.H + 0.05, c - 0.38); }
+    if (up > 0.3 && y + 0.45 > c){ ({ x, z, ry, k } = sideAt()); y = Math.min(g.H + 0.05, c - 0.38); }
     else y = Math.min(y, c - 0.45);
   }
   const u = Math.min(1, dt * 3);
@@ -5745,6 +5754,7 @@ const ACTS = {
     plan:(g) => g.kind === 'test' ? testPlan(g.preview) : carvingPlan(g.cs.rx, g.preview),
     show(on, ar){ avatar.visible = on; hideout.visible = on && !ar; },
     enter(g){ shapeAvatar(g.cs.stage, computeRank().frame.tier); hud.mesh.position.set(0, 1.75, -1.9); hud.mesh.rotation.set(0, 0, 0); hud.mesh.scale.setScalar(1); },
+    enough:(g) => g.kind === 'test' ? !!g.act2.testRec : g.phase.kind === 'unwrap',      // already saved: leaving now isn't leaving early
     step:step2, hud:hud2, finish:finish2, results:results2, trigger:trigger2, pose:pose2, autopilot:(dt) => autopilot2(dt),
     jarvis:(r) => r.kind === 'test'
       ? { what:'Carving test', hard:true, line:r.test ? `Carving test · ${r.test.pushups} push-ups · plank ${mmss(r.test.plankSec)} · wall-sit ${mmss(r.test.wallSec)}` : 'Carving test' }
@@ -5904,7 +5914,7 @@ function startPhase(){
   } else floorHud.mesh.visible = false;
   if (ph.kind === 'rest'){ if (!g.dk || ph.brief) sfx.good(); setMsg('REST · SHAKE IT OUT', '#45d3cb', 2); }   // Acts 4–7 play the drill's tally chime instead
   if (ph.kind === 'sigil') sigilPhase();
-  if (ph.kind === 'unwrap'){ setMsg('HEADSET OFF · SWINGS', '#ffb84d', 12, 3); sfx.horn(); }
+  if (ph.kind === 'unwrap'){ bankCarving(g); setMsg('HEADSET OFF · SWINGS', '#ffb84d', 12, 3); sfx.horn(); }
   coach.phase(g, ph);
 }
 
@@ -5988,7 +5998,7 @@ function derive(dt){
     if (h.inst > 15){ h.inst = 0; h.vel.set(0, 0, 0); } // tracking glitch (real punches top out well below 15 m/s)
     if (h.inst >= h.speed) h.peakVel.copy(h.vel);        // direction of the fastest recent movement, for knockback
     h.speed = Math.max(h.inst, h.speed - 6 * dt);
-    h.push = Math.max(Math.min(h.inst, -h.vel.z / 0.75), h.push - 6 * dt, 0);
+    h.push = Math.max(-h.vel.z > 0.7 * h.inst ? h.inst : 0, h.push - 6 * dt, 0);      // within 45° of straight ahead
     h.prev.copy(h.local);
     act += h.inst / 2;
   }
@@ -6012,6 +6022,7 @@ function derive(dt){
 
 // Re-center the play area on where you stand and face now. The breach and room colliders were placed in the
 // old frame, so in mixed reality the room is scanned again into the new one.
+const diveAt = (S) => { S.to.set(S.aim.x, 0.02, Math.max(S.aim.z - 1.05, S.z)); KIT.lane.position.set(S.aim.x, 0.02, S.aim.z - 0.5); };      // Jupiter's dive and the lane on the floor point at the same spot
 function recenter(){
   const g = game, px = head.local.x, pz = head.local.z;
   setRoot();
@@ -6024,8 +6035,7 @@ function recenter(){
   const S = g.dk && g.phase.kind === 'drill' ? g.dk.S : null;
   if (S){
     if (S.ax != null) bring(S, KIT.orbs); else if (S.o){ S.o.o.position.x = 0; S.o.o.position.z = -0.7; }      // the breathing light
-    else if (g.phase.drill === 'jupiter' && S.att === 'bolts') KIT.orbs.forEach(o => { if (o.on) back(o.o.position); });
-    back(S.aim); if (S.prev && S.prev.isVector3) S.prev.copy(head.local);
+    back(S.aim); if (g.phase.drill === 'jupiter' && S.att === 'dive' && S.st === 'strike') diveAt(S); if (S.prev && S.prev.isVector3) S.prev.copy(head.local);
   }
   if (g.src === 'xr' && g.world === 'ar' && g.planeWait == null){ g.planeWait = 0; g.planeN = -1; g.rescan = 'recenter'; }
   if (tune.d) tune.d.recenters++; setMsg('RE-CENTERED', '#45d3cb', 1); sfx.beep(true);
@@ -6040,6 +6050,7 @@ function step(dt){
   if (g.msg.t > 0) g.msg.t -= dt;
   const ph = g.phase;
   tune.frame(g);
+  warnStep(g);
   padStep(g);
   ACTS[g.act].step(g, dt, ph);
   if (ph.dur && (ph.kind === 'vent' || ph.kind === 'warm' || ph.kind === 'rest')){
@@ -6946,18 +6957,30 @@ function pointInPoly(x, z, poly){
   return inside;
 }
 // furniture or walls in the play square: the nearest one is called out
+// (once a session, unless a later scan finds something nearer: re-centering must not repeat it)
 function roomWarn(g, r){
   if (!r || !r.warnings.length) return;
   const w = r.warnings.sort((a, b) => a.ft - b.ft)[0];
   const where = w.ft < 0.2 ? `INSIDE YOUR SQUARE · ${w.side.toUpperCase()}` : `${w.ft.toFixed(1)} FT ${w.side.toUpperCase()}`;
-  setTimeout(() => { if (game === g && !g.over){ setMsg(`CLEAR SPACE · ${w.label.toUpperCase()} ${where}`, '#ff3b2f', 6, 3); sfx.miss(); } }, 3200);
+  if (!g.warn && g.warned != null && w.ft > g.warned - 0.3) return;
+  g.warned = Math.min(w.ft, g.warned ?? 99); g.warn = { at:g.clock + 3.2, ...g.warn, text:`CLEAR SPACE · ${w.label.toUpperCase()} ${where}` };
+}
+// It never holds back a call to duck, dodge or block: mid-drill it shows briefly in a quiet moment, then in full at the next break.
+const BUSY = new Set(['work', 'laurel', 'chains', 'set', 'test', 'trial', 'draft', 'drill']);
+function warnStep(g){
+  const W = g.warn, ph = g.phase; if (!W || g.clock < W.at || (g.msg.t > 0 && g.msg.prio > 0)) return;
+  const busy = BUSY.has(ph.kind), left = ph.dur ? ph.dur - g.t : 9;
+  if (busy ? W.seen : left < 2.5) return;
+  setMsg(W.text, '#ff3b2f', busy ? 2.5 : Math.min(6, left), 1); sfx.miss();
+  if (busy) W.seen = true; else g.warn = null;
 }
 function roomReport(r, rescan){
   const g = game;
   if (g.act !== 1){      // the breach is Act 1's: the others only need the ceiling, the walls and the warnings
-    setRoomColliders(r ? r.colliders : []);
+    if ((r && r.planes) || rescan === 'recenter') setRoomColliders(r ? r.colliders : []);
     if (r && r.planes){ if (r.ceilY == null && g.room) r.ceilY = g.room.ceilY; g.room = r; roomWarn(g, r); }
-    else if (rescan !== 'recenter') g.planeRetry = g.clock + 2;
+    // the floor can arrive seconds before the rest: keep looking through the first minute until there's a ceiling and a wall
+    if (!(r && r.ceilY != null && r.colliders.some(c => c.type === 'v')) || g.clock < 12) g.planeRetry = g.clock + 2;
     return;
   }
   if (rescan === 'retry' && !(r && r.wall)){ g.planeRetry = g.clock + 2; return; }   // still no wall: stay quiet, try again
@@ -7006,6 +7029,8 @@ function tuneBand(kind, inBand, r, v){
   r.wasIn = inBand;
 }
 // eye height that means you're off the floor (kneeling up), and the one that means you're standing: lower for a child
+// kneeling is above plankTop, the top of a push-up is below it: counting only starts there
+const plankTop = (H) => 0.54 * H;
 const offFloor = (H) => Math.min(1.0, 0.62 * H), standing = (H) => Math.min(1.2, 0.72 * H);
 function setStep(dt){
   const g = game, ph = g.phase, r = g.rep, mv = MOVES[ph.move], y = head.local.y, H = g.H;
@@ -7023,23 +7048,33 @@ function setStep(dt){
   else if (ph.move === 'pushup' || ph.move === 'pushup_max'){
     if (y > offFloor(H)){ r.floorT = 0; r.win = []; r.settle = 0; r.armed = false; r.state = 'up'; r.downTop = null; }
     else {
-      r.floorT += dt; r.win.push([r.t, y]);
+      const low = y < plankTop(H);
+      r.floorT = low || r.armed ? r.floorT + dt : 0; r.win.push([r.t, y]);
+      r.vy = lerp(r.vy || 0, head.vy, Math.min(1, dt / 0.1));
+      r.high = low || r.state === 'down' ? 0 : (r.high || 0) + dt; if (r.high > 0.6) r.armed = false;      // resting on your knees between push-ups
       while (r.win.length && r.t - r.win[0][0] > 2.0) r.win.shift();
       // Start counting once you're down and still for a moment (or after 2.2 s), and forget the climb down,
       // so your kneeling height can't become the "top" of your push-ups.
       r.settle = Math.abs(head.vy) < 0.2 ? (r.settle || 0) + dt : 0;
-      if (!r.armed && r.floorT > 1.0 && (r.settle > 0.25 || r.floorT > 2.2)){ r.armed = true; r.win = [[r.t, y]]; }
+      if (!r.armed && low && r.floorT > 1.0 && (r.settle > 0.25 || r.floorT > 2.2)){ r.armed = true; r.win = [[r.t, y]]; }
       if (r.armed){
         // "up" is judged against the top you went down from. A rolling top would sink to the bottom
         // while you grind or rest down there, and count a rep you never pressed.
         let top = 0; if (r.state === 'down') top = r.downTop; else for (const w of r.win) top = Math.max(top, w[1]);
         tune.dip('pushup', top - y, 0.05, 0.13);
-        if (r.state === 'up' && y < top - 0.13){ r.state = 'down'; r.downTop = top; r.downMin = y; }
-        else if (r.state === 'down'){
-          r.downMin = Math.min(r.downMin, y);
-          // an implausibly deep rep means the top was wrong: a full 11 cm press from the bottom still counts
-          const stale = r.downTop - r.downMin > 0.36 && y > r.downMin + 0.11;
-          if (y > top - 0.05 || stale){ r.state = 'up'; repDone(r); }
+        if (r.state === 'up' && y < top - 0.13){ r.state = 'down'; r.downTop = top; r.downMin = 9; r.risen = false; }
+        if (r.state === 'down'){
+          if (y < r.downMin){ r.downMin = y; r.bx = head.local.x; r.bz = head.local.z; }
+          // an implausibly deep rep means the top was wrong: a good press from the bottom (11 cm for an adult) still counts
+          const deep = r.downTop - r.downMin > 0.21 * H, line = deep ? r.downMin + 0.065 * H : top - 0.05, cap = deep ? r.downMin + 0.3 * H : top + 0.07 * H;
+          // pressed up: it counts once you stop at the top or start down again. Rising straight on past it is getting up,
+          // and a head that has moved well back is sitting onto your knees.
+          if (y > line) r.risen = true;
+          const back = Math.hypot(head.local.x - r.bx, head.local.z - r.bz) > 0.22 * H;
+          if (r.risen && (y > cap || y < line || r.vy < 0.18)){
+            r.state = 'up'; r.risen = false; if (y <= cap && !back) repDone(r);
+            else { r.win = [[r.t, y]]; if (!low){ r.armed = false; r.floorT = 0; } }
+          }
         }
       }
     }
@@ -7252,6 +7287,7 @@ function buildCarvRecord(completed){
 function finish(completed){
   const g = game;
   if (!g || g.over) return;
+  const left = !completed; if (left && ACTS[g.act].enough) completed = !!ACTS[g.act].enough(g);
   clearScene();
   g.over = true;
   g.saved = g.saved || false;
@@ -7260,7 +7296,7 @@ function finish(completed){
   lastResult = { rec:g.result, saved:g.saved, tuning:g.tuning };
   g.phase = { kind:'done', name:'Done' };
   g.doneAt = g.clock;
-  if (completed){ sfx.horn(); const u = g.result && g.result.duel; coach.seq([!u ? 'done' : u.theirs == null ? 'passit' : u.total > u.theirs ? 'youwin' : u.total < u.theirs ? 'theywin' : 'draw']); } else coach.clear();
+  if (completed && !left){ sfx.horn(); const u = g.result && g.result.duel; coach.seq([!u ? 'done' : u.theirs == null ? 'passit' : u.total > u.theirs ? 'youwin' : u.total < u.theirs ? 'theywin' : 'draw']); } else coach.clear();
   drawHud();
   if (g.src !== 'xr') setTimeout(() => { if (game === g) exitPlay(); }, completed ? 1500 : 0);
 }

@@ -148,7 +148,7 @@ The mine breaking into your room. All cosmetic; VR and the plain screen preview 
 
 - Baseline/retest (`testPlan`): max push-ups, plank hold, wall-sit, all counted from headset height. A retest that beats any number completes a Carving stage (max 4) and earns a sigil.
 - Carving session (`carvingPlan`): 3 rounds of push-ups (50/60/70% of latest max by 2-week block), goblet squats (3-second lowering checked by head descent ≥2.4 s), reverse lunges, Marcy rows and press (confirmed by trigger or pinch), then a sigil check and the "unwrapping" (swings with the headset off).
-- Rep thresholds (in `setStep`): push-up down = 0.13 m below the 2-s rolling top, up = within 0.05 m of the top you went down from (`r.downTop`; a rolling top used to sink while you held the bottom and count a phantom rep). The max test ends 6 s after the last rep at the top, or 12 s if you're still down mid-grind; goblet 0.92H→0.74H; lunge 0.94H→0.84H; plank band 0.12–0.95 m (less below 1.6 m eye height, see `offFloor`); wall-sit band 0.45H–0.8H. H = calibrated standing eye height.
+- Rep thresholds (in `setStep`; what starts and ends a push-up changed on Dec 22, see "final pass" below): push-up down = 0.13 m below the 2-s rolling top, up = within 0.05 m of the top you went down from (`r.downTop`; a rolling top used to sink while you held the bottom and count a phantom rep). The max test ends 6 s after the last rep at the top, or 12 s if you're still down mid-grind; goblet 0.92H→0.74H; lunge 0.94H→0.84H; plank band 0.12–0.95 m (less below 1.6 m eye height, see `offFloor`); wall-sit band 0.45H–0.8H. H = calibrated standing eye height.
 - Body hologram grows and turns gold with each stage; sigil glyphs (original designs) show on the back of the gauntlets.
 
 ## Act 3 — The Testing (book 1, ch. 14–17)
@@ -278,7 +278,7 @@ Left alone: a few small per-frame allocations in the Jupiter drill, and a mix or
 3 problems with the Act 8 fixes and 10 findings (WG-01 to WG-10), all checked against the code, all real, all fixed:
 
 - **Pushes** (`h.push`, `pushing`): pulling back to wind up and then shoving didn't count, for Pax or for the pulse. `h.push` is now the hand's speed while it's moving mostly forward, fading at 6 m/s². `peakVel` stays as it was, for knockback only.
-- **Board beside a figure** (`SIDE`, `sideX`): closer, smaller and nearer the middle, so all of it is in view and none of it is behind the figure's arm (the review's suggested spot was). It shifts right when the scan finds a wall close on the left.
+- **Board beside a figure** (`SIDE`, `sideAt`): closer, smaller and nearer the middle, so all of it is in view and none of it is behind the figure's arm (the review's suggested spot was). It shifts right when the scan finds a wall close on the left.
 - **Whiteout:** the mist ball shrinks with eye height, so the floor doesn't show through under a child.
 - **Players:** removing one brought them straight back, empty (`switchPlayer` reads the saved list again, so save first).
 - **Damaged saved data:** every loader now checks what it reads (`dated`, `num`, `readOpts`, `loadDuel`, `getBookmark`). A record without a real date takes it from its timestamp or is skipped. A damaged bookmark goes to chapter 1, never forward. Rule: **anything a page render reads from storage goes through one of these.**
@@ -291,6 +291,21 @@ Left alone: a few small per-frame allocations in the Jupiter drill, and a mix or
 - **Small:** Act 2 says "Ended early" or "Preview complete" when that's what happened, its baseline test has a VR button, and the week shows four days per row on phones.
 
 Also fixed, not in the review: a finished duel with a damaged date, and a damaged next-player number, both of which could break the page.
+
+### Outside review, final pass (Dec 22, 2026)
+
+Eight findings (FR-01 to FR-08) on commit 43fda3f. All eight were real; each was reproduced on that version first, then fixed.
+
+- **Room warning** (`roomWarn`, `warnStep`): CLEAR SPACE used to lock the message line for 6 s and came back after every re-center, hiding calls like RAZOR · DUCK. Now it's said once a session (again only for something at least 0.3 ft nearer), waits for a quiet moment, and never outranks a cue. Mid-drill it shows for 2.5 s and again in full at the next break.
+- **Act 2 saving** (`bankCarving`, `ACTS[2].enough`): the Carving session is saved the moment the unwrapping starts, since that's when the board says to take the headset off. Leaving during the unwrapping, or during the test's results, now counts as finished.
+- **Push-up counting** (`setStep`, `plankTop`): counting starts only below 0.54 × eye height, so kneeling can't start it. A rep counts when you stop at the top or start down again. Rising straight on past the top is getting up, and a head that has moved back more than 0.22 × eye height is sitting onto your knees. The "top was wrong" rescue now scales with height. That also fixed a bug the review missed: a small child (1.0 m eye height) who knelt first got 1 of 10 push-ups.
+- **Shoves** (`h.push`, `freshPush`): only movement within 45° of straight ahead counts, and it has to start after the call.
+- **Re-centering mid-attack** (`S.ax`, `diveAt`): Jupiter's bolts, his dive and the ambush light all come with you.
+- **Board beside a figure** (`sideAt`): next to a very close wall it shrinks (to 70% at least) instead of going into the wall. With a wall 0.7 m to your left it still goes about 5 cm in.
+- **Room scan, Acts 2–8**: keeps looking through the first minute until it has a ceiling and a wall; it used to stop once the floor arrived.
+- **Whiteout** (`VEIL`): shrinks further, so the floor stays hidden in a crouch down to 0.36 m eye height.
+
+**Tested**, old version against new with the same script: 30 push-up runs (eye heights 1.0, 1.3 and 1.7 m; getting up, kneeling, sitting back, ten reps at three speeds, a grinding rep), 9 shoves, 3 re-centers, 5 wall distances, 5 crouch heights. In the IWER emulator: late planes, the couch warning with two re-centers in the boss fight, and leaving Act 2 at each point. The bot finished every act and the mix at 1.7 m, and Acts 3–8 and the mix at 1.0 m, with no errors. Not tested: real push-ups in a headset. The 0.54 limit is the number to check first if real push-ups don't count.
 
 ## Players, adaptive levels, the coach and the daily mix (Dec 21, 2026)
 
