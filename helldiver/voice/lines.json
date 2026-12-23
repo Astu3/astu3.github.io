@@ -54,5 +54,9 @@
   "name_shield": "Pulse shields.", "how_shield": "Put a hand on each light as the bolt lands. After five blocks, push both hands forward.",
   "name_jupiter": "Proctor Jupiter.", "how_jupiter": "Duck his razor. Shield both lights. Step out of his dive. Then hit his chest.",
   "stepacross": "Step across, through the ring.", "push": "Push now!", "harderpush": "Push harder.", "shieldup": "Shields up!", "aside": "Step aside!",
-  "sevro": "Sevro has his back. Finish it!", "jupdown": "Jupiter yields! Olympus is yours."
+  "sevro": "Sevro has his back. Finish it!", "jupdown": "Jupiter yields! Olympus is yours.",
+  "suitdown": "Suit down! Five squats to reboot it.",
+  "suitreach": "Suit down! Reach up high, five times.",
+  "suitup": "Your suit is back online.",
+  "suitlow": "Careful, your suit is nearly out."
 }

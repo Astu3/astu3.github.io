@@ -96,7 +96,7 @@ Headset rules for every act: stay inside the 6.5 × 6.5 ft square, no jumping, n
   - Points: crest 8 + speed bonus, dodge/duck 10, venom 5+, kill 60 (30 if the finisher timed out) + 2 per second left.
   - Saved per shift: boss_defeated, boss_hits, boss_hp, boss_time_s, boss_dodges, boss_attacks, venom_punched, venom_total. Crest hits count toward peak punch speed, but not toward the average (which stays strikes-only).
   - The name "Pit Queen" is original, not from the book.
-- Scoring: quota vs 8-week average of full shifts; =avg → 20 pts, +15% → 30. Easy shifts are capped at 70% of the average (Mickey's rule → 0 pts if over). Laurel rank = position among all full shifts.
+- Scoring: quota vs 8-week average of full shifts; =avg → 20 pts, +15% → 30. Easy shifts are capped at 70% of the average effort, meaning points before the streak bonus and penalties (Mickey's rule → 0 pts if over). Laurel rank = position among all full shifts.
 - Room scan: in mixed reality the game requests `plane-detection`, picks the wall straight ahead (1.4–7 m), opens the breach on it, and warns if a wall or furniture is inside the 4.5 ft play square (`processPlanes`). Without a scan the breach sits 3 m ahead.
 - Beat grading (`beatGrade`, `gradedHit`): a strike's `eventAt` is when the head reaches arm's length (0.5 m ahead), on the 128 BPM grid. Contact time minus that = offset. PERFECT is −130…+70 ms (×1.5 points, gold shockwave, chime), GOOD is −280…+180 ms (×1.2), otherwise plain points. The window leans early because you meet a snake on its way in. Venom globs now travel a whole number of beats so they land on one too; crest hits grade against the nearest beat. Gauntlet knuckles flash on every beat during Act 1. Tune `BEAT_WIN` after headset play. Saved: perfect_hits, good_hits, beat_offset_ms (average; negative = early); results show both.
 - Ghost of your best shift (`bestGhost`, `ghostStep`): full shifts save `trace`, the running quota every 10 s. A full shift loads the best saved full shift with a trace and the HUD's right side shows `vs best +N` (teal) or `−N` (orange) at the same second, with a callout when the lead changes (30-point slack, at most once per 25 s). Saved: vs_best. Older records have no trace, so the ghost starts with the first full shift played after this change.
@@ -325,7 +325,7 @@ Eight findings (FR-01 to FR-08) on commit 43fda3f. All eight were real; each was
 - The tuning report lists the player and level changes.
 
 **Coach (`coach`, `voice/`).**
-- The Quest browser can't be relied on to speak (reports of `speechSynthesis` being missing), so 208 lines are recorded: `voice/coach.mp3` (2.3 MB) plus `voice/coach.json` (start and length of each). The voice is `bm_daniel` (British) from Kokoro-82M, a free voice model under Apache 2.0 that allows publishing what it says; see "The coach's voice" below for how to re-record. Any voice can replace it as long as the line names stay the same.
+- The Quest browser can't be relied on to speak (reports of `speechSynthesis` being missing), so 212 lines are recorded: `voice/coach.mp3` (2.3 MB) plus `voice/coach.json` (start and length of each). The voice is `bm_daniel` (British) from Kokoro-82M, a free voice model under Apache 2.0 that allows publishing what it says; see "The coach's voice" below for how to re-record. Any voice can replace it as long as the line names stay the same.
 - `say(line, prio, cooldown)`: 1 = names, times and tallies; 2 = cues; 3 = urgent. A higher priority cuts in; an equal or lower one is dropped, except that a new urgent cue always replaces an old one. `seq()` queues lines (what's next, then how to do it, the first time only). Board messages become cues through `COACH_MSG`. Faults (pace, too high, hands off the lights) must last 1–2.5 s before they're called.
 - Music dips to 45% while it speaks. Settings: Full, Short (names, times, tallies) or Off, and a volume.
 
@@ -504,6 +504,31 @@ The player's list after part of Act 1, and what each one became:
 - Full shifts now save `shiftV:2`, `bestStreak`, `misses` and `penaltyPts`. Averages, ranks and the ghost only use shifts of the same version, since a 27-minute quota can't be compared with a 12-minute one.
 
 **Tested:** bot runs of every act at full length, a player who never moves in Acts 1, 2, 3, 5 and 8, Act 1 at 1.0 and 1.7 m eye height and in easy mode. In every frame of the Act 1 runs, gas and vipers stayed at least 0.32 m apart and no two cave-ins overlapped. The scorebug's place was measured in an emulated Quest 3 view. Not tested in a headset: how the scorebug feels, and frame rate with the extra debris and dust.
+
+## Streaks, static and the suit (Dec 23, 2026)
+
+The player asked for a fresh look at bugs and play, streak rewards, a fuzzy view on a miss and a life meter. (Some numbers in the section above are replaced here.)
+
+**Unfair misses fixed:**
+- CRUSHED never showed: the "SHUFFLE" call outranked it. `cueOver` takes a call off the board once its moment has passed (cave-ins and the Queen).
+- Low vipers under gas now stop closer in and nearer the middle, within arm's reach from standing. The one-foot gap to the gas is unchanged.
+- A viper you shuffled away from turns after you (`updStrike`: never more than 0.36 m to the side).
+- What gets past you while the headset has lost a controller costs nothing (`handsBlind`): for 4 s after it drops out, then misses count again.
+- The scorebug draws over Act 8's white fade (render order 70).
+
+**Scoring:**
+- `STREAK_X`: 1.25× from 5 in a row, 1.5× from 10, 2× from 20, in every act but Act 2. Duels are still judged by accuracy alone.
+- Act 1 penalties doubled (10, 16 or 20). A cut of the vein is worth 30 (was 15).
+- Drill acts and the mix: the score climbs from zero with the time played (`playedOf`, `dkScore`). A miss costs half of what the try was worth. Clean at the standard level is 1,000 before the bonus, about 2,000 with it. `clean` (no bonus, no penalties) picks the verdict.
+- Act 3 climbs too: up to +3 a hit on a streak, −10 a miss. The Draft pick goes by the marks alone.
+- `SHIFT_V` 3 and `SCORE_V` 2: averages, ranks, ghosts and bests only compare runs scored this way.
+- The easy-day cap goes by `effort`, so a long streak on an easy day isn't read as working too hard.
+
+**Static after a miss** (`fuzz`): 2 s of drifting grain from the edges, with everything but the coach muffled (`audio.muffle`). A web page can't blur the passthrough, so it's an overlay. The middle 16° stays clear, the board, cue tags and scorebug draw over it, and it waits 6 s before it can return. Off in Acts 2 and 6 and in the balance, trunk, stalking and breathing drills. Setting: "Fuzzy view after a miss".
+
+**The suit** (`SUIT`, `suitStep`): 100 to start; −8 a miss, −15 when something hits you, half on easy shifts; +1.25 a hit, +2 a second in breaks. At zero, hazards and drills stop until five squats (seated: five reaches overhead) or 20 s. Then it's back at 60 with 20 s of no drain. The round clock keeps running, so no act gets longer. The blade and climbing goals shrink by the time lost. Off in Acts 2 and 6 and duels. Setting: "Suit meter". Four new coach lines (`VOICE_V` 7).
+
+**Tested with simulated players** (Act 1, full shift): doing 95% or 90% of the moves right, no shutdowns; 80%, 0 to 2; 60%, 5 or 6. A shutdown forced into every round of Acts 1, 3, 4, 5, 7, 8 and the mix always recovered, and every act stayed under 12 minutes. Also a player who never moves, a seated shift, easy and test shifts, a controller dropping out, 1.05 m eye height, and a reboot in an emulated Quest 3. Not tested in a headset: how strong the static feels in passthrough, its cost in frame rate, and whether five squats is the right price.
 
 ## How it was tested
 
