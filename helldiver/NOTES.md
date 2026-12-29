@@ -2,7 +2,7 @@
 
 A Red Rising–inspired fitness game for Adam's Meta Quest 3, played in the Quest browser (WebXR, three.js r170 from jsDelivr). Everything lives in `index.html`: the page (HTML/CSS) and one `<script type="module">` with the game. No build step.
 
-**Spoilers:** Adam is reading *Red Rising* for the first time and finished book 1 on Dec 22, 2026. Never add story content, names, places or reveals from book 2 (*Golden Son*) or later, and don't hint at them. Ask how far Adam has read before adding anything new from the story. The page's reading bookmark (below) is the running record; a device that hasn't set one starts at book 1, chapter 44, the end of the book (`BOOKMARK_DEFAULT`).
+**Spoilers:** Adam is reading *Red Rising* for the first time and finished book 1 on Dec 22, 2026. On Dec 29, 2026 Adam was at **chapter 35 of book 2** (*Golden Son*). Never add story content, names, places or reveals from after that point, and don't hint at them. Ask how far Adam has read before adding anything new from the story. The page's reading bookmark (below) is the running record; a device that hasn't set one starts at book 1, chapter 44, the end of the book (`BOOKMARK_DEFAULT`).
 
 ## Run it
 
@@ -44,7 +44,7 @@ Each act leans on one kind of training, so the week stays varied as acts pile up
 
 ### Act map across the series
 
-Book 1's acts through chapter 36 come from a chapter-by-chapter summary read on Dec 21, 2026 (chapter-summaries.com). Adam asked for this instead of picking the moments. Act 8's come from the same site and ursummary.com, read on Dec 22, 2026, using only what both agree on. Later books stay training-only until Adam reads them. Act numbers are estimates.
+Book 1's acts through chapter 36 come from a chapter-by-chapter summary read on Dec 21, 2026 (chapter-summaries.com). Adam asked for this instead of picking the moments. Act 8's come from the same site and ursummary.com, read on Dec 22, 2026, using only what both agree on. Later chapters and books stay training-only until Adam reads them. Act numbers are estimates.
 
 Book 1 (finished; all eight acts are built):
 
@@ -61,11 +61,23 @@ Book 1 (finished; all eight acts are built):
 
 Left out on purpose: the Passage (ch. 19), Titus's death (ch. 29), Lea (ch. 32) and Cassius's duel (ch. 33). These are killings and betrayals, not training moments. They can still color the HUD text and results in the acts around them. Act 8 leaves out chapter 41 the same way; Pax gets one kind line in its closing words.
 
-Books 2–7, about 3–4 acts each, rotating through the slots:
+Book 2, through chapter 35 (planned Dec 29, 2026, nothing built). Same game, as a "Book 2" group on the page, so players, levels, the coach and the mix carry over. From chapter-summaries.com: chapters 1–26 in full, 27–35 only as one line each, so check those against Adam's memory before building Acts 12 and 13.
+
+| Act | Slot | Story source | Workout idea |
+| --- | --- | --- | --- |
+| 9 | Core | **The Razor** (ch. 3–12): the ambush in the Academy garden, Lorn's lessons, the duel on the gala rooftop | the new weapon: whip on the trigger, blade when you let go. Long diagonal cuts, slow blade holds against rotation, parries on both sides. Boss: Cassius (parry, turn, answer) |
+| 10 | Intervals II | **Helldiver** (ch. 17–22): the storm and the lagoon, fired from the stork in a starShell, through the Vanguard's bridge | short hard rounds: run through the storm, steer the starShell with steps and squats past the armada's fire, pulseCannon punches, then hold the bridge |
+| 11 | Mobility and recovery (easy day) | **The Lower Decks** (ch. 23–27): the quiet after, the mess hall, the voyage to Europa | walking pace, hip and shoulder flows, slow breathing with the engines |
+| 12 | Strength II | **Europa** (ch. 28–29): spikes planted through Lorn's forest, the ambush | bodyweight strength: squat or lunge to plant each spike, hold low and still, then spring. Boss: Aja (defend and hold out until she breaks off) |
+| 13 | Power II | **Teatime** (ch. 34–35): hidden in the food transport, then the raid on the Invictus | stay low, storm the brig, shoves and breaching strikes, and the clawDrill from Act 1 comes back for the finish |
+
+Left out on purpose: the deaths of Leto, Quinn and Tactus, the bomb plot, and the hostage plans. The rest of book 2 waits for Adam. Build order: 9 first, because the razor is used again in 12 and 13.
+
+Books 2–7, about 3–5 acts each, rotating through the slots:
 
 | Book | Acts | Rotation |
 | --- | --- | --- |
-| 2 | 9–12 | Core, Intervals II, Strength II, finale |
+| 2 | 9 on | Core, Intervals II, Mobility II (easy day), Strength II, Power II, then as Adam reads |
 | 3 | 13–16 | Agility II, Endurance II, Mobility II (easy day), finale |
 | 4 | 17–20 | Power II, Balance II, Core II, finale |
 | 5 | 21–24 | Intervals III, Strength III, Mobility III, finale |
@@ -545,6 +557,20 @@ The player asked for a fresh look at bugs and play, streak rewards, a fuzzy view
 **Cost** on the PC at headset size, old → new, ms per eye: mine 2.25 → 2.28, highlands 1.12 → 1.23, night 0.91 → 0.93, snowy woods 1.11 → 1.56, storm 0.80 → 1.00. The woods are the heaviest in triangles (about 300,000 for both eyes). `thinScenery` now also swaps in the lighter pines. Not yet measured on a headset.
 
 **Recording check**: right after the last push the site served the new line list with the old recording for about ten minutes, which would have made every line the wrong words (and the app would have kept the pair). The game now compares the recording's length with the list and fetches again, or stays silent. `VOICE_V`/`V` went to 8 with no new lines, to replace any mismatched copy.
+
+## Eight-minute acts and the scorebug's new place (Dec 29, 2026)
+
+Adam played again: good overall, but the scorebug was too far in the corner to read, and acts should be 8 minutes with less warm-up and cool-down.
+
+**Lengths** (`ACT_MAX` 480 s, `WARM_S` 20, `COOL_S` 24, `BREAK_S` 12; these replace the 12-minute limits above). Longest possible: Act 1 7:57, Act 3 7:58, Act 4 7:56, Act 5 7:57, Act 6 7:53, Act 7 7:59, Act 8 7:58, mix 8:00 or less. The breaks stay at 12 s because the coach's longest instruction is 10.1 s, so the cuts came from rounds:
+- Act 1: 6 rounds (the four hazards, one mixed round, the Queen), laurel push 40 s, two chain sets of 8.
+- Act 2: the second round is push-ups and goblet squats only; `carveCap` ends at 8:00. Baseline test: holds stop at 2:00 (were 3:45), so someone who already holds longer can only improve on push-ups.
+- Act 4: shorter legs, one wall hold. Act 5: two rounds before Pax. Act 7: one snow hide. Act 8: no blizzard hold, Jupiter 98 s (his health scales with the time).
+- `SHIFT_V` 4 and `SCORE_V` 3: averages, bests and best-run lines start fresh; old runs stay in the history.
+
+**Scorebug.** 18° left and 10° up (was 27° and 16°), nearly solid, larger small print. Looking toward it no longer pushes it away: it waits for up to 12° of head turn and drifts back after about 1.5 s. The board stands to the right and 15% smaller in the headset (`BOARD`, `besideBug`), and lower beside a giant (`SIDE.y`), so they don't overlap. When something you must hit or block is behind it, it turns see-through (`bugCovers`). A new drill with new kinds of targets has to be added there.
+
+**Tested:** full-length bot runs of every act, the mix and the baseline test, and views from an emulated Quest 3 in every act. Not tested: how it reads in a real headset.
 
 ## How it was tested
 
