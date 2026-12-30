@@ -161,6 +161,7 @@ The mine breaking into your room. All cosmetic; VR and the plain screen preview 
 - Baseline/retest (`testPlan`): max push-ups, plank hold, wall-sit, all counted from headset height. A retest that beats any number completes a Carving stage (max 4) and earns a sigil.
 - Carving session (`carvingPlan`): 3 rounds of push-ups (50/60/70% of latest max by 2-week block), goblet squats (3-second lowering checked by head descent ≥2.4 s), reverse lunges, Marcy rows and press (confirmed by trigger or pinch), then a sigil check and the "unwrapping" (swings with the headset off).
 - Rep thresholds (in `setStep`; what starts and ends a push-up changed on Dec 22, see "final pass" below): push-up down = 0.13 m below the 2-s rolling top, up = within 0.05 m of the top you went down from (`r.downTop`; a rolling top used to sink while you held the bottom and count a phantom rep). The max test ends 6 s after the last rep at the top, or 12 s if you're still down mid-grind; goblet 0.92H→0.74H; lunge 0.94H→0.84H; plank band 0.12–0.95 m (less below 1.6 m eye height, see `offFloor`); wall-sit band 0.45H–0.8H. H = calibrated standing eye height.
+- Any set can be left out or skipped: see "Skipping sets" (Dec 30, 2026).
 - Body hologram grows and turns gold with each stage; sigil glyphs (original designs) show on the back of the gauntlets.
 
 ## Act 3 — The Testing (book 1, ch. 14–17)
@@ -373,7 +374,7 @@ Gray (5K: continuous with all splits <10:29 / 9:45 per mile / 9:01 per mile), Ob
 - `helldiver.v1.skill`: `{ drill: level }`, −3 to 6.
 - `helldiver.v1.history`: Act 1 shift records (also exported as CSV).
 - `helldiver.v1.carving`: `{ tests:[], sessions:[], logs:[] }`. Log types: run_easy, run_hard, tt, kb, marcy, swing_test, weight.
-- `helldiver.v1.options`: `{ music, bookmark:{ book, ch }, week:[7], speed, space, seated, volume, fx, jarvis, coach, cv, adapt, weight }`.
+- `helldiver.v1.options`: `{ music, bookmark:{ book, ch }, week:[7], speed, space, seated, volume, fx, jarvis, coach, cv, adapt, weight, gearBoard, gearBell, gearMarcy }`.
 - `helldiver.v1.tuning`: the last 6 headset tuning reports `{ ts, text }`.
 - `helldiver.v1.act<n>`: one key per act added from Act 3 on (`loadAct` / `saveAct`). Act 3: `{ runs:[], lvl }`. Acts 4–7: `{ runs:[] }`, each run with `score` and `stats` per drill key.
 - Only headset runs save. Screen previews of any act show their results but never write history (Act 1 used to save desk full and easy shifts by mistake).
@@ -623,7 +624,7 @@ A few narrated sentences before Acts 1–8, so you know where you are and what t
 - **On the board:** the act, the sentence being spoken and "Trigger to skip" (`drawCard`). It works as captions when the voice coach is off. A message of priority 2 or more shows instead, and an urgent spoken cue ends the intro.
 - **The world:** the view dims while your height is taken and comes up during the intro (`renderer.toneMappingExposure`), and each act adds one thing (`story.scene`): the breach beats (1), the body builds from the feet up (2, `cut` in `mat.holo`), the six lights wake (3), mist (4), Pax waits by a fire (5), the fire grows and the breathing light rises (6), torches and the trunk (7), the storm (8). Nothing moves your view.
 - **After it:** the coach carries on with its usual opening. In Acts 4–8 the "how to" line is left out if there isn't time for it (it's on the board). Act 3's first pattern and Act 1's practice wait for the end.
-- **Text:** `lines.json` must hold the same words as `STORY`. The captions share out the recording's length by the number of letters.
+- **Text:** `lines.json` must hold the same words as `STORY` (one spelling differs on purpose: "Hell-diver", or the voice says "held-iver"). The captions share out the recording's length by the number of letters.
 
 ## Graphics pass 3 (Dec 30, 2026)
 
@@ -636,6 +637,33 @@ Staying with three.js: Unreal has no web export, so it would mean a new native a
 - **Act 5**: more moonlight and brighter ground, cold edges on the burnt trunks.
 - **Act 8, on the ground**: a darker sky, bigger and denser snow, snow blowing along the ground (`wisp`), Apollo's banners, more torches, snow on the ledges, a trampled path, spears and shields. `thinScenery` drops the blowing snow.
 - **Cost**: draw calls are within 4 of before, except Act 8 on the ground (43 → 58). Triangles per eye: Act 3 went from 6,000 to 29,000 (the Proctors), the others gained 11,000 at most. Frame times on the PC were too noisy to compare. Not measured on a headset.
+
+## Skipping sets (Dec 30, 2026)
+
+Asked for after the first real session with the intros ("Works great overall"): Act 2 needs a push-up board, a dumbbell and the Marcy, and they aren't always there.
+
+- **On the page:** Act 2 → "Equipment I have today" (`GEAR`, options `gearBoard`, `gearBell`, `gearMarcy`, remembered per player). `haveGear` leaves those sets, and the strength test's push-ups, out of the plan. Lunges, the plank and the wall-sit need nothing.
+- **In the headset:** hold either thumbstick to the right for 1 second (`skipStep`; N on a keyboard), 2 seconds once the set has reps, which then ends with the reps done. The board says so until your first rep. It doesn't work while you're down on the floor (a palm can lean on a stick), and one long hold skips one set only. Bare hands have no stick: use the page.
+- **What it means:** a skipped set takes its rest with it, costs and earns nothing, isn't recorded as done, and is listed under "Skipped" in the results (`skipped` in the session record). Skip everything and nothing is saved.
+- **Strength test:** a skipped number is saved as `null`, never 0. `lastTests` looks past it for your push-up target and for what a retest has to beat; a first number has nothing to beat. No push-up number yet: sets of 10.
+
+## Third Gemini review, of e488a38 (Dec 30, 2026)
+
+All eight findings were right, and are fixed:
+
+- **HD-01** the first drill's name ran over the start of the drill after a full intro (cut off by "Breathe in" in Act 6): `coach.drill` now says only the name, or nothing, when that's all there's time for.
+- **HD-02** the intro stayed silent if "Stand tall" was still being said: `story.begin` stops it first.
+- **HD-03** "Helldiver" was said "held-iver": re-recorded (`VOICE_V` and `V` are 10).
+- **HD-04** Act 8's shields floated: each sits on its own bit of snow, clear of spears and rocks. **HD-05** the Proctors' hoods went through the dome: the dome is 8% wider. **HD-06** the breathing light froze halfway if you skipped Act 6's intro. **HD-07** Act 2's fallen drum and the short tank pipes. **HD-08** `prewarm` missed the three drawings.
+
+One of its headset warnings doesn't apply: the board's text isn't dimmed during the height count (`toneMapped:false`). It also confirmed that the live game works offline, voice included, which hadn't been checked before.
+
+## Fourth Gemini review, of the skipping changes (Dec 30, 2026)
+
+HD-01 to HD-08 confirmed fixed. Two new findings, both right and fixed:
+
+- **SK-01** a thumbstick still held (or leaned on in push-ups) when a set ended by itself changed the volume as the rest began. `padStep` now ignores a stick that was pushed during a set or round until it goes back to the middle, in every act.
+- **SK-02** skipping every set still played the gold sigils, the horn and "headset off, swings". Now the board says "All skipped, nothing saved" for 5 seconds and the session ends without a horn (`emptyAct2`). The results are titled "All sets skipped" or "All tests skipped".
 
 ## How it was tested
 

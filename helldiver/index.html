@@ -73,6 +73,8 @@ h1{font-size:clamp(44px,8vw,76px)}
 .jump{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;padding:10px 18px;background:rgba(20,9,7,.94);border-bottom:1px solid var(--line)}
 .jump a{flex:none;min-height:44px;display:flex;align-items:center;color:var(--ink);text-decoration:none;font-weight:600;padding:8px 14px;border-radius:999px;border:1px solid var(--line)}
 .jump a:focus-visible{outline:3px solid var(--amber)}
+.gear{border:2px solid var(--line);border-radius:12px;padding:6px 14px 10px;margin:14px 0;display:flex;flex-wrap:wrap;gap:0 24px;min-width:0}
+.gear legend{padding:0 6px;color:var(--mute);font-size:15px}.gear .note{flex-basis:100%;margin:2px 0 0}
 .chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
 .chk input{width:20px;height:20px;accent-color:var(--amber)}
 </style>
@@ -250,6 +252,12 @@ h3{font-size:24px;margin:22px 0 8px}
   </div>
   <h3>This week's Carving session</h3>
   <ul class="rx" id="cRx"></ul>
+  <fieldset class="gear"><legend>Equipment I have today</legend>
+    <label class="chk"><input type="checkbox" id="cBoard" checked> Push-up board</label>
+    <label class="chk"><input type="checkbox" id="cBell" checked> 20 lb dumbbell</label>
+    <label class="chk"><input type="checkbox" id="cMarcy" checked> Marcy machine</label>
+    <p class="note">Anything you untick is left out, in the strength test too. In the headset, hold either thumbstick to the right to skip a set.</p>
+  </fieldset>
   <div class="btns">
     <button id="cAR" class="primary" disabled>Carving session · mixed reality</button>
     <button id="cVR" disabled>VR</button>
@@ -596,18 +604,20 @@ function buildPlan(mode){
 
 /* ================= Act 2 plans ================= */
 const MOVES = {
-  pushup:     { name:'Push-ups', setup:'GET ON THE PUSH-UP BOARD', cue:'CHEST DOWN · PRESS UP', floor:true },
-  goblet:     { name:'Goblet squats · 20 lb', setup:'PICK UP THE 20 LB DUMBBELL', cue:'3 SECONDS DOWN' },
+  pushup:     { name:'Push-ups', gear:'gearBoard', setup:'GET ON THE PUSH-UP BOARD', cue:'CHEST DOWN · PRESS UP', floor:true },
+  goblet:     { name:'Goblet squats · 20 lb', gear:'gearBell', setup:'PICK UP THE 20 LB DUMBBELL', cue:'3 SECONDS DOWN' },
   lunge:      { name:'Reverse lunges', setup:'STAND TALL', cue:'STEP BACK · KNEE DOWN' },
-  row:        { name:'Marcy rows', setup:'TO THE MARCY · ROWS', cue:'PINCH OR TRIGGER WHEN DONE', confirm:true },
-  press:      { name:'Marcy chest press', setup:'MARCY · CHEST PRESS', cue:'PINCH OR TRIGGER WHEN DONE', confirm:true },
-  pushup_max: { name:'Max push-ups', setup:'GET ON THE PUSH-UP BOARD', cue:'AS MANY AS YOU CAN', floor:true },
+  row:        { name:'Marcy rows', gear:'gearMarcy', setup:'TO THE MARCY · ROWS', cue:'PINCH OR TRIGGER WHEN DONE', confirm:true },
+  press:      { name:'Marcy chest press', gear:'gearMarcy', setup:'MARCY · CHEST PRESS', cue:'PINCH OR TRIGGER WHEN DONE', confirm:true },
+  pushup_max: { name:'Max push-ups', gear:'gearBoard', setup:'GET ON THE PUSH-UP BOARD', cue:'AS MANY AS YOU CAN', floor:true },
   plank:      { name:'Plank hold', setup:'GET INTO A PLANK', cue:'HOLD · TRIGGER OR STAND TO STOP', floor:true },
   wallsit:    { name:'Wall-sit', setup:'BACK TO A WALL · SLIDE DOWN', cue:'HOLD · STAND UP TO STOP' }
 };
+// Sets whose equipment is unticked on the page are left out (Act 2 › Equipment I have today).
+const haveGear = (move) => !MOVES[move].gear || !!opt(MOVES[move].gear);
 function carvingPlan(rx, preview){
   const p = [{ kind:'calib', name:'Calibrate', dur:5 }, { kind:'table', name:"Mickey's table", dur:preview ? 15 : WARM_S }];
-  const R = preview ? 1 : 2;
+  const R = preview ? 1 : 2, all = [];
   for (let r = 1; r <= R; r++){
     const sets = [
       { move:'pushup', target:preview ? 4 : rx.pushups, setup:8, max:75, rest:BREAK_S },
@@ -615,24 +625,22 @@ function carvingPlan(rx, preview){
       { move:'lunge', target:preview ? 4 : 12, setup:5, max:70, rest:12 },
       { move:'row', target:12, setup:8, max:90, rest:12 },
       { move:'press', target:10, setup:5, max:90, rest:BREAK_S }
-    ].slice(0, r === 1 ? 5 : 2);      // the second round is push-ups and goblet squats only, to fit the 8 minutes
-    sets.forEach((s, i) => {
-      p.push({ kind:'set', name:`Round ${r}/${R}`, ...s });
-      if (!(r === R && i === sets.length - 1)) p.push({ kind:'rest', name:'Rest', dur:preview ? 4 : s.rest });
-    });
+    ].slice(0, r === 1 ? 5 : 2).filter(s => haveGear(s.move));      // the second round is push-ups and goblet squats only, to fit the 8 minutes
+    if (sets.length) all.push(sets);
   }
+  all.forEach((sets, r) => sets.forEach((s, i) => {
+    p.push({ kind:'set', name:`Round ${r + 1}/${all.length}`, ...s });
+    if (r < all.length - 1 || i < sets.length - 1) p.push({ kind:'rest', name:'Rest', dur:preview ? 4 : s.rest });
+  }));
   p.push({ kind:'sigil', name:'Sigil check', dur:preview ? 5 : 14 });
   p.push({ kind:'unwrap', name:'Unwrapping', dur:preview ? 4 : 8 });
   return p;
 }
 function testPlan(preview){
+  const tests = [{ move:'pushup_max', setup:10, max:90 }, { move:'plank', setup:10, max:120 }, { move:'wallsit', setup:15, max:120 }].filter(t => haveGear(t.move));
   return [
     { kind:'calib', name:'Calibrate', dur:5 }, { kind:'table', name:'Warm-up', dur:preview ? 12 : WARM_S },
-    { kind:'test', move:'pushup_max', name:'Test 1/3', setup:10, max:90 },
-    { kind:'rest', name:'Rest', dur:preview ? 4 : 32 },
-    { kind:'test', move:'plank', name:'Test 2/3', setup:10, max:120 },
-    { kind:'rest', name:'Rest', dur:preview ? 4 : 32 },
-    { kind:'test', move:'wallsit', name:'Test 3/3', setup:15, max:120 },
+    ...tests.flatMap((t, i) => [...(i ? [{ kind:'rest', name:'Rest', dur:preview ? 4 : 32 }] : []), { kind:'test', name:`Test ${i + 1}/${tests.length}`, ...t }]),
     { kind:'sigil', name:'Results', dur:preview ? 5 : 15 }
   ];
 }
@@ -1910,7 +1918,7 @@ const bed = {
    voice/coach.mp3 holds all of them and voice/coach.json says where each one starts (voice/make.ps1 builds both).
    say(line, prio): 0 instructions, 1 names and times, 2 cues, 3 urgent. A higher one cuts in; an equal or lower one is
    dropped, because a late cue is worse than none. Urgent ones always replace each other: the newest is the true one. seq() queues a few lines. "Short" mode keeps names, times and tallies. */
-const VOICE_V = 9;   // raise it (here and V in sw.js) whenever the recording changes, so an old file never meets a new list
+const VOICE_V = 10;   // raise it (here and V in sw.js) whenever the recording changes, so an old file never meets a new list
 const COACH_LOUD = new Set(['drill', 'trial', 'draft', 'work', 'laurel']), COACH_FIXED = new Set(['lower', 'higher', 'lights']);
 const coach = {
   bytes:null, idx:null, buf:null, job:null, cur:null, q:[], last:{}, seen:{}, w:{}, off:0,
@@ -1984,7 +1992,9 @@ const coach = {
     const w = D.tally && ({ SUPERB:'superb', STRONG:'strong', SOLID:'solid' }[D.tally.word] || 'keepat'), step = D.step > 0 ? 'levelup' : D.step < 0 && 'easier';
     if (ph.kind === 'cool') return this.seq([round || w, step, 'cool']);
     if (ph.kind !== 'rest') return;
-    const k = ph.nextKey, len = (x) => this.idx && this.idx[x] ? this.idx[x][1] : 0, fits = !ph.brief || ph.dur - g.t > len('first') + len(`name_${k}`) + len(`how_${k}`) + 0.3, how = ph.dur >= 10 && fits && !this.seen[k] && [`how_${k}`, 0]; if (how) this.seen[k] = true;   // a drill that comes round again only needs its name
+    const k = ph.nextKey, len = (x) => this.idx && this.idx[x] ? this.idx[x][1] : 0, left = ph.dur - g.t, nm = len(`name_${k}`), fits = !ph.brief || left > len('first') + nm + len(`how_${k}`) + 0.3, how = ph.dur >= 10 && fits && !this.seen[k] && [`how_${k}`, 0]; if (how) this.seen[k] = true;   // a drill that comes round again only needs its name
+    // straight after an intro there may only be room for the name, or for nothing: the first drill's own cues come first
+    if (ph.brief && left < len('first') + nm + 0.4) return left > nm + 0.3 ? this.seq([`name_${k}`]) : undefined;
     if (ph.brief) return this.seq([g.duel && (g.duel.theirs ? 'beatthis' : 'setscore'), 'first', `name_${k}`, how]);
     this.seq([round || w, step, 'next', `name_${k}`, how]);
   },
@@ -2078,6 +2088,7 @@ const story = {
     let P = pick(opt('intro') === 'always' || !heardIntros()[g.act]);
     if (P.full && P.dur > room) P = pick(false);                  // a quick try has no time for all of it
     if (P.dur > room) return false;
+    if (P.voiced && coach.cur) coach.stop();                      // "Stand tall" still being said would keep it silent
     Object.assign(this, P, { g, on:true, t:0, orb:null, said:P.voiced && coach.say(P.key, 1, 0) });
     this.open(g); return true;
   },
@@ -2152,6 +2163,7 @@ const story = {
     if (n === 3 && !g.over) setMsg('WATCH THE PATTERN · THEN COPY IT', '#45d3cb', 2, 2);
     if (n === 4) W4.userData.mist.position.x = 0;
     if (this.pax){ this.pax = false; KIT.pax.visible = KIT.axe.visible = false; }
+    if (n === 6 && g.phase.nextKey === 'breathe' && KIT.orbs[0].on) KIT.orbs[0].o.position.y = 0.8 * g.H;      // skipped while it was rising: straight to where it waits
     if (n === 7) KIT.line.visible = false;
   }
 };
@@ -2629,7 +2641,7 @@ function buildHideout(){
     for (const x of [-2.6, -0.8, 1.0, 2.8]){ const cl = new THREE.Mesh(new THREE.TorusGeometry(r + 0.008, 0.008, 6, 16).rotateY(Math.PI / 2), mat.steel); cl.position.set(x, y, -3.96); g.add(cl); }
   }
   // oil drums
-  for (const [x, z, tip] of [[2.6, -1.9, 0], [2.95, -1.4, 0], [2.7, -0.9, 1]]){
+  for (const [x, z, tip] of [[2.6, -1.9, 0], [2.95, -1.4, 0], [2.35, -0.72, 1]]){
     const d = new THREE.Group();
     d.add(new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.88, 22), mat.drum));
     for (const y of [-0.3, 0, 0.3]){ const ring = new THREE.Mesh(new THREE.TorusGeometry(0.295, 0.012, 6, 28).rotateX(Math.PI / 2), mat.dark); ring.position.y = y; d.add(ring); }
@@ -2640,7 +2652,7 @@ function buildHideout(){
   // two growth tanks along the right wall, glowing, with bubbles rising
   const steel = [], glass = [], liquid = [];
   for (const z of [0.1, 1.05]){
-    steel.push(new THREE.CylinderGeometry(0.4, 0.44, 0.34, 24).translate(3.02, 0.17, z), new THREE.CylinderGeometry(0.4, 0.4, 0.2, 24).translate(3.02, 2.12, z), new THREE.CylinderGeometry(0.05, 0.05, 0.9, 8).translate(3.02, 2.65, z), ...[0, 1, 2, 3].map(i => new THREE.CylinderGeometry(0.018, 0.018, 1.7, 6).translate(3.02 + Math.cos(i * 1.571 + 0.785) * 0.37, 1.19, z + Math.sin(i * 1.571 + 0.785) * 0.37)));
+    steel.push(new THREE.CylinderGeometry(0.4, 0.44, 0.34, 24).translate(3.02, 0.17, z), new THREE.CylinderGeometry(0.4, 0.4, 0.2, 24).translate(3.02, 2.12, z), new THREE.CylinderGeometry(0.05, 0.05, 1, 8).translate(3.02, 2.7, z), ...[0, 1, 2, 3].map(i => new THREE.CylinderGeometry(0.018, 0.018, 1.7, 6).translate(3.02 + Math.cos(i * 1.571 + 0.785) * 0.37, 1.19, z + Math.sin(i * 1.571 + 0.785) * 0.37)));
     glass.push(new THREE.CylinderGeometry(0.34, 0.34, 1.68, 28, 1, true).translate(3.02, 1.18, z)); liquid.push(new THREE.CylinderGeometry(0.3, 0.3, 1.5, 20, 1, true).translate(3.02, 1.1, z));
     const s = new THREE.Sprite(mat.tankGlow); s.position.set(2.5, 1.15, z); s.scale.set(1.3, 2.4, 1); g.add(s);
   }
@@ -3261,8 +3273,13 @@ function loadHist(){
 function saveHist(a){
   try { localStorage.setItem(pk('history'), JSON.stringify(a)); return true; } catch (e) { return false; }
 }
+// the strength test's three numbers; null means that one was skipped, which is not the same as 0
+const TESTS = ['pushups', 'plankSec', 'wallSec'], TEST_NAME = { pushups:'push-ups', plankSec:'plank', wallSec:'wall-sit' };
+const testVal = (k, v) => v == null ? '–' : k === 'pushups' ? `${v}` : mmss(v);
+// the last number set for each, looking past any test that skipped it
+const lastTests = (tests) => Object.fromEntries(TESTS.map(k => [k, tests.reduce((a, t) => t[k] ?? a, null)]));
 function loadCarv(){
-  const c = readObj(pk('carving')); return { tests:dated(c.tests).map(t => ({ ...t, pushups:num(t.pushups), plankSec:num(t.plankSec), wallSec:num(t.wallSec) })), sessions:dated(c.sessions), logs:dated(c.logs).map(l => { const o = { ...l }; for (const k of ['lb', 'sec', 'bell', 'mi', 'min']) if (o[k] != null && !Number.isFinite(o[k])){ if (typeof o[k] === 'string' && +o[k] > 0) o[k] = +o[k]; else delete o[k]; } return o; }).filter(l => l.type === 'weight' ? l.lb > 0 : l.type === 'tt' ? l.sec > 0 : l.type === 'swing_test' ? l.sec > 0 && l.bell > 0 : true) };
+  const c = readObj(pk('carving')); return { tests:dated(c.tests).map(t => ({ ...t, ...Object.fromEntries(TESTS.map(k => [k, t[k] == null ? null : num(t[k])])) })), sessions:dated(c.sessions), logs:dated(c.logs).map(l => { const o = { ...l }; for (const k of ['lb', 'sec', 'bell', 'mi', 'min']) if (o[k] != null && !Number.isFinite(o[k])){ if (typeof o[k] === 'string' && +o[k] > 0) o[k] = +o[k]; else delete o[k]; } return o; }).filter(l => l.type === 'weight' ? l.lb > 0 : l.type === 'tt' ? l.sec > 0 : l.type === 'swing_test' ? l.sec > 0 && l.bell > 0 : true) };
 }
 function saveCarv(c){ try { localStorage.setItem(pk('carving'), JSON.stringify(c)); return true; } catch (e) { return false; } }
 const loadOpts = () => readObj(pk('options'));
@@ -3271,7 +3288,7 @@ function saveOpts(o){
   $('setMsg').textContent = ok ? '' : 'This browser blocked saving, so that change won’t stick.'; return ok;
 }
 // Comfort settings (page, and thumbsticks in the headset). speed: hazard speed; space: play-square size; seated: no ducks, dodges or squats.
-const OPT_DEFAULT = { speed:'normal', space:'standard', seated:false, volume:0.8, fx:1, coach:'full', intro:'first', cv:0.8, adapt:true, fuzz:true, suit:true };
+const OPT_DEFAULT = { speed:'normal', space:'standard', seated:false, volume:0.8, fx:1, coach:'full', intro:'first', cv:0.8, adapt:true, fuzz:true, suit:true, gearBoard:true, gearBell:true, gearMarcy:true };
 let optCache = null;
 const share = (v) => typeof v === 'number' && v >= 0 && v <= 1, OPT_OK = { speed:(v) => ['slower', 'normal', 'faster'].includes(v), space:(v) => ['small', 'standard'].includes(v), coach:(v) => ['full', 'short', 'off'].includes(v), intro:(v) => ['first', 'always', 'off'].includes(v), volume:share, fx:share, cv:share };
 function readOpts(){ const o = { ...OPT_DEFAULT, ...loadOpts() }; for (const [k, ok] of Object.entries(OPT_OK)) if (!ok(o[k])) o[k] = OPT_DEFAULT[k]; return o; }
@@ -3301,12 +3318,12 @@ const parseMMSS = (t) => { const m = String(t).trim().match(/^(\d{1,3}):([0-5]\d
 const SWINGS = ['35 lb · 10 sets of 10, one set at the top of each minute', '5 sets with 50 lb, then 5 sets with 35 lb', '50 lb · 10 sets of 10 on the minute', '50 lb one-arm · 10 sets of 10, alternating arms'];
 function carvStatus(c = loadCarv()){
   if (!c.tests.length) return { started:false, rx:{ pushups:10, pct:0.5, max:null, block:1, week:1, swings:SWINGS[0] }, stage:0 };
-  const base = c.tests[0], latest = c.tests[c.tests.length - 1], today = localDate(new Date());
+  const base = c.tests[0], latest = lastTests(c.tests), today = localDate(new Date());
   const week = Math.floor(daysBetween(base.date, today) / 7) + 1, block = clamp(Math.ceil(week / 2), 1, 4);
   const stage = Math.min(4, c.tests.slice(1).filter(t => t.improved).length);
   const nextRetest = addDays(base.date, 14 * c.tests.length);
   const pct = [0.5, 0.6, 0.7, 0.7][block - 1];
-  const rx = { pushups:Math.max(3, Math.round(latest.pushups * pct)), pct, max:latest.pushups, block, week, swings:SWINGS[block - 1] };
+  const rx = { pushups:latest.pushups == null ? 10 : Math.max(3, Math.round(latest.pushups * pct)), pct, max:latest.pushups, block, week, swings:SWINGS[block - 1] };
   return { started:true, week, block, stage, nextRetest, due:daysBetween(today, nextRetest) <= 0, rx, latest, base, finished:week > 8 };
 }
 function weekKey(dateStr){ const d = parseDate(dateStr); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return localDate(d); }
@@ -3389,6 +3406,7 @@ function hud2(g, ph, T){
   if (ph.kind === 'set' || ph.kind === 'test'){
     const r = g.rep, mv = MOVES[ph.move];
     title = `${ph.name} · ${mv.name}`;
+    if (r.skipT > 0){ const need = skipNeed(r); return { title, time:'', main:'KEEP HOLDING', sub:worked(r) ? 'Ends this set and keeps your reps' : 'Skips this set', bar:r.skipT / need, barColor:'#45d3cb', left:`Sigils|${g.sigils}`, right }; }
     if (r.t < ph.setup){ main = mv.setup; time = mmss(ph.setup - r.t); bar = r.t / ph.setup; barColor = '#45d3cb'; sub = ph.target && !mv.confirm ? `Target ${ph.target} reps` : mv.confirm ? `${ph.target} reps on the machine` : ''; }
     else if (ph.move === 'plank' || ph.move === 'wallsit'){ main = r.started ? mmss(r.held) : mv.cue; time = mmss(r.t - ph.setup); bar = (r.held % 60) / 60; sub = r.started ? mv.cue : 'Get into position'; }
     else if (mv.confirm){ main = r.confirmed ? 'SET DONE' : `${ph.target} REPS`; time = mmss(r.t - ph.setup); bar = (r.t - ph.setup) / ph.max; sub = mv.cue; }
@@ -3402,7 +3420,8 @@ function hud2(g, ph, T){
   if (ph.kind === 'sigil'){ main = g.kind === 'test' ? testSummary() : `${g.sigils} SIGILS`; sub = g.kind === 'test' ? 'Log your 100-swing test and 1-mile run on the page' : 'Benchmarks beaten show on your gauntlets'; bar = g.t / ph.dur; barColor = '#ffcf5a'; }
   if (ph.kind === 'unwrap'){ main = 'HEADSET OFF · SWINGS'; sub = g.cs.rx.swings; bar = g.t / ph.dur; }
   left = `Sigils|${g.sigils}`;
-  right = [g.cs.started ? `Week ${Math.min(8, g.cs.week)} · Block ${g.cs.block}` : 'Before the baseline', '#c9b0a2'];
+  right = (ph.kind === 'set' || ph.kind === 'test') && !worked(g.rep) && canSkip(g) ? [g.src === 'xr' ? 'Skip: hold stick right' : 'Skip: hold N', '#45d3cb']
+    : [g.cs.started ? `Week ${Math.min(8, g.cs.week)} · Block ${g.cs.block}` : 'Before the baseline', '#c9b0a2'];
   return { title, time, main, sub, bar, barColor, left, right };
 }
 
@@ -3419,7 +3438,7 @@ function step1(g, dt, ph){
   bossFloor();
 }
 function step2(g, dt, ph){
-  if (ph.kind === 'set' || ph.kind === 'test') setStep(dt);
+  if ((ph.kind === 'set' || ph.kind === 'test') && !skipStep(g, dt, ph)) setStep(dt);
   carveCap(g);
   followHud(dt);
 }
@@ -3430,14 +3449,41 @@ function finish1(g, completed){
   else if (completed && g.mode !== 'test'){ const h = loadHist(); h.push(g.result); g.saved = saveHist(h); }
 }
 function finish2(g, completed){
-  g.result = buildCarvRecord(completed && (g.kind === 'test' ? !!g.act2.testRec : true));
+  g.result = buildCarvRecord(completed && (g.kind === 'test' ? !!g.act2.testRec : g.act2.sets.length > 0));
   if (g.result.completed) bankCarving(g);
 }
+/* Skipping a set (no equipment, a sore wrist): hold either thumbstick to the right, or N on a keyboard. It takes a second, or two once
+   you've done some of the set, which then ends with the reps you have. Not while you're down on the floor, where a palm can lean on a stick.
+   A skipped set earns and costs nothing, takes its rest with it, and is listed as skipped. */
+const worked = (r) => !!r && (r.reps > 0 || r.held > 0), skipNeed = (r) => worked(r) ? 2 : 1;
+const canSkip = (g) => g.src !== 'xr' || hands.some(h => h.stick);      // bare hands have no stick: untick the equipment on the page instead
+function skipStep(g, dt, ph){
+  const r = g.rep, up = g.src !== 'xr' || !MOVES[ph.move].floor || head.local.y > offFloor(g.H);
+  const on = !r.doneAt && up && (g.src === 'xr' ? hands.some(h => h.stick && h.stick.x > 0.75 && Math.abs(h.stick.y) < 0.6) : !!sim.keys.KeyN);
+  if (!on){ r.skipT = 0; r.skipArm = true; return false; }
+  if (!r.skipArm) return false;                      // still held from the last skip: let go first
+  if (!r.skipT){ g.msg.t = 0; sfx.beep(false); }
+  r.skipT = (r.skipT || 0) + dt;
+  if (r.skipT < skipNeed(r)) return true;
+  hands.forEach(h => buzz(h.i, 0.5, 60));
+  coach.stop(); r.skipT = 0;
+  if (worked(r)){ finishSet(); return true; }
+  g.act2.skipped.push(ph.move); sfx.beep(true);
+  if (g.plan[g.pi + 1]?.kind === 'rest') g.pi++;
+  nextPhase(); return true;
+}
+const emptyAct2 = (g) => g.kind === 'test' ? TESTS.every(k => g.act2.test[k] == null) : !g.act2.sets.length;
+// what was left out: skipped in the headset, or unticked on the page
+function leftOut(g){
+  const all = g.kind === 'test' ? ['pushup_max', 'plank', 'wallsit'] : ['pushup', 'goblet', 'lunge', 'row', 'press'];
+  return all.filter(m => g.act2.skipped.includes(m) || !g.plan.some(p => p.move === m));
+}
+
 // The Carving session is saved the moment the unwrapping starts: that's when the board says to take the headset off.
 function bankCarving(g){
-  if (g.kind !== 'carving' || g.noSave || g.act2.banked) return;
+  if (g.kind !== 'carving' || g.noSave || g.act2.banked || !g.act2.sets.length) return;      // every set skipped is not a session
   g.act2.banked = true;
-  const c = loadCarv(), { test, prev, ...rest } = buildCarvRecord(true); c.sessions.push(rest); g.saved = saveCarv(c);
+  const c = loadCarv(), { test, prev, nothing, ...rest } = buildCarvRecord(true); c.sessions.push(rest); g.saved = saveCarv(c);
 }
 
 function results1(rec, saved){
@@ -3472,20 +3518,23 @@ function results2(rec, saved){
   let v, rows;
   if (rec.kind === 'test'){
     const t = rec.test, p = rec.prev;
-    $('rTitle').textContent = !rec.completed ? 'Test ended early' : rec.preview ? 'Test preview complete' : t.kind === 'baseline' ? 'Baseline set' : 'Retest complete';
-    setResultCells([[t ? t.pushups : '–', 'Max push-ups'], [t ? mmss(t.plankSec) : '–', 'Plank hold'], [t ? mmss(t.wallSec) : '–', 'Wall-sit'], [`${carvStatus().stage}/4`, 'Carving stage']]);
-    if (!rec.completed) v = 'Not saved. Finish all three tests for it to count.';
+    $('rTitle').textContent = rec.nothing ? 'All tests skipped' : !rec.completed ? 'Test ended early' : rec.preview ? 'Test preview complete' : t.kind === 'baseline' ? 'Baseline set' : 'Retest complete';
+    setResultCells([[t ? testVal('pushups', t.pushups) : '–', 'Max push-ups'], [t ? testVal('plankSec', t.plankSec) : '–', 'Plank hold'], [t ? testVal('wallSec', t.wallSec) : '–', 'Wall-sit'], [`${carvStatus().stage}/4`, 'Carving stage']]);
+    if (rec.nothing) v = 'Not saved. All of the tests were skipped.';
+    else if (!rec.completed) v = 'Not saved. Go through to the results for it to count.';
     else if (rec.preview) v = 'Previews aren’t saved. Run the test in the headset to set your numbers.';
     else if (!saved) v = 'This browser blocked saving, so this test isn’t in your record. Write these numbers down.';
-    else if (!p) v = 'Week 1 starts today. Your push-up sets are 50% of this max. Log a 100-swing test and a 1-mile run below to finish the baseline.';
-    else if (t.improved) v = `New best on ${t.beat.map(k => ({ pushups:'push-ups', plankSec:'plank', wallSec:'wall-sit' })[k]).join(', ')}. A Carving stage is complete and a sigil is etched into your gauntlets.`;
+    else if (!p) v = t.pushups == null ? 'Week 1 starts today. You skipped the push-ups, so your sets stay at 10 until a retest sets your max. Log a 100-swing test and a 1-mile run below to finish the baseline.' : 'Week 1 starts today. Your push-up sets are 50% of this max. Log a 100-swing test and a 1-mile run below to finish the baseline.';
+    else if (t.improved) v = `New best on ${t.beat.map(k => TEST_NAME[k]).join(', ')}. A Carving stage is complete and a sigil is etched into your gauntlets.`;
     else v = 'No new best this time, so the stage holds. Retest again in 2 weeks.';
-    rows = t ? [['Push-ups', p ? `${t.pushups} (was ${p.pushups})` : t.pushups], ['Plank', p ? `${mmss(t.plankSec)} (was ${mmss(p.plankSec)})` : mmss(t.plankSec)], ['Wall-sit', p ? `${mmss(t.wallSec)} (was ${mmss(p.wallSec)})` : mmss(t.wallSec)], ['Time', `${rec.minutes} min`]] : [['Time', `${rec.minutes} min`]];
+    const was = (k) => t[k] == null ? 'Skipped' : p && p[k] != null ? `${testVal(k, t[k])} (was ${testVal(k, p[k])})` : testVal(k, t[k]);
+    rows = t ? [['Push-ups', was('pushups')], ['Plank', was('plankSec')], ['Wall-sit', was('wallSec')], ['Time', `${rec.minutes} min`]] : [['Time', `${rec.minutes} min`]];
   } else {
-    $('rTitle').textContent = !rec.completed ? 'Carving session ended early' : rec.preview ? 'Carving preview complete' : 'Carving session complete';
-    setResultCells([[rec.pushupSets.join(' · ') || '–', `Push-up sets (target ${rec.pushupTarget})`], [rec.goblet ? `${rec.gobletGood}/${rec.goblet}` : '–', 'Goblet squats at 3-second tempo'], [rec.lunges, 'Reverse lunges'], [rec.marcySets, 'Marcy sets confirmed']]);
-    v = !rec.completed ? 'Not saved. A session counts once you reach the unwrapping.' : rec.preview ? 'Previews aren’t saved.' : !saved ? 'This browser blocked saving, so this session isn’t in your record.' : `Saved. Now the swings, headset off: ${carvStatus().rx.swings}. Log them below.`;
+    $('rTitle').textContent = rec.nothing ? 'All sets skipped' : !rec.completed ? 'Carving session ended early' : rec.preview ? 'Carving preview complete' : 'Carving session complete';
+    setResultCells([[rec.pushupSets.join(' · ') || '–', rec.pushupTarget ? `Push-up sets (target ${rec.pushupTarget})` : 'Push-up sets'], [rec.goblet ? `${rec.gobletGood}/${rec.goblet}` : '–', 'Goblet squats at 3-second tempo'], [rec.lunges, 'Reverse lunges'], [rec.marcySets, 'Marcy sets confirmed']]);
+    v = rec.nothing ? 'Not saved. Every set was skipped.' : !rec.completed ? 'Not saved. A session counts once you reach the unwrapping.' : rec.preview ? 'Previews aren’t saved.' : !saved ? 'This browser blocked saving, so this session isn’t in your record.' : `Saved. Now the swings, headset off: ${carvStatus().rx.swings}. Log them below.`;
     rows = [['Week', rec.week ?? '–'], ['Block', rec.block ?? '–'], ['Time in headset', `${rec.minutes} min`]];
+    if (rec.skipped.length) { const did = { pushup:rec.pushupSets.length, goblet:rec.goblet }; rows.unshift(['Skipped', rec.skipped.map(m => MOVES[m].name.replace(/ · .*/, '') + (did[m] ? ' (one round)' : '')).join(', ')]); }
   }
   return { v, rows };
 }
@@ -3523,7 +3572,9 @@ function setOpt(k, v){
 function applyVolume(){ if (!audio.ctx) return; audio.music.gain.value = 0.4 * opt('volume'); audio.sfx.gain.value = opt('fx'); audio.amb.gain.value = opt('fx'); audio.voice.gain.value = 0.55 * opt('cv'); }
 function applySpeed(g){ const m = g.duel ? 1 : SPEED[opt('speed')] || 1;   // the same timing for both players in a duel
   g.travelMult = g.baseTravel * m; g.rateMult = g.baseRate * m; }
+const GEAR = [['cBoard', 'gearBoard'], ['cBell', 'gearBell'], ['cMarcy', 'gearMarcy']];
 function renderSettings(){
+  for (const [id, k] of GEAR) $(id).checked = !!opt(k);
   $('sSpeed').value = opt('speed'); $('sSpace').value = opt('space'); $('sVol').value = String(opt('volume')); $('sFx').value = String(opt('fx'));
   $('sCoach').value = opt('coach'); $('sIntro').value = opt('intro'); $('sCv').value = String(opt('cv')); $('sAdapt').checked = !!opt('adapt'); $('sFuzz').checked = !!opt('fuzz'); $('sSuit').checked = !!opt('suit'); $('sWeight').checked = tracksWeight(); $('setWho').textContent = profiles.list.length > 1 ? `for ${player().name}` : '';
   $('sSeated').checked = !!opt('seated'); if (document.activeElement !== $('sJarvis')) $('sJarvis').value = opt('jarvis') || '';
@@ -3539,6 +3590,7 @@ $('sAdapt').addEventListener('change', (e) => { setOpt('adapt', e.target.checked
 $('sWeight').addEventListener('change', (e) => { setOpt('weight', e.target.checked); renderAll(); });
 $('sFuzz').addEventListener('change', (e) => setOpt('fuzz', e.target.checked));
 $('sSuit').addEventListener('change', (e) => setOpt('suit', e.target.checked));
+for (const [id, k] of GEAR) $(id).addEventListener('change', (e) => { setOpt(k, e.target.checked); renderCarving(); });
 $('sSeated').addEventListener('change', (e) => setOpt('seated', e.target.checked));
 $('sJarvis').addEventListener('change', (e) => {
   const v = e.target.value.trim();
@@ -3558,7 +3610,8 @@ function padStep(g){
   for (const h of hands){
     const x = h.stick ? h.stick.x : 0, y = h.stick ? h.stick.y : 0, horiz = Math.abs(x) > Math.abs(y), v = horiz ? x : y;
     if (Math.abs(v) < 0.3){ h.stickArmed = true; continue; }
-    if (!can || !h.stickArmed || Math.abs(v) < 0.75) continue;
+    if (!can){ h.stickArmed = false; continue; }  // held since a set or round (a push to skip, a palm on the floor): let go first
+    if (!h.stickArmed || Math.abs(v) < 0.75) continue;
     h.stickArmed = false;                       // one step per push
     if (!horiz){
       const vol = clamp(+(opt('volume') + (v < 0 ? 0.1 : -0.1)).toFixed(1), 0, 1);   // stick up reads negative
@@ -3691,10 +3744,10 @@ function buildHall(){
     for (const y of [0.11, 6.95]){ const b = new THREE.Mesh(cap, mat.gold); b.position.set(x, y, z); g.add(b); }
   }
   const lintel = new THREE.Mesh(new THREE.TorusGeometry(R, 0.22, 8, 96), mat.gold); lintel.rotation.x = Math.PI / 2; lintel.position.y = 7.15; g.add(lintel);
-  g.add(new THREE.Mesh(new THREE.SphereGeometry(R + 4, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), mat.hallDome));
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(R + 4, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.08, 1, 1.08), mat.hallDome));      // wide enough to clear the Proctors' hoods
   // the Proctors' gallery: a ledge behind the columns, a rail, and twelve cloaked figures looking down
   const at = (a, r, y, gm) => gm.translate(Math.sin(a) * r, y, Math.cos(a) * r), ledge = 4.35, turn = (m) => { m.rotation.x = -Math.PI / 2; m.position.y = ledge; return m; };
-  g.add(turn(new THREE.Mesh(new THREE.RingGeometry(8.5, 10.3, 72), mat.gallery)), new THREE.Mesh(new THREE.CylinderGeometry(8.5, 8.7, 0.5, 72, 1, true).translate(0, ledge - 0.25, 0), mat.gallery));
+  g.add(turn(new THREE.Mesh(new THREE.RingGeometry(8.5, 10.9, 72), mat.gallery)), new THREE.Mesh(new THREE.CylinderGeometry(8.5, 8.7, 0.5, 72, 1, true).translate(0, ledge - 0.25, 0), mat.gallery));
   g.add(new THREE.Mesh(mergeGeo([...[[0.02, 0.05], [-0.5, 0.05], [0.92, 0.035]].map(([y, q]) => new THREE.TorusGeometry(8.52, q, 6, 72).rotateX(Math.PI / 2).translate(0, ledge + y, 0)), ...Array.from({ length:72 }, (_, i) => at(i / 72 * 6.2832, 8.52, ledge + 0.46, new THREE.CylinderGeometry(0.022, 0.03, 0.9, 5)))]), mat.gold));
   const cloak = sculpt([{ e:[0, 1.68, 0], r:[0.1, 0.13, 0.11] }, { a:[0, 1.5, -0.02], b:[0, 1.74, -0.03], ra:0.13, rb:0.1, k:0.05 }, { a:[-0.17, 1.42, 0], b:[0.17, 1.42, 0], ra:0.1, rb:0.1, k:0.08 }, { a:[0, 1.3, 0], b:[0, 0.15, 0], ra:0.2, rb:0.3, k:0.1 }, { a:[-0.24, 1.36, 0.02], b:[-0.08, 1.05, 0.22], ra:0.08, rb:0.07, k:0.05 }, { a:[0.24, 1.36, 0.02], b:[0.08, 1.05, 0.22], ra:0.08, rb:0.07, k:0.05 }], 0.075);
   g.add(instances(cloak, mat.proctor, Array.from({ length:12 }, (_, i) => { const a = i / 12 * 6.2832 + 0.05 * Math.sin(i * 4); return { x:Math.sin(a) * 9.15, y:ledge, z:Math.cos(a) * 9.15, ry:a + Math.PI + 0.2 * Math.sin(i * 7), s:1.06 + 0.07 * Math.sin(i * 3) }; })));
@@ -5843,8 +5896,10 @@ const W8 = (() => {
   // what the first assault left behind: spears standing in the snow and half-buried shields
   const left = scatter(26, 4.2, 15, H8, t => ({ ...t, a:Math.random() * 6.3, l:rnd(0.12, 0.5), k:rnd(0.75, 1.1) })).filter(t => t.z < 2 && Math.abs(t.x) > 1.6);
   const stood = (gm, t) => gm.rotateZ(t.l).rotateY(t.a).translate(t.x, t.y, t.z);
+  // each shield leans near a spear, on its own bit of snow, clear of the other spears and the rocks
+  const shields = left.filter((_, i) => i % 3 === 0).flatMap(t => { for (let i = 0; i < 12; i++){ const a = t.a + i * 0.5236, x = t.x + 0.8 * Math.cos(a), z = t.z + 0.8 * Math.sin(a); if (left.every(q => Math.hypot(q.x - x, q.z - z) > 0.7) && boulders.every(q => Math.hypot(q.x - x, q.z - z) > 0.5 + 1.1 * q.s)) return [{ a:t.a, x, z, y:H8(x, z) }]; } return []; });
   low.add(new THREE.Mesh(mergeGeo(left.map(t => stood(new THREE.CylinderGeometry(0.018, 0.022, 2.1 * t.k, 6).translate(0, 0.9 * t.k, 0), t))), mat.bark),
-    new THREE.Mesh(mergeGeo([...left.map(t => stood(new THREE.ConeGeometry(0.045, 0.3, 4).translate(0, 2.05 * t.k, 0), t)), ...left.filter((_, i) => i % 3 === 0).flatMap(t => [new THREE.CylinderGeometry(0.42, 0.42, 0.04, 20), new THREE.SphereGeometry(0.12, 10, 6), new THREE.TorusGeometry(0.42, 0.03, 6, 24).rotateX(Math.PI / 2)].map(q => q.rotateZ(1.05).rotateY(t.a + 1).translate(t.x + 0.6, t.y + 0.16, t.z + 0.4)))]), mat.steel));
+    new THREE.Mesh(mergeGeo([...left.map(t => stood(new THREE.ConeGeometry(0.045, 0.3, 4).translate(0, 2.05 * t.k, 0), t)), ...shields.flatMap(t => [new THREE.CylinderGeometry(0.42, 0.42, 0.04, 20), new THREE.SphereGeometry(0.12, 10, 6), new THREE.TorusGeometry(0.42, 0.03, 6, 24).rotateX(Math.PI / 2)].map(q => q.rotateZ(1.05).rotateY(t.a + 1).translate(t.x, t.y + 0.1, t.z)))]), mat.steel));
   const wisp = cloud(26, mat.wisp, (i, p) => { p[i * 3] = rnd(-22, 22); p[i * 3 + 1] = rnd(0.2, 1.6); p[i * 3 + 2] = -rnd(7, 19); }, true); low.add(wisp);
   const fall = cloud(2600, mat.sleet, (i, p) => { p[i * 3] = rnd(-12, 12); p[i * 3 + 1] = rnd(0, 9); p[i * 3 + 2] = rnd(-12, 12); }); low.add(fall);
 
@@ -6444,9 +6499,9 @@ const ACTS = {
     enough:(g) => g.kind === 'test' ? !!g.act2.testRec : g.phase.kind === 'unwrap',      // already saved: leaving now isn't leaving early
     step:step2, hud:hud2, finish:finish2, results:results2, trigger:trigger2, pose:pose2, autopilot:(dt) => autopilot2(dt),
     jarvis:(r) => r.kind === 'test'
-      ? { what:'Carving test', hard:true, line:r.test ? `Carving test · ${r.test.pushups} push-ups · plank ${mmss(r.test.plankSec)} · wall-sit ${mmss(r.test.wallSec)}` : 'Carving test' }
+      ? { what:'Carving test', hard:true, line:r.test ? ['Carving test', ...TESTS.filter(k => r.test[k] != null).map(k => k === 'pushups' ? `${r.test[k]} push-ups` : `${TEST_NAME[k]} ${mmss(r.test[k])}`)].join(' · ') : 'Carving test' }
       : { what:'Carving session', hard:true, line:`Carving session · push-ups ${r.pushupSets.join('/') || '–'} · ${r.minutes} min` },
-    done:(r) => ({ main:!r.completed ? 'ENDED EARLY' : r.preview ? 'PREVIEW COMPLETE' : 'SESSION SAVED', sub:'' })
+    done:(r) => ({ main:r.nothing ? 'ALL SKIPPED · NOT SAVED' : !r.completed ? 'ENDED EARLY' : r.preview ? 'PREVIEW COMPLETE' : 'SESSION SAVED', sub:'' })
   },
   3: {
     name:'The Testing', nav:'Act 3', at:{ book:1, ch:17 }, section:'act3', bpm:TEST_BPM,
@@ -6505,7 +6560,7 @@ function newGame(src, act = 1, kind = null, preview = false){
     plan:null,
     pi:0, phase:null, t:0, clock:0, H:1.7, rootSet:false,
     quota:0, laurelPts:0, hazards:[], next:{}, nextChop:0, chop:null, chopSide:1, nextPractice:0,
-    msg:{ text:'', color:'#f6eadf', t:0, prio:0 }, act2:{ sets:[], test:{} }, rep:null, cs,
+    msg:{ text:'', color:'#f6eadf', t:0, prio:0 }, act2:{ sets:[], test:{}, skipped:[] }, rep:null, cs,
     act_:0, squatDown:false, squeezeT:0, paused:false, over:false,
     avg8:null, cap:null, overCap:false,
     rateMult:mode === 'easy' ? 1.5 : 1, travelMult:mode === 'easy' ? 1.2 : 1, baseRate:mode === 'easy' ? 1.5 : 1, baseTravel:mode === 'easy' ? 1.2 : 1,
@@ -8006,13 +8061,16 @@ function carveCap(g){
 }
 function sigilPhase(){
   const g = game;
+  if (emptyAct2(g)){                                  // everything skipped: say so and finish, no sigils and no swings
+    g.plan.length = g.pi + 1; g.phase.dur = Math.min(g.phase.dur, 5);
+    setMsg('ALL SKIPPED · NOTHING SAVED', '#45d3cb', 6, 3); refreshSigils(1); return;
+  }
   if (g.kind === 'test'){
-    const c = loadCarv(), prev = c.tests[c.tests.length - 1], t = g.act2.test;
-    const rec = { date:localDate(new Date()), ts:Date.now(), pushups:t.pushups || 0, plankSec:t.plankSec || 0, wallSec:t.wallSec || 0 };
+    const c = loadCarv(), prev = c.tests[c.tests.length - 1], t = g.act2.test, was = lastTests(c.tests);
+    const rec = { date:localDate(new Date()), ts:Date.now(), pushups:t.pushups ?? null, plankSec:t.plankSec ?? null, wallSec:t.wallSec ?? null };
     rec.kind = prev ? 'retest' : 'baseline';
-    rec.improved = !!prev && (rec.pushups > prev.pushups || rec.plankSec > prev.plankSec || rec.wallSec > prev.wallSec);
-    rec.beat = prev ? ['pushups', 'plankSec', 'wallSec'].filter(k => rec[k] > prev[k]) : [];
-    g.act2.testRec = rec; g.act2.prev = prev || null;
+    rec.beat = TESTS.filter(k => rec[k] != null && was[k] != null && rec[k] > was[k]); rec.improved = rec.beat.length > 0;      // a first number has nothing to beat
+    g.act2.testRec = rec; g.act2.prev = prev ? was : null;
     if (!g.noSave){ c.tests.push(rec); g.saved = saveCarv(c); g.sigils = computeRank().sigils; }
     if (rec.improved && !g.noSave){
       setMsg('NEW SIGIL · CARVING STAGE COMPLETE', '#ffcf5a', 6, 3); sfx.sigil();
@@ -8065,7 +8123,7 @@ function hudText(){
 }
 function testSummary(){
   const t = game.act2.test;
-  return `${t.pushups ?? 0} PUSH-UPS · ${mmss(t.plankSec ?? 0)} · ${mmss(t.wallSec ?? 0)}`;
+  return `${t.pushups ?? '–'} PUSH-UPS · ${testVal('plankSec', t.plankSec)} · ${testVal('wallSec', t.wallSec)}`;
 }
 
 function drawHud(){
@@ -8178,6 +8236,7 @@ function buildCarvRecord(completed){
     week:g.cs.started ? g.cs.week : null, block:g.cs.started ? g.cs.block : null,
     pushupSets:sets.filter(s => s.move === 'pushup').map(s => s.reps), pushupTarget:(g.plan.find(p => p.move === 'pushup') || {}).target,
     goblet:sum('goblet'), gobletGood:sum('goblet', 'good'), lunges:sum('lunge'), marcySets:sets.filter(s => s.confirmed).length,
+    skipped:leftOut(g), nothing:g.phase.kind === 'sigil' && emptyAct2(g),
     test:g.act2.testRec || null, prev:g.act2.prev || null
   };
 }
@@ -8195,7 +8254,7 @@ function finish(completed){
   lastResult = { rec:g.result, saved:g.saved, tuning:g.tuning };
   g.phase = { kind:'done', name:'Done' };
   g.doneAt = g.clock;
-  if (completed && !left){ sfx.horn(); const u = g.result && g.result.duel; coach.seq([!u ? 'done' : u.theirs == null ? 'passit' : u.total > u.theirs ? 'youwin' : u.total < u.theirs ? 'theywin' : 'draw']); } else coach.clear();
+  if (completed && !left && !g.result.nothing){ sfx.horn(); const u = g.result && g.result.duel; coach.seq([!u ? 'done' : u.theirs == null ? 'passit' : u.total > u.theirs ? 'youwin' : u.total < u.theirs ? 'theywin' : 'draw']); } else coach.clear();
   drawHud();
   if (g.src !== 'xr') setTimeout(() => { if (game === g) exitPlay(); }, completed ? 1500 : 0);
 }
@@ -8258,21 +8317,22 @@ function renderCarving(){
   const s = carvStatus(), rx = s.rx;
   $('cWeek').textContent = s.started ? Math.min(8, s.week) : '–';
   $('cStage').textContent = `${s.stage}/4`;
-  $('cMax').textContent = s.started ? s.latest.pushups : '–';
+  $('cMax').textContent = s.started ? testVal('pushups', s.latest.pushups) : '–';
   $('cRetest').textContent = !s.started ? '–' : s.due ? 'Due' : shortDate(s.nextRetest);
   $('cIntro').textContent = !s.started
     ? 'Start with the baseline test in the headset (max push-ups, plank, wall-sit), then log a 100-swing test and a 1-mile run below. Week 1 starts that day.'
     : s.finished ? 'Eight weeks are done. Take a final retest to close out the Carving.'
     : s.due ? `Retest is due. Beat any of your three numbers to complete Carving stage ${Math.min(4, s.stage + 1)}.`
+    : rx.max == null ? `Block ${s.block} of 4: push-up sets of 10 until a retest sets your max. Next retest ${shortDate(s.nextRetest)}.`
     : `Block ${s.block} of 4: push-up sets at ${Math.round(rx.pct * 100)}% of your ${rx.max} max. Next retest ${shortDate(s.nextRetest)}.`;
   const items = [
-    ['Push-ups', s.started ? `2 sets of ${rx.pushups} (${Math.round(rx.pct * 100)}% of ${rx.max})` : '2 sets at 50% of your max'],
-    ['Goblet squats', '2 × 10 with the 20 lb dumbbell, 3 seconds down'],
+    ['Push-ups', !s.started ? '2 sets at 50% of your max' : rx.max == null ? `2 sets of ${rx.pushups}` : `2 sets of ${rx.pushups} (${Math.round(rx.pct * 100)}% of ${rx.max})`, 'gearBoard'],
+    ['Goblet squats', '2 × 10 with the 20 lb dumbbell, 3 seconds down', 'gearBell'],
     ['Reverse lunges', '1 × 12, alternating legs'],
-    ['Marcy rows and chest press', '1 × 12 and 1 × 10'],
+    ['Marcy rows and chest press', '1 × 12 and 1 × 10', 'gearMarcy'],
     ['Swings, headset off', rx.swings]
   ];
-  $('cRx').innerHTML = items.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('');
+  $('cRx').innerHTML = items.map(([a, b, k]) => `<li><b>${esc(a)}</b><span>${k && !opt(k) ? 'Left out today' : esc(b)}</span></li>`).join('');
   $('cAR').disabled = !s.started || !xrAR; $('cVR').disabled = !s.started || !xrVR;
   $('tAR').disabled = !xrAR; $('tVR').disabled = !xrVR;
   $('tAR').textContent = !s.started ? 'Baseline test · mixed reality' : s.due ? 'Retest (due) · mixed reality' : 'Retest · mixed reality';
@@ -8680,7 +8740,7 @@ function prewarm(){
   pgeo.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1], 4));
   const dots = new THREE.BufferGeometry(); dots.setAttribute('position', pgeo.attributes.position);   // plain particles have no texture coordinates; with them it's a different shader
   const mgeo = geo.clone(); mgeo.setAttribute('color', new THREE.Float32BufferAttribute(new Array(16).fill(1), 4));   // the hand streaks: meshes with 4-component colors
-  for (const m of [...Object.values(mat), getDuckLabel().mat])
+  for (const m of [...Object.values(mat).flat(), getDuckLabel().mat])
     box.add(m.isSpriteMaterial ? new THREE.Sprite(m) : m.isPointsMaterial ? new THREE.Points(m.vertexColors ? pgeo : dots, m) : new THREE.Mesh(m === mat.trail ? mgeo : geo, m));
   // instanced plants and rocks, lines and the cue tag use shaders of their own; the stand-ins borrow the real geometry, so nothing is uploaded
   const seen = new Set(), known = new Set(Object.values(mat));
