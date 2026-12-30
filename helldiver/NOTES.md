@@ -190,7 +190,7 @@ Drills:
 - `strike`: punch lights at chest and face height; a hit at ≥2.6 m/s (× reach scale) is full credit, a soft touch 30%.
 - `chop`: the Reaping Dance; a hand to the high light, then touch the low light on the other side at >1.8 m/s within 1.5 s.
 - `twist`: hands within 25 cm of each other, their midpoint to the left light, then the right. Points at the end: turns against `dur / 1.8` (`dur / 3` easy).
-- `pax`: the boss. Attacks every 0.9–1.7 s after a 0.9 s tell: axe sweep at head height (duck under 0.86H as it passes), overhead chop (be ≥18 cm to the side when it lands; he aims until 0.25 s before), grab (both hands forward at >1.6 m/s). A save opens his chest for 1.4 s; a punch there at >1.6 m/s is a counter. 10 counters and he yields, which ends the round early. Each attack is worth 3 points: 1 for the save, 2 more for the counter.
+- `pax`: the boss. Attacks every 0.9–1.7 s after a 0.9 s tell: axe sweep at head height (duck under 0.86H as it passes), overhead chop (be ≥18 cm to the side when it lands; he aims until 0.25 s before), grab (both hands forward at >1.6 m/s). A save starts a combo (see "Boss combos"). At no health he yields, which ends the round early. Each attack is worth 3 points: 1 for the save, 2 shared over the combo.
 - `breathe`: in 4 s (arms above shoulder height in the second half), out 6 s (arms down below chest).
 - `bow`: a deer at ±9–34° and 4.5 m. Front hand ≥0.42 m from the head and within 15° of the deer, back hand within 27 cm of the head; held steady (front hand under 0.35 m/s) for 2.5 s, it looses. 9 s or the deer bolts.
 - `stalk`: creep to the lit tile and back with your head below 0.92H; smoothed head speed over 0.6 m/s snaps a twig.
@@ -264,7 +264,7 @@ The finale of book 1: about 12 minutes, hard day, 126 bpm. Built on the drill ki
 **Drills:**
 - `fly`: a ring every ~1.95 s (at least 1.05 s) takes 3.2 s to arrive. Three lanes, 0.42 m apart (× `spaceK` × reach scale, at least 0.7), at 0.99H (gold) or 0.74H (teal); never the same spot twice. Your head within 0.6 of a lane's width (− 3% per level) of the centre counts, so a ring is always narrower than the step to the next lane; a near miss (× 1.25) earns 40%. Below Level 6 (`lv` 2) the lane only changes by one.
 - `shield`: a bolt lands on one light, or two (34%), 1.45 s after it's fired; a hand must be there as it lands. Five clean blocks charge a push: both hands moving away from you at >1.6 m/s (× reach scale; `pushing`, also used for Pax's shove) stuns a Proctor (2 points).
-- `jupiter`: hits needed = seconds / 9 (17 in the full act). Razor (duck under 0.86H), bolts (both hands on the two lights), dive (≥ 26 cm out of the lane; he aims until 0.4 s before). A save opens his chest for 1.4 s. He gains the dive at two thirds, and at one third Sevro joins: two attacks in a row, then a 25% longer opening. Each attack is worth 3 points. He yields; nobody dies.
+- `jupiter`: Razor (duck under 0.86H), bolts (both hands on the two lights), dive (≥ 26 cm out of the lane; he aims until 0.4 s before). A save starts a combo (see "Boss combos"). He gains the dive at two thirds, and at one third Sevro joins: two attacks in a row, then a combo one light longer. Each attack is worth 3 points. He yields; nobody dies.
 - The windows never get shorter than 1.05 s (bolts, dive) or 1.1 s (his chest), so there's time to hear the call.
 
 **Tested:** full-length bot runs at 1.0, 1.05, 1.7 and 2.0 m eye height and at Levels 1, 4 and 10; a player who stands still (about 50 of 1,000 points) and one who drifts off a third of the time (789 points, Jupiter beaten in 127 s; a perfect player needs about 75 s); a mix with all three drills; both headset modes in the IWER emulator with no errors; and that at chapters 36 and 43 nothing about Act 8 shows. Not yet on a real headset: check the ring spacing, whether the veil is comfortable, and how close Jupiter feels.
@@ -571,6 +571,49 @@ Adam played again: good overall, but the scorebug was too far in the corner to r
 **Scorebug.** 18° left and 10° up (was 27° and 16°), nearly solid, larger small print. Looking toward it no longer pushes it away: it waits for up to 12° of head turn and drifts back after about 1.5 s. The board stands to the right and 15% smaller in the headset (`BOARD`, `besideBug`), and lower beside a giant (`SIDE.y`), so they don't overlap. When something you must hit or block is behind it, it turns see-through (`bugCovers`). A new drill with new kinds of targets has to be added there.
 
 **Tested:** full-length bot runs of every act, the mix and the baseline test, and views from an emulated Quest 3 in every act. Not tested: how it reads in a real headset.
+
+## Boss combos, punch power and reactions (Dec 29, 2026)
+
+Pax and Jupiter used to take one punch to the chest per opening, all punches equal. Now both share `comboOpen` / `comboStep` / `bossHit` / `bossRock` (just above `DRILL`).
+
+**Combo.** After a save he stumbles into reach and 2 to 4 lights show on him (level below 0: 2, 0–2: 3, 3 up: 4; one more in his last third, never over 4). `SPOT` holds the places in his own coordinates, so the lights follow him as he rocks. Always the chest first, because the recorded coach says "Hit his chest!". Bright = now, dim = next. About 1.6 s for the first, 1.05 s for each one after. Either hand counts, but a hand already on the next light has to come back for it.
+
+**Power.** Damage = your punch speed ÷ your usual speed (`g.dk.pow`, learned from every solid punch, the strike drill included), kept between 0.7 and 1.6. So a child and an adult have the same fight. Under 1.6 m/s (scaled for size) is a tap: 0.35 damage, half the points, "Harder". Finishing the combo adds 0.5 per solid punch in it. His health is seconds × 0.125 (Pax) or 0.11 (Jupiter) × combo length.
+
+**Reactions.** He rocks on a spring, away from the punch and by how hard it was; a big hit (1.25 × usual) or a finisher also stops him for 0.075 s. Only he stops, never the view. His armor cracks as health drops (`addRim(..., crack)`, texture `plateCracks`). Jupiter has his own `mat.jupArmor` so the Proctors watching don't crack.
+
+**Tested.** Bot at levels −3, 0, 3 and 6 and eye heights 1.05–1.95 m: solid combos win in about 35–45 s of the 100. Taps alone at adult size, or only the first punch each time, don't win. Emulated Quest 3 with straight-armed punches at 1.7 m and 1.15 m: every light reached (this found the rib lights 19 cm out of reach, since fixed). Acts 5 and 8 run 7:00 or so for the bot. Not tested: how it feels in a real headset, or its smoothness there.
+
+## Outside review fixes (Gemini Antigravity, Dec 29, 2026)
+
+Review of `a851f0e`, 14 findings (GR-01 to GR-14), each checked against the code first.
+
+- **Board** (GR-01, GR-05): Act 1's board tilt had slipped into a comment. `boardFit` brings a board that would sit inside a real wall or ceiling toward your eyes and shrinks it to match, so it looks the same. In Act 8 in mixed reality the board stays high for the rings and shields (it used to stand in the left lane under a normal ceiling); only giants, and ceilings under 30 cm above your eyes, put it at your side. In the hunt it hangs above the antlers for short players too.
+- **Scorebug** (GR-02, GR-03): after a long look it goes all the way home. It also turns see-through for the deer's antlers, Act 8's rings, the Pit Queen's head, ore, and the bosses' weapons while they attack.
+- **8:00** (GR-04): `borrow` takes recounts of your height and a boss who falls in the last seconds out of the cool-down (out of the long rests in the baseline test, now 32 s).
+- **Records** (GR-06, GR-07): bests that are counts only compare runs of the same `SCORE_V`. Damaged numbers in storage are skipped (`bestOf`, `loadHist`, `loadCarv`).
+- **Page and rests** (GR-09, GR-10): the Act 1 timeline and Act 2 sets match the 8-minute plans; Act 2's 15 s rests are 12 s.
+- **Pacing** (GR-11): Polemides gaps are 0.8 s, so the warm-up fits three patterns. `breathK` stretches a breath so whole breaths fill the time. Pax's health already scaled with time (boss combos).
+- **Draft** (GR-12): "BACK TO CENTRE" when you've drifted 30 cm forward; he waits up to 3 s. **Suit** (GR-13): rings in the air are cleared when it goes down.
+- **Speed** (GR-08, GR-14): detailed pines only within 9 m and ahead; Act 6 went from about 142,000 to 118,000 triangles per eye. The best-run check runs four times a second.
+- **Not true**: GR-08's sky mipmaps. They were already off in three.js r170 (checked live).
+- **Found on the way**: a random pine could hide the deer in Act 6. The clearing ahead is now kept free to 7.5 m.
+
+Tested with full bot runs of every act and the emulated Quest 3 in small, low rooms and at eye heights 1.1–1.9 m. Not tested on a real headset.
+
+## Second Gemini review (Dec 29, 2026)
+
+Review of the uncommitted boss combos and first-review fixes. All seven findings were real.
+
+- **Draft**: "BACK TO CENTRE" could hold his jabs forever if you stayed forward (a slip in the GR-12 fix). `D.until` now caps the wait once per jab.
+- **Combo scoring**: putting a boss down early in a combo earns the full 3 points. The streak goes up once per solid punch and only then (`dkPts(…, own)`): not for taps, not for a combo that ran out.
+- **Arm-waving**: `SOFT` is 2.0 m/s (was 1.6) and `learnPunch` never goes below 2.2, both scaled by `a3k`. In bot fights with perfect saves, 1.95 m/s loses to Pax and 2.1 wins; a child 1.05 m at the eyes loses at 1.25 and wins at 1.45.
+- **Reach**: mid-combo a hit rocks him less, and the lights follow only 0.05 rad of it. Under a low ceiling Jupiter opens higher. Worst light distance from the shoulder is now 0.86 m at 1.7 m eye height (reach with `HIT_R` is about 0.93).
+- **Low, tight rooms**: `sideAt` goes through `boardFit` too. A high board under a low ceiling shrinks upward instead of dropping over the rings, and moves to your side when the ceiling is under 35 cm above your eyes. Act 2's board stays under the ceiling.
+- **Crack texture**: same pixels, three times faster (nearest cells only), and made while you're on the page instead of on an act's first frame.
+- **Damaged records**: a Draft pick of null no longer shows as #0. Time trials without a time and swing tests without a time or bell are skipped.
+
+Tested with full bot runs of every act, bot fights at fixed punch speeds, and the emulated Quest 3. Not tested on a real headset; `SOFT` is the number to tune if real punches read as taps ("HARDER").
 
 ## How it was tested
 

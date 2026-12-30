@@ -314,7 +314,7 @@ h3{font-size:24px;margin:22px 0 8px}
     <button id="x5Desk">Preview</button>
   </div>
   <div class="btns"><button id="x5Quick" class="ghost" disabled>Quick try · 3 min · not saved</button></div>
-  <p class="note">About 8 minutes of power. Two rounds: punch the night-raid lights hard (speed counts), the Reaping Dance (both hands high, then a fast cut down across your body), and Kravat blade turns with your hands together. Then Pax: duck his axe, slip his overhead chop, shove off his grab, and hit his chest when his guard opens. Counts as a hard day.</p>
+  <p class="note">About 8 minutes of power. Two rounds: punch the night-raid lights hard (speed counts), the Reaping Dance (both hands high, then a fast cut down across your body), and Kravat blade turns with your hands together. Then Pax: duck his axe, slip his overhead chop, shove off his grab, and land the combo of lights when his guard opens. Counts as a hard day.</p>
 </section>
 
 <section id="act6">
@@ -368,7 +368,7 @@ h3{font-size:24px;margin:22px 0 8px}
     <button id="x8Desk">Preview</button>
   </div>
   <div class="btns"><button id="x8Quick" class="ghost" disabled>Quick try · 3 min · not saved</button></div>
-  <p class="note">About 8 minutes, the finale of book 1, with a bit of everything. On the ground: march south, rush the gates, take the ramparts, then cut and climb your way over the wall. Then you leave the ground: step and squat to fly through rings, and shield yourself from pulse bolts with a hand on each light. It ends with Proctor Jupiter: duck his razor, block his bolts, step out of his dive, then hit his chest. Counts as a hard day.</p>
+  <p class="note">About 8 minutes, the finale of book 1, with a bit of everything. On the ground: march south, rush the gates, take the ramparts, then cut and climb your way over the wall. Then you leave the ground: step and squat to fly through rings, and shield yourself from pulse bolts with a hand on each light. It ends with Proctor Jupiter: duck his razor, block his bolts, step out of his dive, then land the combo of lights on him. Counts as a hard day.</p>
 </section>
 
 <style>
@@ -473,11 +473,11 @@ textarea{width:100%;min-height:120px;background:var(--bg2);color:var(--ink);bord
 <section id="how">
   <h2>How a full shift runs</h2>
   <div class="tl">
-    <div><span>Lift down</span><i style="width:11%;background:#7a3a22"></i><b>3:00</b></div>
-    <div><span>The shift</span><i style="width:61%"></i><b>17:00</b></div>
-    <div><span>Laurel push</span><i style="width:11%;background:var(--amber)"></i><b>3:00</b></div>
-    <div><span>Break the chains</span><i style="width:6%;background:#e07a3a"></i><b>~1:30</b></div>
-    <div><span>Lift up</span><i style="width:11%;background:#5c4a44"></i><b>3:00</b></div>
+    <div><span>Lift down</span><i style="width:5%;background:#7a3a22"></i><b>0:20</b></div>
+    <div><span>The shift</span><i style="width:70%"></i><b>5:32</b></div>
+    <div><span>Laurel push</span><i style="width:9%;background:var(--amber)"></i><b>0:40</b></div>
+    <div><span>Break the chains</span><i style="width:11%;background:#e07a3a"></i><b>~0:50</b></div>
+    <div><span>Lift up</span><i style="width:5%;background:#5c4a44"></i><b>0:24</b></div>
   </div>
   <p class="note">The shift is 6 rounds: 40 seconds of work, then 12 seconds to breathe. Rounds go through the four hazards one at a time, round 5 mixes them, and round 6 is a 60-second fight with the Pit Queen. Hits build your quota and your streak, and a streak multiplies your points. Misses cost points and drain your suit. The box at the top left of your view always shows the time left, your quota, your streak and your suit.</p>
   <div class="moves">
@@ -609,11 +609,11 @@ function carvingPlan(rx, preview){
   const R = preview ? 1 : 2;
   for (let r = 1; r <= R; r++){
     const sets = [
-      { move:'pushup', target:preview ? 4 : rx.pushups, setup:8, max:75, rest:15 },
-      { move:'goblet', target:preview ? 3 : 10, setup:8, max:90, rest:15 },
+      { move:'pushup', target:preview ? 4 : rx.pushups, setup:8, max:75, rest:BREAK_S },
+      { move:'goblet', target:preview ? 3 : 10, setup:8, max:90, rest:BREAK_S },
       { move:'lunge', target:preview ? 4 : 12, setup:5, max:70, rest:12 },
       { move:'row', target:12, setup:8, max:90, rest:12 },
-      { move:'press', target:10, setup:5, max:90, rest:15 }
+      { move:'press', target:10, setup:5, max:90, rest:BREAK_S }
     ].slice(0, r === 1 ? 5 : 2);      // the second round is push-ups and goblet squats only, to fit the 8 minutes
     sets.forEach((s, i) => {
       p.push({ kind:'set', name:`Round ${r}/${R}`, ...s });
@@ -628,13 +628,16 @@ function testPlan(preview){
   return [
     { kind:'calib', name:'Calibrate', dur:5 }, { kind:'table', name:'Warm-up', dur:preview ? 12 : WARM_S },
     { kind:'test', move:'pushup_max', name:'Test 1/3', setup:10, max:90 },
-    { kind:'rest', name:'Rest', dur:preview ? 4 : 35 },
+    { kind:'rest', name:'Rest', dur:preview ? 4 : 32 },
     { kind:'test', move:'plank', name:'Test 2/3', setup:10, max:120 },
-    { kind:'rest', name:'Rest', dur:preview ? 4 : 35 },
+    { kind:'rest', name:'Rest', dur:preview ? 4 : 32 },
     { kind:'test', move:'wallsit', name:'Test 3/3', setup:15, max:120 },
     { kind:'sigil', name:'Results', dur:preview ? 5 : 15 }
   ];
 }
+
+// Time that ran over (counting your height again, a boss who falls in the last seconds) comes out of the cool-down, so an act never passes 8:00.
+function borrow(g, sec){ const c = g.plan.find((p, i) => i > g.pi && p.kind === 'cool') || g.plan.find((p, i) => i > g.pi && p.kind === 'rest' && p.dur > 20); if (c && sec > 0) c.dur = Math.max(6, c.dur - sec); }
 
 /* ---- the act's own clock, for the scorebug ---- */
 // how long a phase takes at most
@@ -1028,13 +1031,38 @@ function roundedBox(w, h, d, r, seg = 4){
   return smoothNormals(g);
 }
 // Rim light: a warm glow on edges facing away from you, so snakes read against dark rock and real rooms.
-function addRim(m, hex, k){
+// Broken plate, tileable: red = the crack lines (edges between shards), green = how soon each bit breaks.
+const plateCracks = () => {
+  const N = 256, C = 5, d = new Uint8Array(N * N * 4), P = [], rnd = (i) => { const v = Math.sin(i * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); }, wrap = (v) => v - Math.round(v), T = Math.PI * 2;
+  for (let i = 0; i < C * C; i++) P.push([(i % C + 0.1 + 0.8 * rnd(i)) / C, (Math.floor(i / C) + 0.1 + 0.8 * rnd(i + 99)) / C]);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+    const u = x / N, v = y / N, a = u + 0.012 * Math.sin(T * (5 * v + 2 * u)) + 0.006 * Math.sin(T * (13 * v - 3 * u)), b = v + 0.012 * Math.sin(T * (4 * u - 3 * v)) + 0.006 * Math.sin(T * (11 * u + 2 * v));
+    let f1 = 9, f2 = 9; const ci = Math.floor(a * C), cj = Math.floor(b * C);
+    for (let j = cj - 1; j < cj + 2; j++) for (let i = ci - 1; i < ci + 2; i++){ const q = P[(j + C) % C * C + (i + C) % C], dx = wrap(a - q[0]), dy = wrap(b - q[1]), e = dx * dx + dy * dy; if (e < f1){ f2 = f1; f1 = e; } else if (e < f2) f2 = e; }
+    f1 = Math.sqrt(f1); f2 = Math.sqrt(f2);
+    const o = (y * N + x) * 4; d[o] = 255 * clamp(1 - (f2 - f1) / 0.02, 0, 1); d[o + 1] = 255 * clamp(0.5 + 0.3 * Math.sin(T * (u + 0.2)) * Math.cos(T * v) + 0.2 * Math.sin(T * (2 * v - u)), 0, 1); d[o + 3] = 255;
+  }
+  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+};
+let plateTex = null; setTimeout(() => { plateTex ??= plateCracks(); }, 1500);      // while you're on the page, not on an act's first frame
+// crack: a glow color for cracks that spread over the plate as m.userData.crack goes 0 → 1 (the bosses' armor)
+function addRim(m, hex, k, crack = null){
+  if (crack != null) m.userData.crack = { value:0 };
   m.onBeforeCompile = (sh) => {
     sh.uniforms.rimColor = { value:new THREE.Color(hex).multiplyScalar(k) };
     sh.fragmentShader = 'uniform vec3 rimColor;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
       '#include <emissivemap_fragment>\n totalEmissiveRadiance += rimColor * pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 3.0);');
+    if (crack == null) return;
+    sh.uniforms.crack = m.userData.crack; sh.uniforms.crackMap = { value:plateTex ??= plateCracks() }; sh.uniforms.crackColor = { value:new THREE.Color(crack) };
+    sh.vertexShader = 'varying vec3 vCrack; varying vec3 vCrackN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCrack = position; vCrackN = normal;');
+    sh.fragmentShader = 'uniform float crack; uniform sampler2D crackMap; uniform vec3 crackColor; varying vec3 vCrack; varying vec3 vCrackN;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+      if (crack > 0.01){ vec3 cn = abs(vCrackN), cp = vCrack * 1.5, cx = dFdx(cp), cy = dFdy(cp); bool sd = cn.x > cn.z && cn.x > cn.y, tp = !sd && cn.y > cn.z;   // seen flat on, whichever way the plate faces
+        vec2 cu = sd ? cp.zy : tp ? cp.xz : cp.xy; vec4 ct = texture2DGradEXT(crackMap, cu, sd ? cx.zy : tp ? cx.xz : cx.xy, sd ? cy.zy : tp ? cy.xz : cy.xy);
+        float cr = ct.r * smoothstep(ct.g - 0.12, ct.g + 0.12, crack * 1.12);
+        diffuseColor.rgb *= 1.0 - 0.8 * smoothstep(0.02, 0.3, cr); totalEmissiveRadiance += crackColor * smoothstep(0.35, 0.95, cr) * (0.5 + crack); }`);
   };
-  m.customProgramCacheKey = () => 'rim';
+  m.customProgramCacheKey = () => crack == null ? 'rim' : 'rimcrack';
   return m;
 }
 // Smooth 3D value noise for sculpting geometry (rock faces, boulders, the shaft).
@@ -1424,7 +1452,8 @@ function stepBodies(pool, dt, collide){
   }
 }
 function drawBodies(pool){
-  const L = pool.list = pool.list.filter(b => b.fade < 1);
+  if (pool.list.some(b => b.fade >= 1)) pool.list = pool.list.filter(b => b.fade < 1);
+  const L = pool.list;
   for (let i = 0; i < L.length; i++) pool.mesh.setMatrixAt(i, M4.compose(L[i].p, L[i].q, _s.setScalar(L[i].hidden ? 0 : L[i].s * (1 - L[i].fade))));
   pool.mesh.count = L.length;
   pool.mesh.instanceMatrix.needsUpdate = true;
@@ -1662,7 +1691,7 @@ function stepFx(dt){
     for (const f of flung) stepFlung(f, h);
     stepChain(h);
   }
-  flung = flung.filter(f => { if (f.age < f.life) return true; endFlung(f); return false; });
+  if (flung.length) flung = flung.filter(f => { if (f.age < f.life) return true; endFlung(f); return false; });
 }
 function drawFx(dt){
   stepShocks(dt || 0.016); feelTick(dt || 0.016); if (game) hallTick(dt || 0.016, game.clock);
@@ -2060,7 +2089,7 @@ const sfx = {
   twang(p){ const d = audio.at(p); tone(196, 0.45, 'triangle', 0.22, 165, d); tone(392, 0.2, 'sawtooth', 0.05, 330, d); swell(0.3, 2600, 900, 0.1, 0.1, d); },
   thunk(p){ const d = audio.at(p); tone(170, 0.12, 'triangle', 0.3, 70, d); noiseHit(0.04, 0.2, 900, 'lowpass', d); },
   wood(p){ const d = audio.at(p); tone(210, 0.1, 'triangle', 0.28, 120, d); tone(340, 0.06, 'square', 0.06, 200, d); noiseHit(0.05, 0.16, 1400, 'lowpass', d); },
-  breath(inward){ if (inward) swell(4, 420, 1300, 0.07, 0.85, audio.sfx, 0.8); else swell(6, 1200, 320, 0.08, 0.2, audio.sfx, 0.8); },
+  breath(inward, f = 1){ if (inward) swell(4 * f, 420, 1300, 0.07, 0.85, audio.sfx, 0.8); else swell(6 * f, 1200, 320, 0.08, 0.2, audio.sfx, 0.8); },
   sigil(){ [0, 4, 7, 12].forEach((s, i) => tone(midi(74 + s), 0.6, 'triangle', 0.09, 0, audio.sfx, (audio.ctx?.currentTime || 0) + i * 0.09)); }
 };
 
@@ -2851,9 +2880,28 @@ const hud = panel(1.5, 0.75, 1024, 512); playRoot.add(hud.mesh);
 })();
 const floorHud = panel(0.72, 0.36, 512, 256); floorHud.mesh.rotation.order = 'YXZ'; floorHud.mesh.visible = false; playRoot.add(floorHud.mesh);
 // In the headset the board stands a little right of center and smaller, so the scorebug fits beside it instead of on top of it.
-const BOARD = { x:0.3, k:0.85, ry:-0.17 };
+const BOARD = { x:0.34, k:0.85, ry:-0.17 };
 const besideBug = () => !!game && game.src === 'xr';
 function placeBoard(z){ const b = besideBug(); hud.mesh.position.set(b ? BOARD.x : 0, 1.75, z); hud.mesh.rotation.set(0, b ? BOARD.ry : 0, 0); hud.mesh.scale.setScalar(b ? BOARD.k : 1); }
+const _h0 = new THREE.Vector3(), head0 = (H) => _h0.set(0, H, 0);
+// Mixed reality: a board that would sit inside your real wall or ceiling comes toward your eyes and shrinks by the same amount,
+// so it looks just as big and in the same place. pos is moved; done(f) gets the shrink.
+function boardFit(eye, pos, k, ry, done){
+  if (!game || !mrOn()) return;
+  const top = mrFx.ceilY() - 0.04, w = 0.8 * k, h = 0.425 * k; let f = 1;
+  if (pos.y + h > top) f = Math.min(f, (top - eye.y) / (pos.y + h - eye.y));
+  for (const c of roomCols){
+    if (c.type !== 'v') continue;
+    const e = (eye.x - c.c.x) * c.n.x + (eye.z - c.c.z) * c.n.z - 0.05; if (e < 0.1) continue;      // 5 cm clear of the wall
+    for (const s of [-1, 1]){
+      const x = pos.x + s * w * Math.cos(ry), z = pos.z - s * w * Math.sin(ry), d = (x - c.c.x) * c.n.x + (z - c.c.z) * c.n.z - 0.05; if (d >= 0) continue;
+      const t = e / (e - d), u = (lerp(eye.x, x, t) - c.c.x) * c.u.x + (lerp(eye.z, z, t) - c.c.z) * c.u.z, y = lerp(eye.y, pos.y, t);
+      if (u > c.u0 - 0.1 && u < c.u1 + 0.1 && y + h > c.y0 && y - h < c.y1) f = Math.min(f, t);
+    }
+  }
+  if (f >= 1) return;
+  f = Math.max(f, 0.35); pos.sub(eye).multiplyScalar(f).add(eye); done(f);
+}
 function placeHud1(dist){
   let d = Math.min(clamp(dist - 0.5, 1.6, 2.45), dist - 0.3), k = 1;   // always in front of your wall
   const H = game ? game.H : 1.7;
@@ -2864,12 +2912,16 @@ function placeHud1(dist){
     const ceil = mrFx.ceilY();
     d = Math.min(1.6, dist - 0.3);
     const bottom = H + (PORTAL_Y + PORTAL_R - H) * d / dist + 0.03;
-    k = clamp((ceil - 0.04 - bottom) / 0.75, 0.35, 1);
+    k = (ceil - 0.04 - bottom) / 0.75;
+    if (k < 0.35){ const a = sideAt(); hud.mesh.scale.setScalar(a.k); hud.mesh.position.set(a.x, a.y, a.z); hud.mesh.rotation.set(0, a.ry, 0); return; }      // no room above the breach: beside it
+    k = Math.min(k, 1);
     y = bottom + 0.375 * k;
   }
   const b = besideBug();
   hud.mesh.scale.setScalar(k * (b ? BOARD.k : 1));
-  hud.mesh.position.set(b ? Math.max(0, 0.8 * k * BOARD.k - 0.19 * d) : 0, y, -d);      // only as far right as the scorebug needs hud.mesh.rotation.set(0.24, b ? BOARD.ry : 0, 0);
+  hud.mesh.position.set(b ? Math.max(0, 0.8 * k * BOARD.k - 0.19 * d) : 0, y, -d);      // only as far right as the scorebug needs
+  hud.mesh.rotation.set(0.24, b ? BOARD.ry : 0, 0);
+  boardFit(head0(H), hud.mesh.position, hud.mesh.scale.x, hud.mesh.rotation.y, (f) => hud.mesh.scale.multiplyScalar(f));
 }
 placeHud1(3.0);
 
@@ -2888,7 +2940,8 @@ function placeBug(dt){
   else {
     // Turn your head toward it and it waits for you instead of running away: up to 12° left and 6° up. Keep facing that way and it drifts back to its place.
     const e = _bugE.setFromQuaternion(_bugQ.copy(BUG.q).invert().multiply(head.quat), 'YXZ'), y = clamp(e.y, 0, 0.21), p = clamp(e.x, 0, 0.1);
-    BUG.lean = y > 0.05 || p > 0.04 ? BUG.lean + dt * (y > 0.2 ? 4 : 1) : 0;      // a real turn, not a glance: let go sooner
+    // Once it starts back it goes all the way: lean only resets when it hasn't started, or when it's home.
+    if (BUG.lean > 1.5 ? y < 0.008 && p < 0.008 : y <= 0.05 && p <= 0.04) BUG.lean = 0; else BUG.lean += dt * (y > 0.2 ? 4 : 1);      // a real turn, not a glance: let go sooner
     const k = clamp(2 - BUG.lean / 1.5, 0, 1);
     _bugQ.setFromEuler(_bugE.set(p * k, y * k, 0, 'YXZ')).invert().premultiply(head.quat);
     BUG.q.slerp(_bugQ, 1 - Math.exp(-dt * 10));
@@ -2898,15 +2951,16 @@ function placeBug(dt){
 }
 // Is something you have to hit or block behind the scorebug? Then it turns see-through until that's gone.
 const _bugP = new THREE.Vector3();
+const armed = (g) => !!g.dk.S && (g.dk.S.st === 'tell' || g.dk.S.st === 'strike');
 function bugCovers(g){
-  const hit = (o) => {      // where it is as seen from your head, against the panel's edges (18° left, 10° up, 7° each way) plus 3°
-    const v = o.getWorldPosition(_bugP).sub(head.world).applyQuaternion(_bugQ); if (v.z > -0.1) return false;
+  const hit = (o) => at(o.getWorldPosition(_bugP)), at = (w) => {      // where it is as seen from your head, against the panel's edges (18° left, 10° up, 7° each way) plus 3°
+    const v = w.sub(head.world).applyQuaternion(_bugQ); if (v.z > -0.1) return false;
     const x = Math.atan2(v.x, -v.z) * 57.3, y = Math.atan2(v.y, Math.hypot(v.x, v.z)) * 57.3; return x > -28 && x < -8 && y > 0 && y < 20;
   };
   _bugQ.copy(BUG.q).invert();
   if (g.a3) return A3.orbs.some(o => o.o.visible && o.lit && hit(o.o)) || (A3.fist.visible && hit(A3.fist));
-  if (g.dk) return KIT.orbs.some(o => o.o.visible && hit(o.o)) || KIT.bolts.some(b => b.visible && hit(b)) || KIT.grab.some(b => b.visible && hit(b)) || (KIT.deer.visible && hit(KIT.deer.children[2]));
-  return g.hazards.some(z => z.type === 'strike' && !z.dead && hit(z.headG)) || (!!g.boss && !!g.boss.globs && g.boss.globs.some(b => hit(b.m)));
+  if (g.dk) return KIT.orbs.some(o => o.o.visible && hit(o.o)) || KIT.bolts.some(b => b.visible && hit(b)) || KIT.grab.some(b => b.visible && hit(b)) || (KIT.deer.visible && at(KIT.deer.localToWorld(_bugP.set(0, 1.75, -0.55)))) || KIT.rings.some(R => R.on && hit(R.g)) || (KIT.axe.visible && armed(g) && hit(KIT.axe)) || (KIT.razor.visible && armed(g) && hit(KIT.razor));
+  return g.hazards.some(z => z.type === 'strike' && !z.dead && hit(z.headG)) || (!!g.boss && ((!!g.boss.globs && g.boss.globs.some(b => hit(b.m))) || hit(g.boss.headG))) || (!!g.chop && hit(g.chop.stage ? g.chop.nLo : g.chop.nHi));
 }
 function drawBug(){
   const g = game; if (!g || g.over) return;
@@ -3050,13 +3104,13 @@ function headYaw(){
 
 /* ================= storage ================= */
 function loadHist(){
-  try { const a = JSON.parse(localStorage.getItem(pk('history')) || '[]'); return dated(a); } catch (e) { return []; }
+  try { const a = JSON.parse(localStorage.getItem(pk('history')) || '[]'); return dated(a).map(r => ({ ...r, quota:num(r.quota), effort:r.effort == null ? r.effort : num(r.effort), accuracy:Number.isFinite(r.accuracy) ? r.accuracy : null })); } catch (e) { return []; }
 }
 function saveHist(a){
   try { localStorage.setItem(pk('history'), JSON.stringify(a)); return true; } catch (e) { return false; }
 }
 function loadCarv(){
-  const c = readObj(pk('carving')); return { tests:dated(c.tests).map(t => ({ ...t, pushups:num(t.pushups), plankSec:num(t.plankSec), wallSec:num(t.wallSec) })), sessions:dated(c.sessions), logs:dated(c.logs) };
+  const c = readObj(pk('carving')); return { tests:dated(c.tests).map(t => ({ ...t, pushups:num(t.pushups), plankSec:num(t.plankSec), wallSec:num(t.wallSec) })), sessions:dated(c.sessions), logs:dated(c.logs).map(l => { const o = { ...l }; for (const k of ['lb', 'sec', 'bell', 'mi', 'min']) if (o[k] != null && !Number.isFinite(o[k])){ if (typeof o[k] === 'string' && +o[k] > 0) o[k] = +o[k]; else delete o[k]; } return o; }).filter(l => l.type === 'weight' ? l.lb > 0 : l.type === 'tt' ? l.sec > 0 : l.type === 'swing_test' ? l.sec > 0 && l.bell > 0 : true) };
 }
 function saveCarv(c){ try { localStorage.setItem(pk('carving'), JSON.stringify(c)); return true; } catch (e) { return false; } }
 const loadOpts = () => readObj(pk('options'));
@@ -3562,7 +3616,7 @@ function a3Phase(g, ph){
   if (ph.kind === 'rest') setMsg('PROCTOR REVIEW · SHAKE IT OUT', '#45d3cb', 2, 1);
   if (ph.kind === 'cool') setMsg('THE TESTING IS OVER · WALK IT OUT', '#45d3cb', 2.5, 1);
   if (ph.kind === 'warm'){
-    a.pol = { stage:'gap', t:2, L:3, seq:[], i:0, ax:head.local.x, az:head.local.z };
+    a.pol = { stage:'gap', t:0.8, L:3, seq:[], i:0, ax:head.local.x, az:head.local.z };
     POL.forEach(([x, y], i) => { const o = A3.orbs[i]; o.o.position.set(a.pol.ax + x * k, y * g.H, a.pol.az - 0.42 * k); o.o.visible = true; o.ring.visible = false; orbSet(o, 0x45d3cb, 0.25); });
     setMsg('WATCH THE PATTERN · THEN COPY IT', '#45d3cb', 3, 2);
   }
@@ -3609,7 +3663,7 @@ function polStep(g, dt){
       s.polOk++; s.polN++; P.i++; P.t = 3.2; a3Hit(game);
       orbSet(o, 0xffc040, 1); burst(o.o.position, 0xffc040, 8);
       tone(midi(POL_NOTE[i]), 0.25, 'triangle', 0.13, 0, audio.at(o.o.position)); buzz(o.near[0] ? 0 : 1, 0.3, 30);
-      if (P.i >= P.L){ s.polPhr++; P.L = Math.min(7, P.L + 1); P.stage = 'gap'; P.t = 1.4; sfx.good(); setMsg(`PATTERN ${s.polPhr} · NEXT IS LONGER`, '#45d3cb', 1.4, 0); }
+      if (P.i >= P.L){ s.polPhr++; P.L = Math.min(7, P.L + 1); P.stage = 'gap'; P.t = 0.8; sfx.good(); setMsg(`PATTERN ${s.polPhr} · NEXT IS LONGER`, '#45d3cb', 1.4, 0); }
     } else { polFail(P, o); }
     return;
   }
@@ -3730,7 +3784,10 @@ function draftStep(g, dt){
   if (D.st === 'counter') cueTag('STEP IN', '#45d3cb', 0, 1.22 * cs, cz);
   if (D.st === 'idle'){
     fitchRest(g, D.side, Math.min(1, dt * 6));
-    if (D.t >= D.next){ D.st = 'wind'; D.t = 0; D.side = Math.random() < 0.5 ? -1 : 1; D.W = 0.85 * g.travelMult; tone(220, D.W, 'sawtooth', 0.05, 440, audio.at(A3.fist.position)); }
+    // each kick takes you a step forward: back to the middle before he winds up again (he waits up to 3 s)
+    if (head.local.z < -0.3 && D.t < (D.until ??= D.next + 3)){ if (!D.back && D.t > 0.2){ D.back = true; tileLight(4, 0x45d3cb, 0.8); setMsg('BACK TO CENTRE', '#45d3cb', 1.2, 1); } }
+    else if (D.back){ D.back = false; tilesIdle(); D.next = Math.max(D.next, D.t + 0.4); }
+    else if (D.t >= D.next){ D.st = 'wind'; D.t = 0; D.until = null; D.side = Math.random() < 0.5 ? -1 : 1; D.W = 0.85 * g.travelMult; tone(220, D.W, 'sawtooth', 0.05, 440, audio.at(A3.fist.position)); }
   } else if (D.st === 'wind'){
     fitchShoulder(g, D.side, A3.arm.position);
     PV.copy(A3.arm.position).add(SV.set(D.side * 0.12, 0.02, -0.18));
@@ -3874,7 +3931,7 @@ function finish3(g, completed){
 function results3(rec, saved){
   let v;
   $('rTitle').textContent = !rec.completed ? 'The Testing ended early' : rec.kind === 'quick' ? 'Quick test complete' : rec.preview ? 'Testing preview complete' : 'The Testing complete';
-  const best = rec.best == null ? null : Math.max(rec.best, rec.completed && rec.kind === 'full' && !rec.preview ? rec.score : 0);
+  const now = rec.completed && rec.kind === 'full' && !rec.preview ? rec.score : null, best = rec.best == null ? now : Math.max(rec.best, now ?? 0);
   setResultCells([[rec.completed ? fmt(rec.score) : '–', 'Admissions score'], [rec.completed ? `#${rec.pick}` : '–', 'Draft pick'], [rec.reflexMs == null ? '–' : `${rec.reflexMs} ms`, 'Reflex, average'], [best == null ? '–' : fmt(best), 'Your best score']]);
   if (!rec.completed) v = 'Not saved. The Testing counts once you finish the cool-down.';
   else if (rec.kind === 'quick') v = 'Quick tests aren’t saved. Pick the full Testing when you’re ready for a score.';
@@ -3929,14 +3986,14 @@ function autopilot3(){
 
 function renderAct3(){
   const d = loadAct(3, A3_EMPTY), runs = d.runs, best = bestRun(runs);
-  const ms = runs.map(r => r.reflexMs).filter(x => x != null);
+  const ms = runs.map(r => r.reflexMs).filter(Number.isFinite);
   $('x3Best').textContent = fmt(best);
-  $('x3Pick').textContent = runs.length ? `#${Math.min(...runs.map(r => r.pick))}` : '–';
+  const pick = bestOf(sameLen(runs), r => r.pick > 0 ? -r.pick : null); $('x3Pick').textContent = pick == null ? '–' : `#${-pick}`;
   $('x3Ms').textContent = ms.length ? `${Math.min(...ms)} ms` : '–';
   $('x3Lvl').textContent = (d.lvl || 0) + 1;
   const last = runs[runs.length - 1];
   $('x3Intro').textContent = !last ? 'The Institute’s admissions: about 8 minutes of reflex, footwork and slow-squat work, with a streak bonus on your score. How cleanly you do it sets your Draft pick.'
-    : `Last run ${shortDate(last.date)}: ${fmt(last.score)}, Draft pick #${last.pick}. ${runs.length} run${runs.length === 1 ? '' : 's'} so far.`;
+    : `Last run ${shortDate(last.date)}: ${fmt(last.score)}${Number.isFinite(last.pick) ? `, Draft pick #${last.pick}` : ''}. ${runs.length} run${runs.length === 1 ? '' : 's'} so far.`;
   $('x3AR').disabled = !xrAR; $('x3Quick').disabled = !(xrAR || xrVR); $('x3VR').disabled = !xrVR;
 }
 
@@ -4042,10 +4099,10 @@ const bothAt = (p, r) => hands.some(h => h.valid) && hands.every(h => !h.valid |
 // A streak multiplies what a try earns, and a clean miss (nothing earned of a whole try) also costs half of what it was worth
 // and ends the streak. The levels and the duel judge by s.e alone, so both only touch the score.
 const DK_MISS = 0.5;
-const dkPts = (g, ph, e, p, sum = false) => {      // sum: a drill's total handed in at its end, not one try
+const dkPts = (g, ph, e, p, sum = false, own = false) => {      // sum: a drill's total handed in at its end, not one try; own: the drill counts its own streak
   const s = dks(g, ph), miss = !sum && p >= 1 && e === 0;
   if (miss && handsBlind()){ blindMsg(); return; }
-  if (!miss && !sum && p >= 1 && e >= p / 2) streakUp(g);
+  if (!miss && !sum && !own && p >= 1 && e >= p / 2) streakUp(g);
   const lvE = e * (1 + LV_BONUS * (g.dk.lv || 0)), x = sum ? g.dk.S.x || 1 : streakX(g);   // a total uses the average streak it was done on
   s.e += e; s.p += p; s.ce = (s.ce || 0) + lvE; s.be = (s.be || 0) + lvE * x - (miss ? DK_MISS * p : 0);
   if (miss) streakEnd(g, p >= 3);
@@ -4076,6 +4133,77 @@ function dkAdapt(D, tally){
 
 /* Each drill: init() → its counters; start(g, ph, S) → phase state; step(g, dt, ph, S); hud(g, ph, S) → [main, sub];
    auto(g, ph, S) the test bot; row(st) → result rows. */
+/* ---- a boss's opening (Pax, Jupiter): the combo ----
+   A save knocks him off balance: he stumbles into your reach and 2 to 4 lights show on him, always the chest first (that's
+   what the coach calls), one bright and the next one dim. A punch takes health by how hard it is for you: 1 is your usual
+   punch (g.dk.pow, learned as you go), so a child and an adult have the same fight. Landing the whole combo adds a bonus for its solid punches. */
+const SPOT = { chest:[0, 1.24, 0.24], head:[0, 1.64, 0.18], ribL:[-0.15, 1.12, 0.28], ribR:[0.15, 1.12, 0.28] };
+const OPEN_LEAN = 0.2, OPEN_SAG = 0.2, SOFT = 2, BIG = 1.25, HIT_R = 0.18;
+const comboLen = (g, last) => clamp(((g.dk.lv || 0) < 0 ? 2 : (g.dk.lv || 0) < 3 ? 3 : 4) + (last ? 1 : 0), 2, 4);
+const comboHp = (g, ph, per) => Math.max(6, Math.round(ph.dur * per * comboLen(g)));
+// a breath is 4 in and 6 out, stretched a little so whole breaths fill the time
+const breathK = (ph) => (ph.dur - 0.3) / (10 * Math.max(1, Math.floor(ph.dur / 10)));
+const usualPunch = (g) => g.dk.pow || 2.6 * a3k(g);
+const learnPunch = (g, v) => { g.dk.pow = lerp(usualPunch(g), clamp(v, 2.2 * a3k(g), 9), 0.3); };
+const bossBar = (S) => { const n = clamp(Math.ceil(10 * S.hp / S.max), 0, 10); return '■'.repeat(n) + '□'.repeat(10 - n); };
+// where he stumbles to: his chest about an arm's length in front of you
+const stumbleZ = (g, sc, z0) => clamp(head.local.z - 0.67 * a3k(g) - 0.48 * sc, z0 - 0.1, z0 + 0.55);
+function comboOpen(g, S, last){
+  const c = ['chest'], n = comboLen(g, last);
+  while (c.length < n){ const pool = Object.keys(SPOT).filter(k => k !== c[c.length - 1] && c.filter(x => x === k).length < (k === 'chest' ? 2 : 1)); c.push(pool[Math.floor(Math.random() * pool.length)]); }
+  S.combo = c; S.i = S.solid = 0; S.left = S.T = Math.max(1.25, 1.6 * g.travelMult * lvl(g, -0.05)); KIT.orbs.forEach(orbOff);
+}
+// one frame of it. Returns 'down' when his health is gone, 'end' when the combo is done or he recovers, else null.
+function comboStep(g, dt, ph, S, P){
+  const st = dks(g, ph), k = a3k(g), n = S.combo.length;
+  S.left -= dt; P.position.z += (S.combo[S.i][0] === 'r' ? 0.07 : 0) * Math.min(1, dt * 8); // ribs are lower, so he hangs a little closer for them
+  const U = P.userData, rx = P.rotation.x; P.rotation.x = U.lean + Math.max(U.kp.x, -0.05); P.updateMatrix();      // when a punch rocks him back, the next light stays in reach
+  for (let i = S.i; i < Math.min(n, S.i + 2); i++){
+    const o = KIT.orbs[i], now = i === S.i;
+    if (!o.on) orbAt(i, 0, -5, 0, now ? 0xffc040 : 0x45d3cb, now ? 1 : 0.3);
+    o.o.position.fromArray(SPOT[S.combo[i]]).applyMatrix4(P.matrix);
+    if (now){ o.ring.visible = true; o.ring.scale.setScalar(1 + 0.8 * clamp(S.left / S.T, 0, 1)); o.ring.lookAt(head.world); }
+  }
+  P.rotation.x = rx; P.updateMatrix();
+  const o = KIT.orbs[S.i], hi = touched(o, o.o.position, HIT_R);
+  const end = (why) => { KIT.orbs.forEach(orbOff); const got = S.i; dkPts(g, ph, S.hp <= 0 ? 3 : 1 + (got + S.solid) / n, 3, false, true);      // a light tap earns half of a solid punch; putting him down earns it all
+     if (why) setMsg(why, got === n ? '#ffc040' : '#ff9a3a', 1, 1); return S.hp <= 0 ? 'down' : 'end'; };
+  if (hi >= 0){
+    const v = hands[hi].speed, soft = v < SOFT * k, x = v / usualPunch(g), big = !soft && x >= BIG, last = S.i === n - 1;
+    if (!soft) S.solid++;
+    const dmg = (soft ? 0.35 : clamp(x, 0.7, 1.6)) + (last ? 0.5 * S.solid : 0);
+    if (!soft) learnPunch(g, v);
+    st.counters++; st.top = Math.max(st.top || 0, v); if (last) st.combos++;
+    S.hp -= dmg; S.i++; if (!soft) streakUp(g);                       // one for each solid punch, and only those
+    WP.copy(o.o.position); orbOff(o);
+    bossHit(P, S, S.combo[S.i - 1], hands[hi], soft ? 0.35 : clamp(x, 0.7, 1.6) + (last ? 0.4 : 0), big || last, !last && S.hp > 0);
+    burst(WP, 0xffc040, soft ? 6 : big || last ? 34 : 20); if (!soft) shock(WP, 0xffd36b, big || last ? 1.6 : 0.8);
+    if (soft) sfx.thud(WP); else { sfx.hit(clamp(v, 2, 8), WP); if (big || last) noiseHit(0.22, 0.26, 900, 'lowpass', audio.at(WP)); }
+    buzz(hi, soft ? 0.3 : big || last ? 1 : 0.75, soft ? 40 : big || last ? 130 : 80);
+    if ((g.msg.prio || 0) < 3) g.msg.t = 0;      // the call to hit is answered: make way for how it went
+    if (S.hp <= 0) return end();
+    if (last) return end(`FULL COMBO · ${n} HITS`);
+    setMsg(soft ? 'HARDER' : big ? 'BIG HIT' : `${S.i} OF ${n}`, soft ? '#ff9a3a' : '#ffb84d', 0.6, soft ? 1 : 0);
+    const nx = KIT.orbs[S.i]; orbSet(nx, 0xffc040, 1); hands.forEach((h, j) => { nx.near[j] = h.valid && h.local.distanceTo(nx.o.position) < HIT_R; });   // a hand already there has to come back for it
+    S.left = S.T = Math.max(0.8, 1.05 * g.travelMult * lvl(g, -0.05));
+  } else if (S.left <= 0) return end(S.i ? `${S.i} OF ${n} · FINISH THE COMBO` : 'COUNTER FASTER');
+  return null;
+}
+// He takes a punch: rocked back, twisted away from the side it came from, and the big ones stop him dead for a blink (only him: your view never freezes).
+function bossHit(P, S, spot, h, pow, big, more){      // more: another light is coming, so he doesn't go far
+  const U = P.userData, side = spot === 'ribL' ? -1 : spot === 'ribR' ? 1 : 0, vx = clamp((h.peakVel.x || 0) / 5, -1, 1);
+  U.kv.x -= (spot === 'head' ? 3.4 : side ? 1.2 : 2.3) * (more ? Math.min(pow, 1) : pow); U.kv.y += (vx * 2.2 - side * 1.4) * pow; U.kv.z -= (vx * 1.2 - side * 1.6) * pow;
+  U.flash = Math.min(1.3, pow); if (big) S.freeze = 0.075;
+}
+const crackBoss = (m, S, dt) => { const u = m.userData.crack, to = S.max ? clamp(1 - S.hp / S.max, 0, 1) : 0; u.value += (to - u.value) * Math.min(1, dt * 5); };
+// the spring he rocks on. lean: how far he leans toward you on his own
+function bossRock(P, dt, lean, down){
+  const U = P.userData, d = Math.min(dt, 0.034);
+  U.kv.addScaledVector(U.kp, -150 * d).multiplyScalar(Math.max(0, 1 - 11 * d)); U.kp.addScaledVector(U.kv, d);
+  U.lean += (lean - U.lean) * Math.min(1, dt * 8); P.rotation.y = U.kp.y; P.rotation.z = U.kp.z; if (!down) P.rotation.x = U.lean + U.kp.x;
+}
+const bossFresh = (P, m) => { const U = P.userData; U.kp.set(0, 0, 0); U.kv.set(0, 0, 0); U.lean = U.flash = 0; P.rotation.set(0, 0, 0); m.userData.crack.value = 0; };
+
 const DRILL = {
   // ---- run / march in place: count arm pumps; the cadence should stay in the band ----
   pump:{   // an arm swing is 9 cm for an adult, less for a child
@@ -4244,7 +4372,7 @@ const DRILL = {
       if (hi >= 0){
         const v = hands[hi].speed; st.n++;
         tune.note('strike', v, thr, { ok:v >= thr });
-        if (v >= thr){ st.ok++; st.sp.push(v); dkPts(g, ph, 1, 1); burst(o.o.position, 0xffc040, 18); shock(o.o.position, 0xffd36b, 0.8); sfx.hit(v, o.o.position); buzz(hi, 0.8, 70); setMsg(`${v.toFixed(1)} M/S`, '#ffb84d', 0.6, 0); }
+        if (v >= thr){ learnPunch(g, v); st.ok++; st.sp.push(v); dkPts(g, ph, 1, 1); burst(o.o.position, 0xffc040, 18); shock(o.o.position, 0xffd36b, 0.8); sfx.hit(v, o.o.position); buzz(hi, 0.8, 70); setMsg(`${v.toFixed(1)} M/S`, '#ffb84d', 0.6, 0); }
         else { st.soft++; dkPts(g, ph, 0.3, 1); sfx.thud(o.o.position); buzz(hi, 0.3, 40); setMsg('HARDER', '#ff9a3a', 0.6, 1); }
         orbOff(o); S.cur = null; S.gap = 0.3 + Math.random() * 0.3;
       } else if (o.t > o.W){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); orbOff(o); S.cur = null; S.gap = 0.4; }
@@ -4306,17 +4434,18 @@ const DRILL = {
 
   // ---- boss: Pax. He sweeps his axe (duck), chops overhead (slip), grabs (shove him off); each save opens his guard for a counter ----
   pax:{
-    init:() => ({ e:0, p:0, att:0, def:0, counters:0, won:false }),
-    start(g, ph){ const s = clamp(g.H / 1.6, 0.7, 1.15) * 1.2; KIT.pax.position.set(0, 0, -1.6 + 0.85 * (1 - a3k(g))); KIT.pax.rotation.set(0, 0, 0); KIT.pax.scale.setScalar(s); KIT.pax.visible = true; paxAxeRest(); mat.holo.uniforms.color.value.setHex(0xa02a18); setMsg('PAX AU TELEMANUS', '#ff5a2a', 2.5, 2); sfx.roar(KIT.pax.position); return { st:'idle', t:0, next:2.5, hp:10, aim:new THREE.Vector3(), from:new THREE.Vector3() }; },
+    init:() => ({ e:0, p:0, att:0, def:0, counters:0, combos:0, top:0, won:false }),
+    start(g, ph){ const s = clamp(g.H / 1.6, 0.7, 1.15) * 1.2; KIT.pax.position.set(0, 0, -1.6 + 0.85 * (1 - a3k(g))); bossFresh(KIT.pax, mat.paxPlate); KIT.pax.scale.setScalar(s); KIT.pax.visible = true; paxAxeRest(); mat.holo.uniforms.color.value.setHex(0xa02a18); setMsg('PAX AU TELEMANUS', '#ff5a2a', 2.5, 2); sfx.roar(KIT.pax.position); const hp = comboHp(g, ph, 0.125); return { st:'idle', t:0, next:2.5, hp, max:hp, z0:KIT.pax.position.z, oz:0, aim:new THREE.Vector3(), from:new THREE.Vector3() }; },
     step(g, dt, ph, S){
-      const st = dks(g, ph), H = g.H, sc = KIT.pax.scale.x, chest = PV.set(0, 1.2 * sc, KIT.pax.position.z + 0.25 * sc);
+      const st = dks(g, ph), H = g.H, sc = KIT.pax.scale.x;
+      if (S.freeze > 0){ S.freeze -= dt; return; }
       S.t += dt;
+      if (S.st !== 'down'){ const P = KIT.pax.position, open = S.st === 'open', u = Math.min(1, dt * 8); P.z += ((open ? S.oz : S.z0) - P.z) * u; P.y += ((open ? -OPEN_SAG * sc : 0) - P.y) * u; }
       const fail = (txt) => { dkPts(g, ph, 0, 3); emit(sparks, head.local, 0xff3020, 14, 2, 1, 0.4); sfx.thud(head.local); both([0.8, 150]); setMsg(txt, '#ff3b2f', 1.1, 2); S.st = 'recover'; S.t = 0; KIT.sweep.visible = false; KIT.grab.forEach(m => { m.visible = false; }); };
-      const save = (txt) => { st.def++; S.st = 'open'; S.t = 0; S.W = 1.4 * g.travelMult * lvl(g, -0.05); sfx.good(); setMsg(txt + ' · HIT HIS CHEST', '#45d3cb', 1.2, 2); KIT.sweep.visible = false; KIT.grab.forEach(m => { m.visible = false; }); orbAt(0, chest.x, chest.y, chest.z + 0.1, 0xffc040); KIT.orbs[0].ring.visible = true; };
+      const save = (txt) => { st.def++; S.st = 'open'; S.t = 0; S.oz = stumbleZ(g, sc, S.z0); sfx.good(); setMsg(txt + ' · HIT HIS CHEST', '#45d3cb', 1.2, 2); KIT.sweep.visible = false; KIT.grab.forEach(m => { m.visible = false; }); comboOpen(g, S, S.hp <= S.max / 3); };
       if (S.st === 'idle' || S.st === 'recover' || S.st === 'open') paxAxeRest();
       paxPose(g, S, dt);
       if (S.st === 'tell' || S.st === 'strike') cueTag({ sweep:'DUCK', chop:'SLIP', grab:'SHOVE' }[S.att], '#ff7a3a', 0, 1.27 * sc, KIT.pax.position.z + 0.42);
-      if (S.st === 'open') cueTag('HIT', '#ffc040', 0, 0.98 * sc, KIT.pax.position.z + 0.42);
       if (S.st === 'idle'){
         if (S.t > S.next){ S.att = ['sweep', 'chop', 'grab'][Math.floor(Math.random() * 3)]; S.st = 'tell'; S.t = 0; st.att++; S.W = 0.9 * g.travelMult * lvl(g, -0.06); if (S.att === 'grab') S.W = Math.max(S.W, 0.8);   // time to see it and shove
          
@@ -4346,45 +4475,40 @@ const DRILL = {
         }
         if (S.att === 'grab') return fail('HE HAS YOU · SHOVE HARDER');
       } else if (S.st === 'open'){
-        const o = KIT.orbs[0]; o.ring.scale.setScalar(1 + 1.5 * Math.max(0, 1 - S.t / S.W)); o.ring.lookAt(head.world);
-        const hi = touched(o, o.o.position, 0.16);
-        if (hi >= 0 && hands[hi].speed > 1.6 * a3k(g)){
-          st.counters++; S.hp--; dkPts(g, ph, 3, 3); orbOff(o);
-          KIT.pax.userData.flash = 1; burst(o.o.position, 0xffc040, 22); shock(o.o.position, 0xffd36b, 1); sfx.hit(4, o.o.position); buzz(hi, 1, 90);
-          if (S.hp <= 0){ st.won = true; S.st = 'down'; S.t = 0; sfx.roar(KIT.pax.position); setMsg('PAX YIELDS', '#ffb84d', 4, 3); g.t = ph.dur - 4; return; }
-          setMsg(`COUNTER · ${S.hp} TO GO`, '#ffb84d', 0.9, 1); S.st = 'recover'; S.t = 0;
-        } else if (S.t > S.W){ dkPts(g, ph, 1, 3); orbOff(KIT.orbs[0]); S.st = 'recover'; S.t = 0; setMsg('COUNTER FASTER', '#ff9a3a', 0.8, 1); }
+        const e = comboStep(g, dt, ph, S, KIT.pax); if (!e) return;
+        if (e === 'down'){ st.won = true; S.st = 'down'; S.t = 0; KIT.pax.position.z = S.oz; sfx.roar(KIT.pax.position); setMsg('PAX YIELDS', '#ffb84d', 4, 3); borrow(g, g.t - (ph.dur - 4)); g.t = ph.dur - 4; return; }
+        S.st = 'recover'; S.t = 0;
       } else if (S.st === 'recover'){
         if (S.t > 0.7){ S.st = 'idle'; S.t = 0; S.next = (0.9 + Math.random() * 0.8) * g.travelMult; }
-      } else if (S.st === 'down'){ const u = sstep(S.t, 0, 1.4); KIT.pax.position.y = -0.42 * u * sc; KIT.pax.rotation.x = 0.35 * u; KIT.axe.position.set(0.55 * sc, 0.05, KIT.pax.position.z + 0.3); KIT.axe.rotation.set(0, 0, -Math.PI / 2 * u); }   // he drops to a knee and bows his head
+      } else if (S.st === 'down'){ const u = sstep(S.t, 0, 1.4); KIT.pax.position.y = -lerp(OPEN_SAG, 0.42, u) * sc; KIT.pax.rotation.x = lerp(OPEN_LEAN, 0.35, u); KIT.axe.position.set(0.55 * sc, 0.05, KIT.pax.position.z + 0.3); KIT.axe.rotation.set(0, 0, -Math.PI / 2 * u); }   // he drops to a knee and bows his head
     },
-    finish(){ KIT.pax.position.y = 0; KIT.pax.rotation.x = 0; mat.paxPlate.emissiveIntensity = 0; },
-    hud:(g, ph, S) => [{ idle:'WATCH HIS AXE', tell:{ sweep:'DUCK', chop:'SLIP', grab:'SHOVE' }[S.att], strike:{ sweep:'DUCK', chop:'SLIP', grab:'SHOVE' }[S.att], open:'HIT HIS CHEST', recover:'RESET', down:'PAX YIELDS' }[S.st], `Pax ${'■'.repeat(Math.max(0, S.hp))}${'□'.repeat(10 - Math.max(0, S.hp))} · saves ${dks(g, ph).def}/${dks(g, ph).att}`],
+    finish(){ KIT.pax.position.y = 0; bossFresh(KIT.pax, mat.paxPlate); mat.paxPlate.emissiveIntensity = 0; },
+    hud:(g, ph, S) => [{ idle:'WATCH HIS AXE', tell:{ sweep:'DUCK', chop:'SLIP', grab:'SHOVE' }[S.att], strike:{ sweep:'DUCK', chop:'SLIP', grab:'SHOVE' }[S.att], open:'HIT THE LIGHTS', recover:'RESET', down:'PAX YIELDS' }[S.st], `Pax ${bossBar(S)} · saves ${dks(g, ph).def}/${dks(g, ph).att}`],
     auto(g, ph, S){
       sim.vy = 2.5; sim.headT.y = g.H; sim.headT.x = 0;
       if (S.st === 'tell' && S.att === 'sweep' && S.t > S.W - 0.4) sim.headT.y = 0.75 * g.H;
       if (S.st === 'strike' && S.att === 'sweep') sim.headT.y = 0.75 * g.H;
       if ((S.st === 'tell' && S.att === 'chop' && S.t > S.W - 0.2) || (S.st === 'strike' && S.att === 'chop')) sim.headT.x = 0.35;
       if (S.st === 'tell' && S.att === 'grab' && S.t > 0.3){ const f = Math.floor(g.clock * 4) % 2; for (let i = 0; i < 2; i++) sim.handT[i].set(sim.head.x + (i ? 0.2 : -0.2), sim.head.y - 0.3, sim.head.z - (f ? 0.75 : 0.15)); }
-      if (S.st === 'open' && S.t > 0.25) sim.handT[1].copy(KIT.orbs[0].o.position).add(SV.set(0, 0, -0.3));
+      if (S.st === 'open' && S.T - S.left > 0.25) sim.handT[S.i % 2].copy(KIT.orbs[S.i].o.position).add(SV.set(0, 0, -0.08));
     },
-    rows:(s) => [['Pax’s attacks survived', `${s.def} of ${s.att}`], ['Counters landed', `${s.counters} of 10`], ['Pax', s.won ? 'Yielded' : 'Still standing']]
+    rows:(s) => [['Pax’s attacks survived', `${s.def} of ${s.att}`], ['Punches landed', s.counters], ['Full combos', s.combos ?? '–'], ['Hardest punch', s.top ? `${(+s.top).toFixed(1)} m/s` : '–'], ['Pax', s.won ? 'Yielded' : 'Still standing']]
   },
 
   // ---- breathing with the light: raise your arms as it grows (in 4), lower them as it shrinks (out 6) ----
   breathe:{
     init:() => ({ e:0, p:0, ok:0, n:0 }),
-    start:(g) => { const o = orbAt(0, head.local.x, 0.8 * g.H, head.local.z - 0.7, 0x8ad8ff, 0.6); o.ownGlow = true; sfx.breath(true); return { o, ph:'in', t:0, good:true }; },
+    start:(g, ph) => { const o = orbAt(0, head.local.x, 0.8 * g.H, head.local.z - 0.7, 0x8ad8ff, 0.6); o.ownGlow = true; sfx.breath(true, breathK(ph)); return { o, ph:'in', t:0, good:true }; },
     step(g, dt, ph, S){
-      const st = dks(g, ph), IN = 4, OUT = 6; S.t += dt;
+      const st = dks(g, ph), f = breathK(ph), IN = 4 * f, OUT = 6 * f; S.t += dt; if (S.done) return;
       const u = S.ph === 'in' ? S.t / IN : 1 - S.t / OUT;
       S.o.core.scale.setScalar(1 + 2.2 * clamp(u, 0, 1)); S.o.glow.scale.setScalar(0.24 + 0.5 * clamp(u, 0, 1));
       const hy = hands.filter(h => h.valid).map(h => h.local.y - head.local.y);
-      if (hy.length && S.t > (S.ph === 'in' ? 2.5 : 3.5)){ const k = a3k(g), up = Math.min(...hy) > -0.3 * k, down = Math.max(...hy) < -0.5 * k; if (S.ph === 'in' ? !up : !down) S.good = false; }
-      if (S.ph === 'in' && S.t >= IN){ S.ph = 'out'; S.t = 0; S.goodIn = S.good; S.good = true; tone(220, 0.6, 'sine', 0.05, 0, audio.sfx); sfx.breath(false); }
-      else if (S.ph === 'out' && S.t >= OUT){ st.n++; const ok = S.goodIn && S.good; if (ok) st.ok++; dkPts(g, ph, ok ? 1 : 0.4, 1); S.ph = 'in'; S.t = 0; S.good = true; tone(330, 0.6, 'sine', 0.05, 0, audio.sfx); if (g.t < ph.dur - 3) sfx.breath(true); }
+      if (hy.length && S.t > (S.ph === 'in' ? 2.5 : 3.5) * f){ const k = a3k(g), up = Math.min(...hy) > -0.3 * k, down = Math.max(...hy) < -0.5 * k; if (S.ph === 'in' ? !up : !down) S.good = false; }
+      if (S.ph === 'in' && S.t >= IN){ S.ph = 'out'; S.t = 0; S.goodIn = S.good; S.good = true; tone(220, 0.6, 'sine', 0.05, 0, audio.sfx); sfx.breath(false, f); }
+      else if (S.ph === 'out' && S.t >= OUT){ st.n++; S.done = g.t > ph.dur - 3; const ok = S.goodIn && S.good; if (ok) st.ok++; dkPts(g, ph, ok ? 1 : 0.4, 1); if (S.done) return; S.ph = 'in'; S.t = 0; S.good = true; tone(330, 0.6, 'sine', 0.05, 0, audio.sfx); sfx.breath(true, f); }
     },
-    hud:(g, ph, S) => [S.ph === 'in' ? `BREATHE IN · ARMS UP · ${Math.ceil(4 - S.t)}` : `BREATHE OUT · ARMS DOWN · ${Math.ceil(6 - S.t)}`, `Breaths with the light ${dks(g, ph).ok}/${dks(g, ph).n}`],
+    hud:(g, ph, S) => [S.ph === 'in' ? `BREATHE IN · ARMS UP · ${Math.ceil(4 * breathK(ph) - S.t)}` : `BREATHE OUT · ARMS DOWN · ${Math.max(0, Math.ceil(6 * breathK(ph) - S.t))}`, `Breaths with the light ${dks(g, ph).ok}/${dks(g, ph).n}`],
     auto(g, ph, S){ const up = S.ph === 'in'; for (let i = 0; i < 2; i++) sim.handT[i].set(sim.head.x + (i ? 0.35 : -0.35), sim.head.y + (up ? 0.1 : -0.75), sim.head.z - 0.1); },
     rows:(s) => [['Breaths in time', `${s.ok} of ${s.n}`]]
   },
@@ -4804,7 +4928,7 @@ function pineSnow(m, amount){
 pineSnow(mat.pine, 1);
 mat.pineGreen = pineSnow(mat.pine.clone(), 0);
 function pines(g, list, m, color){
-  const near = list.filter(t => t.r < 12), far = list.filter(t => t.r >= 12);
+  const close = (t) => t.r < 9 && t.z < 1.5, near = list.filter(close), far = list.filter(t => !close(t));      // the detailed ones only near and ahead: every act faces forward
   PINE.near.forEach((q, i) => { const L = near.filter((t, j) => j % 2 === i); if (L.length) g.add(instances(q, m, L, color)); });
   if (far.length) g.add(instances(PINE.far, m, far, color));
   g.add(instances(PINE.trunk, mat.bark, list));
@@ -4869,7 +4993,7 @@ const W6 = (() => {
   const sky7 = skyDome({ top:0x141c36, mid:0x3a4268, hor:0xe0907a, sun:0xffb080, dir:[0, -0.02, -1], size:0.0012, glow:1.2, stars:0.6, seed:7, clouds:{ cover:0.24, scale:0.8, stretch:1.8, soft:0.45, lit:0xff9468, shade:0x3a2f52 }, ridge:{ h:0.2, col:0x2a2a44, snow:0.4, haze:0.45 } });
   g.add(sky6, sky7);
   g.add(terrain(mat.snowGround, H6));
-  const C = new THREE.Color(), trees = scatter(130, 4.5, 30, H6, t => ({ ...t, y:t.y - 0.05, ry:Math.random() * 6, s:rnd(0.75, 1.5) })).filter(t => !(t.z < -6 && Math.abs(t.x) < 3 + -t.z * 0.45));   // a clearing ahead, so the walls show
+  const C = new THREE.Color(), trees = scatter(130, 4.5, 30, H6, t => ({ ...t, y:t.y - 0.05, ry:Math.random() * 6, s:rnd(0.75, 1.5) })).filter(t => !(t.z < -6 && Math.abs(t.x) < 3 + -t.z * 0.45) && !(t.r < 7.5 && Math.abs(Math.atan2(t.x, -t.z)) < 1));   // a clearing ahead, so the walls show, and nothing in front of the deer
   pines(g, trees, mat.pine, () => C.setHSL(rnd(0.34, 0.42), rnd(0.25, 0.4), rnd(0.11, 0.17)));
   const drifts = scatter(30, 5, 26, H6, t => ({ ...t, y:t.y - 0.15, ry:Math.random() * 6, s:rnd(0.3, 0.9), sy:rnd(0.2, 0.5) })); g.add(instances(geo.rock, mat.snowCap, drifts));
   lightGround(mat.snowGround, groundLight({ seed:8, a:0xe0e7f4, b:0xfffdf8, dir:[0.4, 0.45, -1], long:1.2, blur:8, shadow:[206, 215, 234], under:0.42, trees, rocks:drifts, glows:[[-2.4, -3.2, 3.4, 'rgba(90,40,0,0.5)']] }), 1.3);
@@ -4998,7 +5122,7 @@ function xf(geom, x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0){ re
 }
 // Pax: an armoured giant in dark plate and gold, a cape down his back, his axe in his right hand. Three merged meshes, two arms that reach.
 mat.paxPlate = new THREE.MeshStandardMaterial({ ...pbrMaps(PBR.armor, 1, 1, 0.18), color:0xa4aabc, envMapIntensity:2.2, emissive:0xff7a2a, emissiveIntensity:0 });
-addRim(mat.paxPlate, 0xff9060, 0.55);
+addRim(mat.paxPlate, 0xff9060, 0.55, 0xff5a1a);
 mat.paxGold = new THREE.MeshStandardMaterial({ color:0xd9a240, metalness:0.9, roughness:0.32, emissive:0x5a3408, emissiveIntensity:0.5 });
 mat.paxCloth = new THREE.MeshStandardMaterial({ color:0x5a1a14, roughness:0.95, side:THREE.DoubleSide, emissive:0x2a0806, emissiveIntensity:0.6 });
 mat.paxEye = new THREE.MeshBasicMaterial({ color:0xff8a2a });
@@ -5028,9 +5152,9 @@ const PAX = (() => {
   cape.computeVertexNormals(); L.push(cape);
   g.add(new THREE.Mesh(mergeGeo(P), mat.paxPlate), new THREE.Mesh(mergeGeo(G), mat.paxGold), new THREE.Mesh(mergeGeo(L), mat.paxCloth));
   const eye = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.018, 0.03), mat.paxEye); eye.position.set(0, 1.695, 0.115); g.add(eye);
-  const armG = mergeGeo([xf(C, 0, 0, 0.27, 0.068, 0.12, 0.068, Math.PI / 2), xf(cyl(0.062, 0.085, 0.42), 0, 0, 0.72, 1, 1, 1, Math.PI / 2)]), ringG = xf(tor(0.088, 0.012), 0, 0, 0.55), fistG = mergeGeo([xf(box(0.13, 0.11, 0.14), 0, 0, 0)]);
+  const armG = mergeGeo([xf(B, 0, 0, 0.49, 0.072, 0.072, 0.1), xf(C, 0, 0, 0.27, 0.068, 0.12, 0.068, Math.PI / 2), xf(cyl(0.062, 0.085, 0.42), 0, 0, 0.72, 1, 1, 1, Math.PI / 2)]), ringG = xf(tor(0.088, 0.012), 0, 0, 0.55), fistG = mergeGeo([xf(box(0.13, 0.11, 0.14), 0, 0, 0)]);
   const arms = [-1, 1].map(s => { const a = new THREE.Group(); a.position.set(s * 0.31, 1.4, 0); a.add(new THREE.Mesh(armG, mat.paxPlate), new THREE.Mesh(ringG, mat.paxGold)); const f = new THREE.Mesh(fistG, mat.paxGold); g.add(a, f); return { a, f, p:new THREE.Vector3(s * 0.38, 0.85, 0.14) }; });
-  g.userData = { arms, flash:0 }; g.visible = false;
+  g.userData = { arms, flash:0, lean:0, kp:new THREE.Vector3(), kv:new THREE.Vector3() }; g.visible = false;
   return g;
 })();
 KIT.group.remove(KIT.pax); KIT.pax = PAX; KIT.group.add(PAX);
@@ -5046,10 +5170,9 @@ function paxPose(g, S, dt){
     A.p.lerp(_pt.add(A.a.position), k); A.f.position.copy(A.p);
     _pt.copy(A.p); P.localToWorld(_pt); A.a.lookAt(_pt); A.a.scale.z = Math.max(0.2, A.a.position.distanceTo(A.p)); A.f.quaternion.copy(A.a.quaternion);
   });
-  U.flash = Math.max(0, U.flash - dt * 3); mat.paxPlate.emissiveIntensity = U.flash * 1.4;
-  if (S.st === 'down') return;
-  const lean = S.st === 'tell' && S.att === 'chop' ? -0.1 : S.st === 'strike' ? 0.12 : S.st === 'recover' && U.flash > 0 ? -0.12 : 0.015 * Math.sin(g.clock * 1.8);
-  P.rotation.x += (lean - P.rotation.x) * Math.min(1, dt * 8);
+  U.flash = Math.max(0, U.flash - dt * 3); mat.paxPlate.emissiveIntensity = U.flash * 0.1; crackBoss(mat.paxPlate, S, dt);
+  const lean = S.st === 'tell' && S.att === 'chop' ? -0.1 : S.st === 'strike' ? 0.12 : S.st === 'open' ? OPEN_LEAN : S.st === 'recover' && U.flash > 0 ? -0.12 : 0.015 * Math.sin(g.clock * 1.8);
+  bossRock(P, dt, lean, S.st === 'down');
 }
 // his axe rests in his right hand, head up, when he isn't swinging it
 function paxAxeRest(){ const s = KIT.pax.scale.x; KIT.axe.visible = true; KIT.axe.position.set(0.42 * s, 0.6 * s, KIT.pax.position.z + 0.2 * s); KIT.axe.rotation.set(0.15, 0, -0.12); KIT.axe.scale.setScalar(s); }
@@ -5203,8 +5326,9 @@ mat.lane = new THREE.MeshBasicMaterial({ color:0xff3a14, transparent:true, opaci
 mat.laneEdge = new THREE.MeshBasicMaterial({ color:0x3a0800, transparent:true, opacity:0.8, depthWrite:false });
 mat.boltEdge = new THREE.MeshBasicMaterial({ color:0x0a3ac0, side:THREE.BackSide, toneMapped:false });
 mat.wind = nearFade(new THREE.PointsMaterial({ size:0.03, map:TX.glow, color:0xfff4e0, transparent:true, opacity:0.7, blending:add, depthWrite:false }), 0.4, 1);
-mat.jupPlate = new THREE.MeshStandardMaterial({ normalMap:pbrMaps(PBR.armor, 1, 1).normalMap, normalScale:new THREE.Vector2(0.35, 0.35), color:0xe9e4da, metalness:0.25, roughness:0.38, envMapIntensity:1.1, emissive:0x6ab8ff, emissiveIntensity:0 });
-addRim(mat.jupPlate, 0x9ad0ff, 0.6);
+mat.jupPlate = jupMetal(); addRim(mat.jupPlate, 0x9ad0ff, 0.6);
+mat.jupArmor = jupMetal(); addRim(mat.jupArmor, 0x9ad0ff, 0.6, 0x3a9aff);      // his own, so only he cracks, not the Proctors watching
+function jupMetal(){ return new THREE.MeshStandardMaterial({ normalMap:pbrMaps(PBR.armor, 1, 1).normalMap, normalScale:new THREE.Vector2(0.35, 0.35), color:0xe9e4da, metalness:0.25, roughness:0.38, envMapIntensity:1.1, emissive:0x6ab8ff, emissiveIntensity:0 }); }
 mat.jupCloth = new THREE.MeshStandardMaterial({ color:0x2a3f78, roughness:0.95, side:THREE.DoubleSide, emissive:0x0a1430, emissiveIntensity:0.6 });
 mat.jupEye = new THREE.MeshBasicMaterial({ color:0x9adcff });
 mat.razor = new THREE.MeshStandardMaterial({ color:0xe8eef8, metalness:0.9, roughness:0.18, emissive:0x5a98d8, emissiveIntensity:0.4 });
@@ -5234,13 +5358,13 @@ Object.assign(KIT, (() => {
   const proctors = [-1, 0, 1].map(i => { const g = new THREE.Group(), s = new THREE.Sprite(mat.boltGlow); s.position.y = 0.05; s.scale.set(0.9, 0.5, 1); g.add(new THREE.Mesh(plate, mat.jupPlate), new THREE.Mesh(gold, mat.paxGold), s); g.visible = false; G.add(g); return { g, i, down:0 }; });
   // Jupiter: the same sculpt in white and gold with a crown of rays, hovering on his gravBoots, a razor in his hand
   const keep = PAX.userData; PAX.userData = {}; const jup = PAX.clone(true); PAX.userData = keep;
-  jup.traverse(o => { if (o.isMesh) o.material = o.material === mat.paxPlate ? mat.jupPlate : o.material === mat.paxCloth ? mat.jupCloth : o.material === mat.paxEye ? mat.jupEye : o.material; });
+  jup.traverse(o => { if (o.isMesh) o.material = o.material === mat.paxPlate ? mat.jupArmor : o.material === mat.paxCloth ? mat.jupCloth : o.material === mat.paxEye ? mat.jupEye : o.material; });
   const rays = []; for (let i = -3; i <= 3; i++) rays.push(xf(new THREE.ConeGeometry(0.016, 0.2 - Math.abs(i) * 0.022, 6), Math.sin(i * 0.3) * 0.17, 1.72 + Math.cos(i * 0.3) * 0.17, -0.01, 1, 1, 1, 0, 0, -i * 0.3));
   jup.add(new THREE.Mesh(mergeGeo(rays), mat.paxGold));
   const jets = [-1, 1].map(s => { const j = new THREE.Sprite(mat.boltGlow); j.position.set(s * 0.145, -0.04, 0.05); j.scale.set(0.34, 0.5, 1); jup.add(j); return j; });
   const bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), mat.pulse); bubble.scale.set(0.62, 1.08, 0.55); bubble.position.y = 0.95; jup.add(bubble);
   const c = jup.children;
-  jup.userData = { arms:[[c[4], c[5]], [c[6], c[7]]].map(([a, f]) => ({ a, f, p:f.position.clone() })), flash:0, jets, bubble };
+  jup.userData = { arms:[[c[4], c[5]], [c[6], c[7]]].map(([a, f]) => ({ a, f, p:f.position.clone() })), flash:0, lean:0, kp:new THREE.Vector3(), kv:new THREE.Vector3(), jets, bubble };
   jup.visible = false; G.add(jup);
   const curve = new THREE.CatmullRomCurve3([[0, 0, 0], [0.02, 0.3, 0], [-0.03, 0.62, 0], [0.05, 0.95, 0], [0.16, 1.2, 0]].map(p => new THREE.Vector3(...p)));
   const razor = new THREE.Group(); razor.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 30, 0.013, 6).scale(1, 1, 0.45), mat.razor), new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.16, 10).translate(0, -0.06, 0), mat.paxGold)); razor.visible = false; G.add(razor);
@@ -5368,28 +5492,28 @@ Object.assign(DRILL, {
      lights); then he dives as well (step out of the lane); then two attacks in a row, but Sevro has cut him out of the air,
      so his guard stays open longer. ---- */
   jupiter:{
-    init:() => ({ e:0, p:0, att:0, def:0, counters:0, hp:0, won:false }),
+    init:() => ({ e:0, p:0, att:0, def:0, counters:0, combos:0, top:0, won:false }),
     start(g, ph){
       // he always fits under your ceiling
-      const c = mrOn() ? mrFx.ceilY() - 0.05 : 99, s = Math.min(clamp(g.H / 1.6, 0.7, 1.15) * 1.2, (c - 0.12) / 1.95), z = -1.6 + 0.85 * (1 - a3k(g)), J = KIT.jup, hp = Math.max(4, Math.round(ph.dur / 9));
-      const room = Math.max(0, c - 1.95 * s), hov = Math.min(0.22, room * 0.6); J.scale.setScalar(s); J.position.set(0, hov, z); J.rotation.set(0, 0, 0); J.visible = true; mat.jupPlate.emissiveIntensity = 0; dks(g, ph).hp = hp;
+      const c = mrOn() ? mrFx.ceilY() - 0.05 : 99, s = Math.min(clamp(g.H / 1.6, 0.7, 1.15) * 1.2, (c - 0.12) / 1.95), z = -1.6 + 0.85 * (1 - a3k(g)), J = KIT.jup, hp = comboHp(g, ph, 0.11);
+      const room = Math.max(0, c - 1.95 * s), hov = Math.min(0.22, room * 0.6); J.scale.setScalar(s); J.position.set(0, hov, z); bossFresh(J, mat.jupArmor); J.visible = true; mat.jupArmor.emissiveIntensity = 0;
       setMsg('PROCTOR JUPITER', '#9ad0ff', 2.5, 2); sfx.roar(J.position);
-      return { st:'idle', t:0, next:2.5, hp, max:hp, stage:1, chain:0, z, hov, up:Math.min(mrOn() ? 0.35 : 1.1, room), aim:new THREE.Vector3(), from:new THREE.Vector3(), to:new THREE.Vector3(0, hov, z) };
+      return { st:'idle', t:0, next:2.5, hp, max:hp, stage:1, chain:0, z, hov, room, y0:0, up:Math.min(mrOn() ? 0.35 : 1.1, room), aim:new THREE.Vector3(), from:new THREE.Vector3(), to:new THREE.Vector3(0, hov, z) };
     },
     step(g, dt, ph, S){
       const st = dks(g, ph), H = g.H, J = KIT.jup, sc = J.scale.x, k = a3k(g);
+      if (S.freeze > 0){ S.freeze -= dt; return; }
       S.t += dt;
       const hide = () => { KIT.sweep.visible = KIT.lane.visible = false; KIT.bolts.forEach(b => { b.visible = false; }); KIT.orbs.forEach(orbOff); };
       const fail = (txt) => { dkPts(g, ph, 0, 3); hide(); emit(sparks, head.local, 0x6ab8ff, 14, 2, 1, 0.4); sfx.thud(head.local); both([0.8, 150]); setMsg(txt, '#ff3b2f', 1.1, 2); S.st = 'recover'; S.t = 0; S.chain = 0; };
       const save = (txt) => {
         st.def++; hide(); sfx.good();
         if (S.stage === 3 && S.chain < 1){ S.chain++; dkPts(g, ph, 3, 3); setMsg(`${txt} · AGAIN`, '#45d3cb', 0.7, 2); S.st = 'idle'; S.t = 0; S.next = 0.45; return; }   // the last stage: two in a row
-        S.chain = 0; S.st = 'open'; S.t = 0; S.W = Math.max(1.1, 1.4 * g.travelMult * lvl(g, -0.05)) * (S.stage === 3 ? 1.25 : 1);
+        S.chain = 0; S.st = 'open'; S.t = 0; comboOpen(g, S, S.stage === 3);
         setMsg(txt + ' · HIT HIS CHEST', '#45d3cb', 1.2, 2);
-        S.to.set(J.position.x, S.stage === 3 ? 0 : 0.05, J.position.z); S.set = false;
+        S.to.set(J.position.x, Math.max(-OPEN_SAG * sc, Math.min(0.7 * H - 1.2 * sc, S.room)), stumbleZ(g, sc, S.z));      // a low ceiling makes him small: then he hangs higher, so his ribs stay in your reach
       };
       if (S.st === 'tell' || S.st === 'strike') cueTag({ razor:'DUCK', bolts:'SHIELD', dive:'STEP' }[S.att], '#9ad0ff', J.position.x, Math.min(J.position.y + 1.27 * sc, 1.02 * H), J.position.z + 0.42);
-      if (S.st === 'open') cueTag('HIT', '#ffc040', J.position.x, J.position.y + 0.98 * sc, J.position.z + 0.42);
       const R = KIT.razor; R.visible = true;
       if (S.st !== 'down' && !(S.att === 'razor' && (S.st === 'tell' || S.st === 'strike'))){ R.position.set(0.44 * sc, 0.75 * sc, 0.22 * sc).add(J.position); R.rotation.set(0.5, 0, -0.5 + 0.06 * Math.sin(g.clock * 3)); }
       R.scale.setScalar(sc);
@@ -5434,33 +5558,26 @@ Object.assign(DRILL, {
           return off >= need ? save('CLEAR') : fail('HE HIT YOU · STEP ASIDE');
         }
       } else if (S.st === 'open'){
-        const o = KIT.orbs[0]; PV.set(J.position.x, J.position.y + 1.2 * sc, J.position.z + 0.25 * sc + 0.1);
-        if (!S.set){ S.set = true; orbAt(0, PV.x, PV.y, PV.z, 0xffc040); o.ring.visible = true; }
-        o.o.position.copy(PV); o.ring.scale.setScalar(1 + 1.5 * Math.max(0, 1 - S.t / S.W)); o.ring.lookAt(head.world);
-        const hi = touched(o, o.o.position, 0.16);
-        if (hi >= 0 && hands[hi].speed > 1.6 * k){
-          st.counters++; S.hp--; dkPts(g, ph, 3, 3); orbOff(o); J.userData.flash = 1; burst(PV, 0xffc040, 22); shock(PV, 0xffd36b, 1); sfx.hit(4, PV); buzz(hi, 1, 90);
-          if (S.hp <= 0) return this.fall(g, ph, S, st);
-          setMsg(`HIT · ${S.hp} TO GO`, '#ffb84d', 0.9, 1);
-          const was = S.stage; S.stage = S.hp <= S.max / 3 ? 3 : S.hp <= S.max * 2 / 3 ? 2 : 1;
-          if (S.stage > was){ sfx.roar(J.position); if (S.stage === 3){ setMsg('SEVRO HAS HIS BACK · FINISH IT', '#ffc040', 2.2, 3); S.next = 2; } else { setMsg('HE TAKES TO THE AIR', '#9ad0ff', 1.6, 3); S.next = 1.6; } S.hold = true; }
-          S.st = 'recover'; S.t = 0;
-        } else if (S.t > S.W){ dkPts(g, ph, 1, 3); orbOff(o); S.st = 'recover'; S.t = 0; setMsg('COUNTER FASTER', '#ff9a3a', 0.8, 1); }
+        const e = comboStep(g, dt, ph, S, J); if (!e) return;
+        if (e === 'down') return this.fall(g, ph, S, st);
+        const was = S.stage; S.stage = Math.max(was, S.hp <= S.max / 3 ? 3 : S.hp <= S.max * 2 / 3 ? 2 : 1);
+        if (S.stage > was){ sfx.roar(J.position); if (S.stage === 3){ setMsg('SEVRO HAS HIS BACK · FINISH IT', '#ffc040', 2.2, 3); S.next = 2; } else { setMsg('HE TAKES TO THE AIR', '#9ad0ff', 1.6, 3); S.next = 1.6; } S.hold = true; }
+        S.st = 'recover'; S.t = 0;
       } else if (S.st === 'recover'){
         if (S.t > 0.7){ S.st = 'idle'; S.t = 0; if (S.hold) S.hold = false; else S.next = (0.8 + Math.random() * 0.7) * g.travelMult; }
       } else if (S.st === 'down'){
-        const u = sstep(S.t, 0, 1.4); J.position.y = -0.42 * u * sc; J.rotation.x = 0.35 * u; R.position.set(0.6 * sc, 0.05, S.z + 0.4); R.rotation.set(0, 0, -Math.PI / 2 * u);
+        const u = sstep(S.t, 0, 1.4); J.position.y = lerp(S.y0, -0.42 * sc, u); J.rotation.x = lerp(OPEN_LEAN, 0.35, u); R.position.set(0.6 * sc, 0.05, S.z + 0.4); R.rotation.set(0, 0, -Math.PI / 2 * u);
         if (S.t < 3 && Math.floor(S.t * 3) !== S.pop){ S.pop = Math.floor(S.t * 3); SV.set(rnd(-1.2, 1.2), rnd(1.4, 2.2), -1.4); burst(SV, S.pop % 2 ? 0xffc040 : 0xff5a3a, 26); shock(SV, 0xffd36b, 2); }
       }
     },
     fall(g, ph, S, st){
-      st.won = true; S.st = 'down'; S.t = 0; KIT.jup.position.set(0, 0, S.z); sfx.roar(KIT.jup.position); setMsg('JUPITER YIELDS', '#ffb84d', 4, 3); g.t = ph.dur - 5;      // always the whole ending, early or late
+      st.won = true; S.st = 'down'; S.t = 0; S.z = KIT.jup.position.z; S.y0 = KIT.jup.position.y; sfx.roar(KIT.jup.position); setMsg('JUPITER YIELDS', '#ffb84d', 4, 3); borrow(g, g.t - (ph.dur - 5)); g.t = ph.dur - 5;      // always the whole ending, early or late
       [0, 0.35, 0.8].forEach((d, i) => howl(spot([-5, 4, 0][i], 1, -7), 330 + i * 45, d));   // the Howlers answer
     },
-    finish(){ KIT.jup.position.y = 0; KIT.jup.rotation.x = 0; mat.jupPlate.emissiveIntensity = 0; KIT.jup.visible = KIT.razor.visible = KIT.lane.visible = false; KIT.bolts.forEach(b => { b.visible = false; }); },
+    finish(){ KIT.jup.position.y = 0; bossFresh(KIT.jup, mat.jupArmor); mat.jupArmor.emissiveIntensity = 0; KIT.jup.visible = KIT.razor.visible = KIT.lane.visible = false; KIT.bolts.forEach(b => { b.visible = false; }); },
     hud(g, ph, S){
-      const a = { razor:'DUCK', bolts:'SHIELD BOTH LIGHTS', dive:'STEP ASIDE' }[S.att], n = Math.ceil(10 * Math.max(0, S.hp) / S.max);
-      return [{ idle:'WATCH HIM', tell:a, strike:a, open:'HIT HIS CHEST', recover:'RESET', down:'JUPITER YIELDS' }[S.st], `Jupiter ${'■'.repeat(n)}${'□'.repeat(10 - n)} · saves ${dks(g, ph).def}/${dks(g, ph).att}`];
+      const a = { razor:'DUCK', bolts:'SHIELD BOTH LIGHTS', dive:'STEP ASIDE' }[S.att];
+      return [{ idle:'WATCH HIM', tell:a, strike:a, open:'HIT THE LIGHTS', recover:'RESET', down:'JUPITER YIELDS' }[S.st], `Jupiter ${bossBar(S)} · saves ${dks(g, ph).def}/${dks(g, ph).att}`];
     },
     auto(g, ph, S){
       sim.vy = 2.5; sim.headT.y = g.H; sim.headT.x = S.st === 'strike' || S.st === 'open' ? sim.headT.x : 0;
@@ -5468,9 +5585,9 @@ Object.assign(DRILL, {
       if (on && S.att === 'razor' && (S.st === 'strike' || S.t > S.W - 0.4)) sim.headT.y = 0.75 * g.H;
       if (on && S.att === 'bolts') for (let i = 0; i < 2; i++) if (KIT.orbs[i].on) sim.handT[i].copy(KIT.orbs[i].o.position);
       if (on && S.att === 'dive' && (S.st === 'strike' || S.t > S.W - 0.38)) sim.headT.x = S.aim.x + (S.aim.x > 0 ? -0.42 : 0.42);
-      if (S.st === 'open' && S.t > 0.25){ sim.headT.x = KIT.jup.position.x; sim.handT[1].copy(KIT.orbs[0].o.position).add(SV.set(0, 0, -0.3)); }
+      if (S.st === 'open'){ sim.headT.x = KIT.jup.position.x; if (S.T - S.left > 0.25) sim.handT[S.i % 2].copy(KIT.orbs[S.i].o.position).add(SV.set(0, 0, -0.08)); }
     },
-    rows:(s) => [['Jupiter’s attacks survived', `${s.def} of ${s.att}`], ['Hits on Jupiter', `${s.counters} of ${s.hp}`], ['Jupiter', s.won ? 'Yielded' : 'Still standing']]
+    rows:(s) => [['Jupiter’s attacks survived', `${s.def} of ${s.att}`], ['Punches landed', s.counters], ['Full combos', s.combos ?? '–'], ['Hardest punch', s.top ? `${(+s.top).toFixed(1)} m/s` : '–'], ['Jupiter', s.won ? 'Yielded' : 'Still standing']]
   }
 });
 // a distant howl: up, hold, fall
@@ -5489,13 +5606,12 @@ function jupPose(g, S, dt){
     A.p.lerp(_pt.add(A.a.position), k); A.f.position.copy(A.p);
     _pt.copy(A.p); P.localToWorld(_pt); A.a.lookAt(_pt); A.a.scale.z = Math.max(0.2, A.a.position.distanceTo(A.p)); A.f.quaternion.copy(A.a.quaternion);
   });
-  U.flash = Math.max(0, U.flash - dt * 3); mat.jupPlate.emissiveIntensity = U.flash * 1.4;
+  U.flash = Math.max(0, U.flash - dt * 3); mat.jupArmor.emissiveIntensity = U.flash * 0.25; crackBoss(mat.jupArmor, S, dt);
   const guard = S.st === 'open' || S.st === 'down' ? 0 : S.stage === 3 ? 0.3 : 0.85, m = mat.pulse.uniforms;
   m.k.value += (guard - m.k.value) * Math.min(1, dt * 10); m.time.value = g.clock; U.bubble.visible = m.k.value > 0.02;
   U.jets.forEach((j, i) => { j.visible = S.stage < 3 && S.st !== 'down'; j.scale.y = 0.45 + 0.1 * Math.sin(g.clock * 31 + i); });
-  if (S.st === 'down') return;
-  const lean = S.st === 'strike' ? 0.25 : S.st === 'recover' && U.flash > 0 ? -0.14 : 0.02 * Math.sin(g.clock * 1.8);
-  P.rotation.x += (lean - P.rotation.x) * Math.min(1, dt * 8);
+  const lean = S.st === 'strike' ? 0.25 : S.st === 'open' ? OPEN_LEAN : S.st === 'recover' && U.flash > 0 ? -0.14 : 0.02 * Math.sin(g.clock * 1.8);
+  bossRock(P, dt, lean, S.st === 'down');
 }
 
 /* the two places: Apollo's castle in a blizzard, then a terrace above the clouds with Olympus floating ahead */
@@ -5603,11 +5719,11 @@ const DESC = {
   pump:'Run in place and pump your arms', ambush:'Crouch low in the grass. When it flashes, spring up and strike',
   carry:'Squat to lift the crate, carry it across with both hands, stack it on the far side', strike:'Punch the lights hard: speed counts',
   chop:'Both hands up to the gold light, then a fast cut down across to the low one', twist:'Hands together like one blade. Turn to the left light, then the right',
-  pax:'Duck his axe, slip his overhead chop, shove off his grab, then hit his chest', breathe:'Arms rise as the light grows, lower as it shrinks',
+  pax:'Duck his axe, slip his overhead chop, shove off his grab, then punch the lights on him', breathe:'Arms rise as the light grows, lower as it shrinks',
   bow:'One arm out toward the deer, the other hand drawn to your cheek. Hold steady', stalk:'Creep to the lit tile with your knees bent, slowly',
   line:'Walk heel to toe along the line, then back toe to heel', climb:'Reach up, grab the hold, pull it down past your chin. Alternate hands',
   fly:'Step and squat so your head goes through each ring. Gold is tall, teal is low', shield:'A hand on each light as the bolt lands. Five blocks, then push both hands forward',
-  jupiter:'Duck his razor, shield both lights from his bolts, step out of his dive, then hit his chest',
+  jupiter:'Duck his razor, shield both lights from his bolts, step out of his dive, then punch the lights on him',
   sprint:'Sprint in place, arms pumping, as fast as you can hold',
   march:'March in place and swing your arms, an easy pace',
   // the 'hold' drills go by their own key
@@ -5635,7 +5751,8 @@ const HIDE = { cue:'DOWN IN THE SNOW · STAY STILL', band:[0.3, 0.74], still:0.1
 const pdur = (q, x, min = 12) => q ? Math.max(min, Math.round(x * 0.25)) : x;
 const statOf = (rec, k) => (rec.stats && rec.stats[k]) || {};
 const marched = (r) => ((statOf(r, 'pump').pumps || 0) + (statOf(r, 'march').pumps || 0)) * 0.8 / 1000;   // km, warm-up included
-const bestOf = (runs, f) => runs.length ? Math.max(...runs.map(f)) : null;
+const bestOf = (runs, f) => { const v = runs.map(f).filter(Number.isFinite); return v.length ? Math.max(...v) : null; };      // damaged entries don't count
+const sameLen = (runs) => runs.filter(r => r.sv === SCORE_V);      // counts from the longer acts can't be beaten in 8 minutes, so they don't compete
 
 const DACT = {
   4:{ title:'Our Dominion', at:{ book:1, ch:25 }, bpm:128, hard:true, world:W4, foot:'grass', color:'#a8d46a', fog:[0xf0b88a, 0.022], hemi:0.8, hemiCol:[0xcfe0ff, 0x6a5a3a],
@@ -5649,7 +5766,7 @@ const DACT = {
       cells:(r) => [[`${marched(r).toFixed(2)} km`, 'Distance marched'], [statOf(r, 'carry').ok || 0, 'Crates stacked'], [mmss(statOf(r, 'wall').held || 0), 'Wall held']],
       verdict:(r) => (r.clean ?? r.score) >= 850 ? 'Supplies stacked, the wall held, and you never stopped moving. That’s how you take a valley.' : (r.clean ?? r.score) >= 600 ? 'A solid march. Keep the arms pumping between the drills and the score climbs.' : 'A long day in the highlands. Steady beats fast: keep moving and the score follows.',
       jline:(r) => `${marched(r).toFixed(2)} km · ${statOf(r, 'carry').ok || 0} crates`,
-      kpis:(runs) => [[bestOf(runs, marched)?.toFixed(2) ?? '–', 'Longest march (km)'], [bestOf(runs, r => statOf(r, 'carry').ok || 0) ?? '–', 'Most crates'], [runs.length, 'Runs']],
+      kpis:(runs) => [[bestOf(sameLen(runs), marched)?.toFixed(2) ?? '–', 'Longest march (km)'], [bestOf(sameLen(runs), r => statOf(r, 'carry').ok || 0) ?? '–', 'Most crates'], [runs.length, 'Runs']],
       note:'About 8 minutes, in the same clear square as Act 1. Two legs across the highlands: run in place pumping your arms, drop into the grass and spring an ambush, then squat to lift supply crates and stack them on the far side. It ends holding the wall: sit low with your shields up while the rams hit the gate. Counts as a hard day.' },
   5:{ title:'The House of Rage', at:{ book:1, ch:31 }, bpm:124, hard:true, world:W5, foot:'ash', color:'#ff7a3a', fog:[0x22161c, 0.03], hemi:1.1, hemiCol:[0x5a6490, 0x4a2414],
       intro:'Power and core: about 8 minutes, and Pax at the end.',
@@ -5659,11 +5776,11 @@ const DACT = {
         L.push(PD('pax', 'Pax au Telemanus', q ? 45 : 100, { theme:'boss' }));
         return L;
       },
-      cells:(r) => [[statOf(r, 'strike').sp ? `${statOf(r, 'strike').sp} m/s` : '–', 'Strike speed'], [`${statOf(r, 'pax').counters || 0} of 10`, 'Counters on Pax'], [statOf(r, 'pax').won ? 'Yielded' : 'Standing', 'Pax']],
+      cells:(r) => [[statOf(r, 'strike').sp ? `${statOf(r, 'strike').sp} m/s` : '–', 'Strike speed'], [statOf(r, 'pax').counters || 0, 'Punches on Pax'], [statOf(r, 'pax').won ? 'Yielded' : 'Standing', 'Pax']],
       verdict:(r) => statOf(r, 'pax').won ? 'Pax yields. Big, loud and beaten by speed and good feet.' : (r.clean ?? r.score) >= 700 ? 'Strong rounds, but Pax is still standing. Duck early, counter fast.' : 'Pax is still standing. Power comes from your legs and hips: turn into every strike.',
       jline:(r) => `Pax ${statOf(r, 'pax').won ? 'yielded' : 'standing'} · strikes ${statOf(r, 'strike').sp || '–'} m/s`,
       kpis:(runs) => [[bestOf(runs, r => +statOf(r, 'strike').sp || 0) ? `${bestOf(runs, r => +statOf(r, 'strike').sp || 0)} m/s` : '–', 'Fastest strike average'], [runs.filter(r => statOf(r, 'pax').won).length, 'Times Pax yielded'], [runs.length, 'Runs']],
-      note:'About 8 minutes of power. Two rounds: punch the night-raid lights hard (speed counts), the Reaping Dance (both hands high, then a fast cut down across your body), and Kravat blade turns with your hands together. Then Pax: duck his axe, slip his overhead chop, shove off his grab, and hit his chest when his guard opens. Counts as a hard day.' },
+      note:'About 8 minutes of power. Two rounds: punch the night-raid lights hard (speed counts), the Reaping Dance (both hands high, then a fast cut down across your body), and Kravat blade turns with your hands together. Then Pax: duck his axe, slip his overhead chop, shove off his grab, and land the combo of lights when his guard opens. Counts as a hard day.' },
   6:{ title:'The Northwoods', at:{ book:1, ch:34 }, bpm:72, hard:false, world:W6, walls:false, foot:'snow', color:'#8ad8ff', fog:[0xd2d6dc, 0.03], hemi:0.85, hemiCol:[0xe6eef8, 0x9aa6b8],
       intro:'An easy day: about 8 minutes of breathing, stretching and a quiet hunt.',
       plan(q){
@@ -5674,7 +5791,7 @@ const DACT = {
       cells:(r) => [[`${statOf(r, 'bow').ok || 0} of ${statOf(r, 'bow').n || 0}`, 'Deer taken'], [mmss(statOf(r, 'stretch').held || 0), 'Stretch holds'], [statOf(r, 'breathe').ok || 0, 'Breaths in time']],
       verdict:(r) => (r.clean ?? r.score) >= 800 ? 'Rested and fed. Easy days are how the hard ones get better.' : 'An easy day done is an easy day banked. Slow and steady is the whole point.',
       jline:(r) => `easy day · ${statOf(r, 'bow').ok || 0} deer`,
-      kpis:(runs) => [[runs.reduce((a, r) => a + (statOf(r, 'bow').ok || 0), 0), 'Deer taken, all time'], [runs.length, 'Easy days'], [runs.length ? shortDate(runs[runs.length - 1].date) : '–', 'Last easy day']],
+      kpis:(runs) => [[runs.reduce((a, r) => a + num(statOf(r, 'bow').ok), 0), 'Deer taken, all time'], [runs.length, 'Easy days'], [runs.length ? shortDate(runs[runs.length - 1].date) : '–', 'Last easy day']],
       note:'An easy day, about 8 minutes. One slow breath with the light, a slow stretch flow, then hunt: one arm out toward the deer, the other hand drawn to your cheek, and hold steady to loose. End with quiet stalking steps and slow breaths. Doesn’t count as a hard day.' },
   7:{ title:'A Second Test', at:{ book:1, ch:36 }, bpm:100, hard:false, world:W6, walls:true, foot:'snow', color:'#c8b8ff', fog:[0x9a7884, 0.02], hemi:0.85, hemiCol:[0xb4bce8, 0xb898a8],
       intro:'Balance and coordination: about 8 minutes in the snow.',
@@ -5689,7 +5806,7 @@ const DACT = {
       cells:(r) => { const b = statOf(r, 'balance'); return [[b.secs ? `${Math.round(100 * b.held / b.secs)}%` : '–', 'Steady on one leg'], [statOf(r, 'line').ok || 0, 'Trunk crossings'], [statOf(r, 'climb').pulls || 0, 'Wall pulls']]; },
       verdict:(r) => (r.clean ?? r.score) >= 800 ? 'Steady feet, quiet body, fast hands on the wall. That’s a test passed.' : 'Balance improves fast with practice. A few minutes on one leg while brushing your teeth helps too.',
       jline:(r) => { const b = statOf(r, 'balance'); return `balance ${b.secs ? Math.round(100 * b.held / b.secs) : 0}% · ${statOf(r, 'climb').pulls || 0} pulls`; },
-      kpis:(runs) => [[bestOf(runs, r => { const b = statOf(r, 'balance'); return b.secs ? Math.round(100 * b.held / b.secs) : 0; }) != null ? `${bestOf(runs, r => { const b = statOf(r, 'balance'); return b.secs ? Math.round(100 * b.held / b.secs) : 0; })}%` : '–', 'Steadiest one-leg'], [bestOf(runs, r => statOf(r, 'line').ok || 0) ?? '–', 'Most trunk crossings'], [runs.length, 'Runs']],
+      kpis:(runs) => [[bestOf(runs, r => { const b = statOf(r, 'balance'); return b.secs ? Math.round(100 * b.held / b.secs) : 0; }) != null ? `${bestOf(runs, r => { const b = statOf(r, 'balance'); return b.secs ? Math.round(100 * b.held / b.secs) : 0; })}%` : '–', 'Steadiest one-leg'], [bestOf(sameLen(runs), r => statOf(r, 'line').ok || 0) ?? '–', 'Most trunk crossings'], [runs.length, 'Runs']],
       note:'About 8 minutes of balance. Stand on one leg with your arms out, walk the tree trunk heel to toe (forward, then backward), lie low in the snow without moving, then rush the walls: a sprint in place and a climb, pulling holds down past your chin. In mixed reality you can keep a hand near a wall or chair for the one-leg work.' },
   8:{ title:'War on Heaven', at:{ book:1, ch:44 }, bpm:126, hard:true, world:W8, get foot(){ return W8.userData.air ? 'ash' : 'snow'; }, color:'#9ad0ff', fog:FOG8.low.fog, hemi:FOG8.low.hemi, hemiCol:FOG8.low.col,
       intro:'The finale of book 1: about 8 minutes, from the snow to Olympus.',
@@ -5703,7 +5820,7 @@ const DACT = {
       cells:(r) => [[`${statOf(r, 'fly').ok || 0} of ${statOf(r, 'fly').n || 0}`, 'Rings flown'], [statOf(r, 'shield').stunned || 0, 'Proctors stunned'], [statOf(r, 'jupiter').won ? 'Yielded' : 'Standing', 'Jupiter']],
       verdict:(r) => statOf(r, 'jupiter').won ? 'Jupiter yields, and Olympus is yours. The Howlers will be hearing about this one for years. Pax would have been the loudest.' : (r.clean ?? r.score) >= 700 ? 'You reached Olympus, but Jupiter is still standing. Watch his hands, save first, then hit.' : 'It’s a long way up. The rings and the shields get easier with practice, and so does Jupiter.',
       jline:(r) => `Jupiter ${statOf(r, 'jupiter').won ? 'yielded' : 'standing'} · ${statOf(r, 'fly').ok || 0} rings`,
-      kpis:(runs) => [[bestOf(runs, r => statOf(r, 'fly').streak || 0) ?? '–', 'Most rings in a row'], [runs.filter(r => statOf(r, 'jupiter').won).length, 'Times Jupiter yielded'], [runs.length, 'Runs']] }
+      kpis:(runs) => [[bestOf(sameLen(runs), r => statOf(r, 'fly').streak || 0) ?? '–', 'Most rings in a row'], [runs.filter(r => statOf(r, 'jupiter').won).length, 'Times Jupiter yielded'], [runs.length, 'Runs']] }
 };
 const DRILL_ACTS = [4, 5, 6, 7, 8];
 
@@ -5950,6 +6067,7 @@ function dkScore(g, clean = false){
    normal ceiling, so there it moves to your left, turned toward you, and the cue tag on the figure carries the call. */
 // beside a figure: in front of its arm, near enough to the middle to read without turning, and clear of a scanned wall on your left
 const SIDE = { x:-0.75, y:-0.2, z:-1.06, ry:0.62, k:0.52 };      // low enough to clear the scorebug
+const _side = new THREE.Vector3();
 function sideAt(){
   let x = SIDE.x, k = SIDE.k, wall = -9;
   for (const c of roomCols) if (c.type === 'v' && c.n.x > 0.5){
@@ -5958,17 +6076,24 @@ function sideAt(){
   }
   x = clamp(wall + 0.38, x, -0.52);                              // any nearer the middle and it would cover the figure's chest,
   k = clamp((x - wall - 0.04) / (0.8 * Math.cos(SIDE.ry)), 0.36, k);   // so next to a very close wall it shrinks instead (0.8: half the steel frame)
-  return { x, z:SIDE.z, ry:SIDE.ry, k };
+  const c = mrOn() ? mrFx.ceilY() : 99, H = game ? game.H : 1.7, p = _side.set(x, Math.min(H + SIDE.y, c - 0.38), SIDE.z);
+  boardFit(head0(H), p, k, SIDE.ry, (f) => { k *= f; });         // a wall close ahead
+  return { x:p.x, y:p.y, z:p.z, ry:SIDE.ry, k };
 }
 function boardAt(g, dt, up, side = false){
-  const high = up > 0.8;   // behind and above a giant
+  const high = up > 1.2;   // behind and above a giant
   const b = besideBug() && !high;
-  let x = b ? BOARD.x : 0, y = clamp(g.H + up, 1, high ? 3 : 2.6), z = high ? -2.3 : -1.6, ry = b ? BOARD.ry : 0, k = b ? BOARD.k : 1;
-  if (side){ ({ x, z, ry, k } = sideAt()); y = mrOn() ? Math.min(g.H + SIDE.y, mrFx.ceilY() - 0.38) : g.H + SIDE.y; }   // beside a giant who fills the view ahead
+  let x = b ? BOARD.x : 0, y = clamp(g.H + up, 1, high ? 3.3 : 2.6), z = high ? -2.3 : -1.6, ry = b ? BOARD.ry : 0, k = b ? BOARD.k : 1;
+  if (side) ({ x, y, z, ry, k } = sideAt());   // beside a giant who fills the view ahead
   else if (mrOn()){
     const c = mrFx.ceilY();
-    if (up > 0.3 && y + 0.45 > c){ ({ x, z, ry, k } = sideAt()); y = Math.min(g.H + SIDE.y, c - 0.38); }
-    else y = Math.min(y, c - 0.45);
+    if (up > 0.3 && y + 0.45 > c && (high || c - g.H < 0.35)) ({ x, y, z, ry, k } = sideAt());
+    else {
+      y = up > 0.3 ? Math.min(y, g.H + (c - 0.04 - g.H) / 0.5 - 0.425 * k) : Math.min(y, c - 0.45);      // what flies at you needs the sides clear: a high board comes closer (boardFit), and a little lower if that would be too close
+      boardFit(head0(g.H), PV.set(x, y, z), k, ry, (f) => { ({ x, y, z } = PV); k *= f; });
+      const lo = g.H - Math.min(0.1, (up - 0.425 * (b ? BOARD.k : 1)) / 1.6) * z;      // a low ceiling can still bring its bottom edge down to your eyes: then it shrinks upward
+      if (up > 0.3 && y - 0.425 * k < lo){ const t = y + 0.425 * k; k = Math.max(0.2, (t - lo) / 0.85); y = t - 0.425 * k; }
+    }
   }
   const u = Math.min(1, dt * 3);
   hud.mesh.position.lerp(PV.set(x, y, z), u); hud.mesh.rotation.set(0, lerp(hud.mesh.rotation.y, ry, u), 0); hud.mesh.scale.setScalar(lerp(hud.mesh.scale.x, k, u));
@@ -5985,7 +6110,7 @@ function cueTag(text, color, x, y, z){
 function dkStep(g, dt, ph){
   dkSync(g, ph);
   mat.holo.uniforms.time.value = g.clock;
-  boardAt(g, dt, ph.theme === 'boss' ? 1.3 : ph.drill === 'fly' || ph.drill === 'shield' ? 0.78 : ph.drill === 'bow' ? (mrOn() ? 0.15 : 0.7) : ph.key === 'hide' ? -0.5 : ph.key === 'wall' ? -0.2 : 0.05, ph.drill === 'jupiter');   // low drills get a low board
+  boardAt(g, dt, ph.theme === 'boss' ? 1.3 : ph.drill === 'fly' || ph.drill === 'shield' ? 0.78 : ph.drill === 'bow' ? (mrOn() ? Math.max(0.15, 0.8 * (1.2 - g.H) + 0.4) : Math.max(0.7, 0.36 * (2.3 - g.H) + 0.4)) : ph.key === 'hide' ? -0.5 : ph.key === 'wall' ? -0.2 : 0.05, ph.drill === 'jupiter');   // low drills get a low board
   if (ph.kind === 'drill' && g.dk.S){ if (g.reboot) g.dk.S.down = (g.dk.S.down || 0) + dt; else DRILL[ph.drill].step(g, dt, ph, g.dk.S); }
 }
 function dkHud(g, ph, T){
@@ -6327,6 +6452,7 @@ function suitDown(g){
     disposeHazard(z); return false;
   });
   if (g.chop){ g.stats.chopsTotal--; endChop(); }
+  if (g.dk && g.phase.drill === 'fly' && g.dk.S){ const S = g.dk.S; S.q = []; S.run = 0; S.next = 0.6; KIT.rings.forEach(R => { R.on = false; R.g.visible = false; }); }
   const b = g.boss;
   if (b){ for (const o of b.globs) playRoot.remove(o.m); g.stats.globsTotal -= b.globs.length; b.globs = []; b.globsLeft = 0; b.sweep.visible = false; b.resolved = false; crestOn(b, false); if (b.state !== 'emerge') bossGo(b, 'idle', 1.4); }
   sfx.suitDown(); buzz(0, 1, 400); buzz(1, 1, 400);
@@ -6406,7 +6532,7 @@ function nextPhase(){
     const s = g.calib.slice().sort((a, b) => a - b);
     // Moved during the count (still putting the headset on, fidgeting)? Count again, twice at most.
     const wob = s.length > 8 ? s[Math.floor(s.length * 0.85)] - s[Math.floor(s.length * 0.15)] : 0;
-    if (g.src === 'xr' && wob > 0.06 && (g.calibTries = (g.calibTries || 0) + 1) <= 2){ startPhase(); setMsg('YOU MOVED · STAND STILL', '#ffb84d', 2.5); return; }
+    if (g.src === 'xr' && wob > 0.06 && (g.calibTries = (g.calibTries || 0) + 1) <= 2){ borrow(g, g.phase.dur); startPhase(); setMsg('YOU MOVED · STAND STILL', '#ffb84d', 2.5); return; }
     // eye height: a kid's can be well under 1.2 m, and squats and ducks are judged against it
     g.H = s.length ? clamp(s[Math.floor(s.length / 2)], g.seated ? 0.7 : 0.95, 2.1) : (g.seated ? 1.2 : 1.7);
     if (g.src === 'xr') setRoot(g.calibAvg);
@@ -6679,7 +6805,9 @@ function ghostStep(){
   const g = game;
   if (!g.trace || g.act === 2) return;
   if (g.clock >= g.trace.length * TRACE_SEC) g.trace.push(Math.round(bugScore(g)[1] || 0));
-  if (!g.ghost || g.mode === 'easy' || ['calib', 'warm', 'cool', 'done'].includes(g.phase.kind)) return;
+  if (!g.ghost || g.mode === 'easy' || g.clock < (g.ghostNext || 0)) return;
+  g.ghostNext = g.clock + 0.25;
+  if (['calib', 'warm', 'cool', 'done'].includes(g.phase.kind)) return;
   const diff = bugScore(g)[1] - ghostAt(g.ghost, g.clock);
   if (Math.abs(diff) < (g.act === 1 ? 30 : 15)) return;                      // a little slack so it doesn't flicker
   const lead = diff > 0;
@@ -7551,8 +7679,9 @@ function placeFloorHud(){
 function followHud(dt){
   const ph = game.phase;
   if ((ph.kind === 'set' || ph.kind === 'test') && MOVES[ph.move].floor && head.local.y < 1.1 * offFloor(game.H)) return;
-  const yaw = headYaw() - (besideBug() ? 0.18 : 0), d = 1.7;     // a little to the right, clear of the scorebug
-  PV.set(head.local.x - Math.sin(yaw) * d, clamp(head.local.y + 0.02, Math.min(1.0, 0.8 * game.H), 2.0), head.local.z - Math.cos(yaw) * d);
+  const yaw = headYaw() - (besideBug() ? 0.2 : 0), d = 1.7, k0 = besideBug() ? BOARD.k : 1; let k = k0;     // a little to the right, clear of the scorebug
+  PV.set(head.local.x - Math.sin(yaw) * d, clamp(head.local.y + 0.02, Math.min(1.0, 0.8 * game.H), Math.min(2.0, mrOn() ? mrFx.ceilY() - 0.04 - 0.425 * k0 : 9)), head.local.z - Math.cos(yaw) * d);
+  boardFit(head.local, PV, k0, yaw, (f) => { k *= f; }); hud.mesh.scale.setScalar(lerp(hud.mesh.scale.x, k, Math.min(1, dt * 1.5)));
   hud.mesh.position.lerp(PV, Math.min(1, dt * 1.5));
   hud.mesh.rotation.set(0, Math.atan2(head.local.x - hud.mesh.position.x, head.local.z - hud.mesh.position.z), 0);
 }
@@ -7922,8 +8051,8 @@ function renderCarving(){
   const items = [
     ['Push-ups', s.started ? `2 sets of ${rx.pushups} (${Math.round(rx.pct * 100)}% of ${rx.max})` : '2 sets at 50% of your max'],
     ['Goblet squats', '2 × 10 with the 20 lb dumbbell, 3 seconds down'],
-    ['Reverse lunges', '2 × 12, alternating legs'],
-    ['Marcy rows and chest press', '2 × 12 and 2 × 10'],
+    ['Reverse lunges', '1 × 12, alternating legs'],
+    ['Marcy rows and chest press', '1 × 12 and 1 × 10'],
     ['Swings, headset off', rx.swings]
   ];
   $('cRx').innerHTML = items.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('');
