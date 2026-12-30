@@ -2,7 +2,7 @@
 
 A Red Rising–inspired fitness game for Adam's Meta Quest 3, played in the Quest browser (WebXR, three.js r170 from jsDelivr). Everything lives in `index.html`: the page (HTML/CSS) and one `<script type="module">` with the game. No build step.
 
-**Spoilers:** Adam is reading *Red Rising* for the first time and finished book 1 on Dec 22, 2026. On Dec 29, 2026 Adam was at **chapter 35 of book 2** (*Golden Son*). Never add story content, names, places or reveals from after that point, and don't hint at them. Ask how far Adam has read before adding anything new from the story. The page's reading bookmark (below) is the running record; a device that hasn't set one starts at book 1, chapter 44, the end of the book (`BOOKMARK_DEFAULT`).
+**Spoilers:** Adam is reading *Red Rising* for the first time and finished book 1 on Dec 22, 2026. On Dec 30, 2026 Adam was at **chapter 39 of book 2** (*Golden Son*), maybe partway through it, so the game stops at the end of chapter 38. Never add story content, names, places or reveals from after that point, and don't hint at them. Ask how far Adam has read before adding anything new from the story. The page's reading bookmark (below) is the running record; a device that hasn't set one starts at book 1, chapter 44, the end of the book (`BOOKMARK_DEFAULT`).
 
 ## Run it
 
@@ -15,7 +15,7 @@ A Red Rising–inspired fitness game for Adam's Meta Quest 3, played in the Ques
 The plan is to add acts as Adam reads, not to plan the whole series up front (that would mean deciding the story from the books, which spoils them). Expect a new act whenever the story moves somewhere new, every handful of chapters, not one per book.
 
 - **Registry:** `ACTS` in `index.html` (just above `newGame`) has one entry per act. The shared engine (headset, hands, physics, beat, board, results, history) only reaches an act through its hooks: `plan`, `setup`, `show`, `enter`, `calibrated`, `step`, `hud`, `done`, `finish`, `results`, `trigger`, `pose`, `autopilot`, plus the flags `hazards`, `beatGauntlets`, `copyRow`, `deskPreview`. The comment above `ACTS` documents each one. No other code checks which act is running.
-- **Bookmark:** a Book / Chapter picker at the top of the page, saved in options (`helldiver.v1.options` → `bookmark`). Each act has `at: { book, ch }`, the furthest point in the books it draws on. An act past the bookmark is hidden completely: no section, no link, no title. The page only says how many more acts unlock. Act 1 is `{1, 1}`, Act 2 is `{1, 13}`, Act 3 is `{1, 17}`, Act 4 `{1, 25}`, Act 5 `{1, 31}`, Act 6 `{1, 34}`, Act 7 `{1, 36}`, Act 8 `{1, 44}`.
+- **Bookmark:** a Book / Chapter picker at the top of the page, saved in options (`helldiver.v1.options` → `bookmark`). Each act has `at: { book, ch }`, the furthest point in the books it draws on. An act past the bookmark is hidden completely: no section, no link, no title. The page only says how many more acts unlock. The small places count too: the weekly card, a duel two other players have open, and the preview's help line all check it. Act 1 is `{1, 1}`, Act 2 is `{1, 13}`, Act 3 is `{1, 17}`, Act 4 `{1, 25}`, Act 5 `{1, 31}`, Act 6 `{1, 34}`, Act 7 `{1, 36}`, Act 8 `{1, 44}`, Act 9 `{2, 12}`, Act 10 `{2, 22}`, Act 11 `{2, 27}`, Act 12 `{2, 29}`, Act 13 `{2, 35}`, Act 14 `{2, 38}`.
 - **Storage for new acts:** `loadAct(n, empty)` / `saveAct(n, data)` use the key `helldiver.v1.act<n>`. Acts 1 and 2 keep their original keys.
 
 ### Adding an act
@@ -37,7 +37,7 @@ Each act leans on one kind of training, so the week stays varied as acts pile up
 | Strength benchmarks | push-ups, goblet squats, lunges, Marcy, swings, 2-week retests | Act 2 |
 | Agility and footwork | quick steps, lateral moves, reaction cues inside the play square | Act 3 |
 | Balance and coordination | single-leg holds, slow controlled reaches, mirrored sequences | Act 7 (planned) |
-| Core | planks, standing anti-rotation, twists with the controllers | open |
+| Core | planks, standing anti-rotation, twists with the controllers | Act 9 |
 | Endurance | long steady effort: marching, step-ups, low-intensity rounds | Act 4 (planned) |
 | Mobility and recovery | stretching flows, breathing, long holds; the easy-day act | Act 6 (planned) |
 | Power | fast, explosive upper-body throws and pushes (no jumping blind in the headset) | Act 5 (planned) |
@@ -61,28 +61,44 @@ Book 1 (finished; all eight acts are built):
 
 Left out on purpose: the Passage (ch. 19), Titus's death (ch. 29), Lea (ch. 32) and Cassius's duel (ch. 33). These are killings and betrayals, not training moments. They can still color the HUD text and results in the acts around them. Act 8 leaves out chapter 41 the same way; Pax gets one kind line in its closing words.
 
-Book 2, through chapter 35 (planned Dec 29, 2026, nothing built). Same game, as a "Book 2" group on the page, so players, levels, the coach and the mix carry over. From chapter-summaries.com: chapters 1–26 in full, 27–35 only as one line each, so check those against Adam's memory before building Acts 12 and 13.
+Book 2, through chapter 38 (Acts 9–14, built Dec 30, 2026). Same game, so players, levels, the coach and the mix carry over. From chapter-summaries.com, chapters 1–38 (one source only).
 
-| Act | Slot | Story source | Workout idea |
-| --- | --- | --- | --- |
-| 9 | Core | **The Razor** (ch. 3–12): the ambush in the Academy garden, Lorn's lessons, the duel on the gala rooftop | the new weapon: whip on the trigger, blade when you let go. Long diagonal cuts, slow blade holds against rotation, parries on both sides. Boss: Cassius (parry, turn, answer) |
-| 10 | Intervals II | **Helldiver** (ch. 17–22): the storm and the lagoon, fired from the stork in a starShell, through the Vanguard's bridge | short hard rounds: run through the storm, steer the starShell with steps and squats past the armada's fire, pulseCannon punches, then hold the bridge |
-| 11 | Mobility and recovery (easy day) | **The Lower Decks** (ch. 23–27): the quiet after, the mess hall, the voyage to Europa | walking pace, hip and shoulder flows, slow breathing with the engines |
-| 12 | Strength II | **Europa** (ch. 28–29): spikes planted through Lorn's forest, the ambush | bodyweight strength: squat or lunge to plant each spike, hold low and still, then spring. Boss: Aja (defend and hold out until she breaks off) |
-| 13 | Power II | **Teatime** (ch. 34–35): hidden in the food transport, then the raid on the Invictus | stay low, storm the brig, shoves and breaching strikes, and the clawDrill from Act 1 comes back for the finish |
+| Act | Slot | Story source | Workout | Status |
+| --- | --- | --- | --- | --- |
+| 9 | Core | **The Razor** (ch. 3–12): the ambush in the Academy garden, Lorn's lessons, the duel on the gala rooftop | long diagonal whip cuts, blade holds against rotation, parries. Boss: Cassius | built |
+| 10 | Intervals II | **Helldiver** (ch. 17–22): the storm and the lagoon, fired from the stork in a starShell, through the Vanguard's bridge | sprint, step and duck through walls of flak, pulseCannon punches, strikes, hold the bridge | built |
+| 11 | Mobility and recovery (easy day) | **The Lower Decks** (ch. 23–27): the quiet after, the mess hall, the voyage to Europa | walk, 11 hip and shoulder holds, slow reaches for Sophocles's jelly beans, one-leg balance, breathing | built |
+| 12 | Strength II | **Europa** (ch. 28–29): spikes planted through Lorn's forest, the ambush | lunge to plant each spike, a low still hold, spring, whip cuts. Boss: Aja (never beaten: she breaks off into the sea) | built |
+| 13 | Power II | **Teatime** (ch. 34–35): hidden in the food transport, then the raid on the Invictus | two-hand door shoves, strikes, tearing locks apart, a sprint, then a long low hold on the thermal drill | built |
+| 14 | Agility and endurance | **The Iron Rain** (ch. 36–38): the hangar, the launch, the landing on a snowy mountain, the northern valley | flak, flying through rings, step-and-sink landings, pulseCannons, strikes, a run | built |
 
-Left out on purpose: the deaths of Leto, Quinn and Tactus, the bomb plot, and the hostage plans. The rest of book 2 waits for Adam. Build order: 9 first, because the razor is used again in 12 and 13.
+Left out on purpose: the deaths of Leto, Quinn, Tactus and Harpy, the bomb plot, the hostage plans, Pliny, and the private talk in chapter 36. The rest of book 2 waits for Adam.
+
+### How Acts 9–14 are built
+
+- **Same drill kit as Acts 4–8** (`DRILL`, `DACT`, `dkPts`). New drills: `lash`, `parry`, `flak`, `cannon`, `beans`, `plant`, `door`, `locks`, `bore` (a `hold` with the drill in your hands), `bound`, and `foeDrill(key)`, which makes `cassius` and `aja` from the `FOE` table. New holds: `press`, `hips`, `crouch`.
+- **The razor** (`bladeTick`, `KIT.blades`): trigger held = whip, let go = blade (`h.trig`; in the preview hold F). It shows in the drills in `BLADED` and the `press` hold. A parry is a hand or the blade on the light when the cut lands (`bladeAt`). In a combo a swing of the blade counts like a punch (`cutBy`), so keep the figures' lights out of reach of a resting blade.
+- **Duels:** attacks come from `FOE[key].pat`, one pattern per stage, repeating so they can be learned. Cassius feints from stage 2 (a cut turns into a cross). In stage 3 two saves in a row open the guard (Cassius only).
+- **Worlds** (`W_MAKE[n]`, `bookWorld(n)`): built the first time the act starts, never at page load, and never in mixed reality. Each has one to three places; a phase picks one with `place`, and `placeTick` covers the change with mist (`VEIL`). Fog and light per place are in `LOOK`, footstep sounds in `FEET`, weather for mixed reality in `WEATHER`. One key light per place, or the headset stops to build shaders.
+- `headlamp` dims to 3 while a door, the locks or a duelist is right in front of you, because it blinded at full power.
+- **Where the lights go:** about 45° to the side at most, and never lower than two thirds of your height for a parry. A headset shows less to the side than a screen does, so check new ones through the emulator's eyes.
+- **The door** hides whatever is behind it, so there the board hangs on the front of it (`boardAt`, `S.z0`), at the same place to the eye.
+- **First-use stalls** (`WARMQ`, `queuePictures`, `frameLoop`): three.js finishes a shader and sends a picture to the headset the first time it's drawn, which stopped Act 14 for a quarter of a second at its change of place. Now one of them is prepared per frame, right after an act starts. It helps every act.
+- **A suit shutdown clears the air:** rings and walls of flak (`KIT.rings`, `KIT.flak`) are switched off, or they'd hit you as you stand back up.
+- Aja is a woman: her opening is called "STRIKE NOW", not "HIT HIS CHEST".
+- **When the coach stays quiet:** the last three seconds of a round belong to the count (`coach.msg`, `fault`; urgent lines and easy phases still speak). "Ten seconds" gives way when a new hold is about to be called. A target is only called when it's the first one or right out to the side. "Bend your knees" waits 0.4 s, or it nags people who are still on the way down. After a missed parry the next cut comes about a second later, so there's time to hear what went wrong.
+- The bar in a wall of flak is hard to time by eye, so "Duck down!" is said 1.3 s before it arrives.
 
 Books 2–7, about 3–5 acts each, rotating through the slots:
 
 | Book | Acts | Rotation |
 | --- | --- | --- |
-| 2 | 9 on | Core, Intervals II, Mobility II (easy day), Strength II, Power II, then as Adam reads |
-| 3 | 13–16 | Agility II, Endurance II, Mobility II (easy day), finale |
-| 4 | 17–20 | Power II, Balance II, Core II, finale |
-| 5 | 21–24 | Intervals III, Strength III, Mobility III, finale |
-| 6 | 25–28 | Agility III, Endurance III, Balance III, finale |
-| 7 | 29–32 | final rotation, series finale |
+| 2 | 9 on | Core, Intervals II, Mobility II (easy day), Strength II, Power II, Agility II (all built), then as Adam reads |
+| 3 | after book 2 | Agility II, Endurance II, Mobility II (easy day), finale |
+| 4 | then | Power II, Balance II, Core II, finale |
+| 5 | then | Intervals III, Strength III, Mobility III, finale |
+| 6 | then | Agility III, Endurance III, Balance III, finale |
+| 7 | then | final rotation, series finale |
 
 Rules:
 - Every book ends with a boss act, a harder mixed shift in the Pit Queen style.
@@ -338,7 +354,7 @@ Eight findings (FR-01 to FR-08) on commit 43fda3f. All eight were real; each was
 - The tuning report lists the player and level changes.
 
 **Coach (`coach`, `voice/`).**
-- The Quest browser can't be relied on to speak (reports of `speechSynthesis` being missing), so 212 lines are recorded: `voice/coach.mp3` (2.3 MB) plus `voice/coach.json` (start and length of each). The voice is `bm_daniel` (British) from Kokoro-82M, a free voice model under Apache 2.0 that allows publishing what it says; see "The coach's voice" below for how to re-record. Any voice can replace it as long as the line names stay the same.
+- The Quest browser can't be relied on to speak (reports of `speechSynthesis` being missing), so 307 lines are recorded: `voice/coach.mp3` (4.2 MB, 11.6 minutes) plus `voice/coach.json` (start and length of each). The voice is `bm_daniel` (British) from Kokoro-82M, a free voice model under Apache 2.0 that allows publishing what it says; see "The coach's voice" below for how to re-record. Any voice can replace it as long as the line names stay the same.
 - `say(line, prio, cooldown)`: 1 = names, times and tallies; 2 = cues; 3 = urgent. A higher priority cuts in; an equal or lower one is dropped, except that a new urgent cue always replaces an old one. `seq()` queues lines (what's next, then how to do it, the first time only). Board messages become cues through `COACH_MSG`. Faults (pace, too high, hands off the lights) must last 1–2.5 s before they're called.
 - Music dips to 45% while it speaks. Settings: Full, Short (names, times, tallies) or Off, and a volume.
 
@@ -484,6 +500,8 @@ Windows' license doesn't clearly allow publishing recordings of its voices, so "
 **Tested (Daniel, 208 lines):** speech recognition matches every line except "three" and "eight" said alone. Between their neighbours those score 0.84 and 0.92. In that check "two" and "fourteen" are misheard whichever take is used, so it can't judge them; alone they score 0.91 and 0.98. In the finished MP3 all 208 lines start where `coach.json` says, with silence on both sides and no clipping. The spoken instructions fit in every rest of Acts 4–8 and the mix (10.4 s at most, in rests of 12 s or more). All of Act 8 and Act 1 up to the cave-ins were played in a sped-up desktop preview with sound; not yet on a real headset, and judged by measurement, not by ear.
 
 To add lines only, run `node voice/make.mjs <tools> <out> bm_daniel name1,name2`, then `make.ps1` with `-Reuse`.
+
+**Acts 9–14 (Dec 30, 2026):** 79 lines added (all 307 in `lines.json` plus the numbers 1 to 40). The old lines kept their old takes, so they sound the same. Speech recognition understood 78 of the 79 at once; "pull" was heard as "the hunt", so it became "Now pull it apart!". The longest introduction to a drill leaves 1.2 s of its 12 s break. "Aja" is said "AH-juh", which is a guess. The decoded recording takes about 67 MB of memory (it was 47).
 
 ## First family test (Dec 20, 2026): "glitchy" in mixed reality
 
@@ -667,17 +685,28 @@ HD-01 to HD-08 confirmed fixed. Two new findings, both right and fixed:
 
 ## Music and impact sounds (Dec 30, 2026)
 
-- **The bank** (`bank`): `sound/bank.mp3` (2.3 MB, 89 sounds) and `sound/bank.json` (where each starts, and its note). `sound/make.mjs` makes every sound from scratch: strings, choir, brass, harp, flute, bells, bass, war drums, metal, and the parts of a blow. No downloads and no one else's recordings. Rebuild with `powershell.exe -File sound\make.ps1 -Out <temp folder>`, then raise `VOICE_V` and `V` (now 11): one number covers the coach and the bank.
+- **The bank** (`bank`): `sound/bank.mp3` (2.3 MB, 89 sounds) and `sound/bank.json` (where each starts, and its note). `sound/make.mjs` makes every sound from scratch: strings, choir, brass, harp, flute, bells, bass, war drums, metal, and the parts of a blow. No downloads and no one else's recordings. Rebuild with `powershell.exe -File sound\make.ps1 -Out <temp folder>`, then raise `VOICE_V` and `V` (now 12): one number covers the coach and the bank.
 - **If it can't load**, the old simple music and effects play (`music.play` below its first line, the `tone(...)` half of each effect).
 - **Music** (`SCORES`, `music.score`): eight bars of chords, a theme, and drum, bass and string patterns per act, scheduled on the game's beat. The theme plays, rests for eight bars, then returns on another instrument. Act 1's low drum is on every beat, because its hazards are graded on it. Act 6 has no drums.
 - **It follows you** (`music.want`, 0 to 1): the kind of phase, plus your streak (5, 10, 20), plus the last 30 seconds of a round (the last third of a short one). Act 2 builds with your reps instead. Each layer has the level it comes in at (`lay(...)`). Ending a streak of 5 or more drops everything but the pulse for a bar (`music.drop`).
-- **Bosses** (`BOSS_SCORES`): their own music for the Pit Queen, Pax and Jupiter. `music.sting(true)` is the winning cadence, also at the end of an act; `music.sting(false)` plays if the boss is still standing. With the music off, a horn sounds instead.
+- **Bosses** (`BOSS_SCORES`): their own music for the Pit Queen, Pax, Jupiter, Cassius and Aja. `music.sting(true)` is the winning cadence, also at the end of an act; `music.sting(false)` plays if the boss is still standing. With the music off, a horn sounds instead.
 - **Blows** (`sfx.hit`): a body, a crack, debris and a low boom, mixed by punch speed, a different take each time. Chimes and horns are in the key of the music (`music.key`).
 - **Levels**, measured by playing real acts into a file: the music is within 3 dB of the old one, Act 1's full mix is about 3 dB louder, peaks 0.75. `SCORE_VOL` sets the music. It hasn't been judged by ear in a headset.
+- **Acts 9–14 (Dec 30, 2026):** six new scores and two boss scores, from the same instruments (`bank.mp3` didn't change). Measured over 24 bars at the same intensity, Acts 9–14 are −26.4 to −30.8 dB (Acts 1–8: −27.2 to −32.3) and the two bosses −27.0 and −27.4 (the old three: −26.2 to −27.2). Peaks 0.38, no clipping. To compare acts, measure the same bars: a short sample can land on a quiet one.
 
 ## How it was tested
 
 Playwright + headless Chrome (SwiftShader): bot runs through every mode in the screen preview, and Meta's IWER emulator (`iwer` on npm, `metaQuest3`, `installRuntime({ forceInstall:true })`) for the real WebXR path, including a fake room module that feeds wall/table planes. Not yet tested on a physical Quest.
+
+**Acts 9–14 (Dec 30, 2026)**, on the final build:
+- **Start to finish with the bot** (seconds): Act 9 410, 10 477, 11 462, 12 407, 13 472, 14 473. The older ones again: Act 1 430, 3 478, 4 476, 5 416, 6 473, 7 479, 8 421, mix 430, Carving 276, strength test 179. No errors. A player who never moves also gets through every new act in time, with next to no points.
+- **Heights 0.95, 1.15 and 2.0 m:** all the moves can be done (Act 11 too, before the last coach changes).
+- **Through the emulated headset's eyes**, VR and mixed reality, with a 2.15 m ceiling in Acts 9, 11, 13 and 14: everything is in view and fits. Also one controller lost, re-centering, a suit shutdown in 11 drills, quitting halfway through a change of place, and a whole family duel with the new drills.
+- **Coach:** all 113 cues have a recorded line. What's said was logged and read for a good player and for one who never moves.
+- **Offline** (version 12): the page, all 307 lines and the music load with the server off.
+- **Not tested:** a real headset, and nobody has listened to the new music and lines by ear.
+
+The bot used to leave its fist out after a strike, so a light in the same spot was a miss (74 to 93% in every act with strikes). That was the bot, not the game: it now pulls back, and scores 100%.
 
 ## Next ideas
 
