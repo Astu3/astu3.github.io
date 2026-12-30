@@ -466,7 +466,7 @@ Windows' license doesn't clearly allow publishing recordings of its voices, so "
 
 **To re-record** (after editing `voice/lines.json`): put these in one folder outside the repo, then run `powershell.exe -File voice\make.ps1 -Tools <that folder> -Out <temp folder>`. It takes about 12 minutes. Then raise `VOICE_V` in index.html and `V` in sw.js.
 - From Hugging Face, `onnx-community/Kokoro-82M-v1.0-ONNX` at commit `1939ad2`: `onnx/model_quantized.onnx` (92 MB), `tokenizer.json`, `voices/bm_daniel.bin`.
-- From jsDelivr, `onnxruntime-web@1.22.0/dist`: `ort.wasm.bundle.min.mjs`, `ort-wasm-simd-threaded.wasm` (11 MB). `phonemizer@1.2.1/dist/phonemizer.js`, saved as `phonemizer.mjs`.
+- From jsDelivr, `onnxruntime-web@1.22.0/dist`: `ort.wasm.bundle.min.mjs`, `ort-wasm-simd-threaded.wasm` (11 MB), `ort-wasm-simd-threaded.mjs`. `phonemizer@1.2.1/dist/phonemizer.js`, saved as `phonemizer.mjs`.
 
 **How it works:** `make.mjs` records 6 takes of short lines and 2 of long ones; the numbers 1 to 20 get 7 more, said between other numbers and cut out. `make.ps1` has Windows' speech recognition match each take against all the lines and keeps the clearest. `pack.py` evens out the loudness and joins them.
 
@@ -614,6 +614,28 @@ Review of the uncommitted boss combos and first-review fixes. All seven findings
 - **Damaged records**: a Draft pick of null no longer shows as #0. Time trials without a time and swing tests without a time or bell are skipped.
 
 Tested with full bot runs of every act, bot fights at fixed punch speeds, and the emulated Quest 3. Not tested on a real headset; `SOFT` is the number to tune if real punches read as taps ("HARDER").
+
+## Act intros (Dec 30, 2026)
+
+A few narrated sentences before Acts 1–8, so you know where you are and what the act is for (`STORY`, `story`). They play over the time already there ("Get ready", or the warm-up in Acts 1–3), so no act got longer.
+
+- **When:** the whole intro (`intro1`–`intro8`, 8–10 s) until you've heard or skipped it once in the headset, then a short line (`back1`–`back8`, 2–3 s). "Heard" is per player, in `helldiver.v1.intros`. Settings → Act intros: once (default), every time, off. None in duels, the mix or the strength test. A quick try too short for the whole intro gets the short line.
+- **On the board:** the act, the sentence being spoken and "Trigger to skip" (`drawCard`). It works as captions when the voice coach is off. A message of priority 2 or more shows instead, and an urgent spoken cue ends the intro.
+- **The world:** the view dims while your height is taken and comes up during the intro (`renderer.toneMappingExposure`), and each act adds one thing (`story.scene`): the breach beats (1), the body builds from the feet up (2, `cut` in `mat.holo`), the six lights wake (3), mist (4), Pax waits by a fire (5), the fire grows and the breathing light rises (6), torches and the trunk (7), the storm (8). Nothing moves your view.
+- **After it:** the coach carries on with its usual opening. In Acts 4–8 the "how to" line is left out if there isn't time for it (it's on the board). Act 3's first pattern and Act 1's practice wait for the end.
+- **Text:** `lines.json` must hold the same words as `STORY`. The captions share out the recording's length by the number of letters.
+
+## Graphics pass 3 (Dec 30, 2026)
+
+Staying with three.js: Unreal has no web export, so it would mean a new native app, and its showpiece features aren't made for the headset's chip.
+
+- **Stones** (`crag`): cut flat by twelve planes, dark at the foot, moss, bare or snow on top by vertex color. Two shapes per kind (`stones2`).
+- **Campfires**: stacked logs, a ring of stones and a bed of coals, in fewer draws than before. Flames are laid over the view instead of added to it, so they stay orange against snow.
+- **Act 2**: a working light on the right half, two bubbling tanks, the carver's drawings, glowing vials, a tray of instruments, and drums that look like drums.
+- **Act 3**: a gallery with a gold rail and twelve cloaked Proctors looking down.
+- **Act 5**: more moonlight and brighter ground, cold edges on the burnt trunks.
+- **Act 8, on the ground**: a darker sky, bigger and denser snow, snow blowing along the ground (`wisp`), Apollo's banners, more torches, snow on the ledges, a trampled path, spears and shields. `thinScenery` drops the blowing snow.
+- **Cost**: draw calls are within 4 of before, except Act 8 on the ground (43 → 58). Triangles per eye: Act 3 went from 6,000 to 29,000 (the Proctors), the others gained 11,000 at most. Frame times on the PC were too noisy to compare. Not measured on a headset.
 
 ## How it was tested
 
