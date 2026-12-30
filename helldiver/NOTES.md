@@ -226,7 +226,7 @@ Acts:
 - Act 5: the ember cracks in the ash are dimmer.
 
 ### Audio, graphics, bugs and usability round (Dec 21, 2026)
-**Audio** (all generated in the browser, no sound files)
+**Audio** (all generated in the browser, no sound files; since Dec 30 this is only the backup, see "Music and impact sounds")
 - Out through a limiter. Three buses: `audio.music`, `audio.sfx`, `audio.amb`. `setSpace(act, ar)` picks one reverb per act (`SPACES`; mixed reality uses less, since the real room has its own echo).
 - Each act has its own chords, pad and voices (`SONGS`): war drums in Act 4, bells in Acts 3, 6 and 7. The pad follows the chords, and the last bar of a loud round is a drum roll. Act 1 keeps a kick on every beat because its hazards are graded on it.
 - Background sound per act (`BEDS`, `bed`): wind loops, crackling fires, birds, owls, drips. It stops when the game ends.
@@ -664,6 +664,16 @@ HD-01 to HD-08 confirmed fixed. Two new findings, both right and fixed:
 
 - **SK-01** a thumbstick still held (or leaned on in push-ups) when a set ended by itself changed the volume as the rest began. `padStep` now ignores a stick that was pushed during a set or round until it goes back to the middle, in every act.
 - **SK-02** skipping every set still played the gold sigils, the horn and "headset off, swings". Now the board says "All skipped, nothing saved" for 5 seconds and the session ends without a horn (`emptyAct2`). The results are titled "All sets skipped" or "All tests skipped".
+
+## Music and impact sounds (Dec 30, 2026)
+
+- **The bank** (`bank`): `sound/bank.mp3` (2.3 MB, 89 sounds) and `sound/bank.json` (where each starts, and its note). `sound/make.mjs` makes every sound from scratch: strings, choir, brass, harp, flute, bells, bass, war drums, metal, and the parts of a blow. No downloads and no one else's recordings. Rebuild with `powershell.exe -File sound\make.ps1 -Out <temp folder>`, then raise `VOICE_V` and `V` (now 11): one number covers the coach and the bank.
+- **If it can't load**, the old simple music and effects play (`music.play` below its first line, the `tone(...)` half of each effect).
+- **Music** (`SCORES`, `music.score`): eight bars of chords, a theme, and drum, bass and string patterns per act, scheduled on the game's beat. The theme plays, rests for eight bars, then returns on another instrument. Act 1's low drum is on every beat, because its hazards are graded on it. Act 6 has no drums.
+- **It follows you** (`music.want`, 0 to 1): the kind of phase, plus your streak (5, 10, 20), plus the last 30 seconds of a round (the last third of a short one). Act 2 builds with your reps instead. Each layer has the level it comes in at (`lay(...)`). Ending a streak of 5 or more drops everything but the pulse for a bar (`music.drop`).
+- **Bosses** (`BOSS_SCORES`): their own music for the Pit Queen, Pax and Jupiter. `music.sting(true)` is the winning cadence, also at the end of an act; `music.sting(false)` plays if the boss is still standing. With the music off, a horn sounds instead.
+- **Blows** (`sfx.hit`): a body, a crack, debris and a low boom, mixed by punch speed, a different take each time. Chimes and horns are in the key of the music (`music.key`).
+- **Levels**, measured by playing real acts into a file: the music is within 3 dB of the old one, Act 1's full mix is about 3 dB louder, peaks 0.75. `SCORE_VOL` sets the music. It hasn't been judged by ear in a headset.
 
 ## How it was tested
 

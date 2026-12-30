@@ -1,12 +1,12 @@
 // Helldiver Shift offline support.
 // The page itself: network first (updates show up right away when online), the cached copy when offline.
-// three.js from jsDelivr, the Google fonts and the coach's recording: cache first, since those URLs are pinned to a version.
-const V = 10;   // the coach recording's version: the same number as VOICE_V in index.html
+// three.js from jsDelivr, the Google fonts, the coach's recording and the instruments: cache first, since those URLs are pinned to a version.
+const V = 11;   // the version of the coach's recording and the instruments: the same number as VOICE_V in index.html
 const CACHE = `helldiver-v${V}`;
 // Needed to play offline: if any of these fails to download, the new version isn't installed and the old copy stays.
-const CORE = ['./', './index.html', `./voice/coach.mp3?v=${V}`, `./voice/coach.json?v=${V}`, 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'];
+const CORE = ['./', './index.html', `./voice/coach.mp3?v=${V}`, `./voice/coach.json?v=${V}`, `./sound/bank.mp3?v=${V}`, `./sound/bank.json?v=${V}`, 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'];
 const EXTRA = ['./manifest.json', './icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png'];
-const PINNED = [new URL('./voice/coach.', location.href).href, 'https://cdn.jsdelivr.net/npm/three@', 'https://fonts.googleapis.com/', 'https://fonts.gstatic.com/'];
+const PINNED = [new URL('./voice/coach.', location.href).href, new URL('./sound/bank.', location.href).href, 'https://cdn.jsdelivr.net/npm/three@', 'https://fonts.googleapis.com/', 'https://fonts.gstatic.com/'];
 
 self.addEventListener('install', e => {
   // 'reload' skips the browser's own cache, which can hold a page up to 10 minutes old

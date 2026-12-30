@@ -1798,7 +1798,7 @@ const audio = {
       for (let i = 0; i < c6.length; i++) c6[i] = Math.random() * 2 - 1;
       this.long = b6;
       c.resume?.();
-      coach.decode();
+      coach.decode(); bank.decode();
     } catch (e) { this.ctx = null; }
   },
   muffle(sec){
@@ -1913,12 +1913,51 @@ const bed = {
   bird(){ const d = this.far(9, 3), t = audio.ctx.currentTime, f = 2300 + Math.random() * 1500, n = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) tone(f * (1 + 0.08 * (i % 2)), 0.09, 'sine', 0.07, f * (1.15 + Math.random() * 0.2), d, t + i * (0.12 + Math.random() * 0.03)); },
   owl(){ const d = this.far(14, 5), t = audio.ctx.currentTime; tone(330, 0.32, 'sine', 0.16, 300, d, t); tone(335, 0.18, 'sine', 0.1, 315, d, t + 0.5); tone(330, 0.6, 'sine', 0.16, 285, d, t + 0.75); }
 };
+/* ================= the instruments =================
+   sound/bank.mp3 holds every instrument note and impact sound, and sound/bank.json says where each one starts (sound/make.ps1
+   makes both from nothing: no recordings of other people's music). Until it has loaded, or if it can't, the simple built-in
+   sounds play instead. play(name): one sound, a different take each time. note(instrument, midi): the nearest note, retuned. */
+const bank = {
+  buf:null, idx:null, job:null, off:0, kits:{}, last:{},
+  decode(){ return this.job || (this.job = this.decode1().finally(() => { this.job = null; })); },
+  async decode1(){
+    if (this.buf) return;
+    try {
+      const get = (f, extra = '', o) => fetch(`sound/bank.${f}?v=${VOICE_V}${extra}`, o).then(r => { if (!r.ok) throw new Error(r.status); return f === 'json' ? r.json() : r.arrayBuffer(); });
+      const [j, m] = await Promise.all([get('json'), get('mp3')]), o = new OfflineAudioContext(2, 1, 32000);
+      let a = await o.decodeAudioData(m);
+      if (Math.abs(a.duration - j.len) > 0.6){ a = await o.decodeAudioData(await get('mp3', `&len=${Math.round(j.len)}`, { cache:'reload' })); if (Math.abs(a.duration - j.len) > 0.6) throw new Error('the sounds and their list do not match'); }
+      const d = a.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.3) i++;       // MP3 decoders add a short lead-in: line up with the click at the start
+      this.off = clamp(i / a.sampleRate - j.s.sync[0], -0.05, 0.2);
+      for (const [n, [, , m]] of Object.entries(j.s)){ const k = m ? n.replace(/\d+$/, '') : n.replace(/~.*/, ''); (this.kits[k] || (this.kits[k] = [])).push([n, m]); }
+      this.idx = j.s; this.buf = a;
+    } catch (e) { /* the built-in sounds play */ }
+  },
+  play(kit, dest, v = 1, rate = 1, when, dur, rel = 0.12){
+    const c = audio.ctx; if (!c || !this.buf || !dest) return;
+    const K = this.kits[kit]; let i = Math.floor(Math.random() * K.length); if (i === this.last[kit]) i = (i + 1) % K.length; this.last[kit] = i;
+    return this.start(K[i][0], dest, v, rate, when, dur, rel);
+  },
+  note(kit, m, dest, v, when, dur, rel = 0.2){
+    if (!this.buf) return;
+    let best = null; for (const n of this.kits[kit]) if (!best || Math.abs(n[1] - m) < Math.abs(best[1] - m)) best = n;
+    return this.start(best[0], dest, v, 2 ** ((m - best[1]) / 12), when, dur, rel);
+  },
+  start(name, dest, v, rate, when, dur, rel){
+    const c = audio.ctx, [at, len] = this.idx[name], t = Math.max(when ?? 0, c.currentTime), s = c.createBufferSource(), g = c.createGain(), full = len / rate;
+    s.buffer = this.buf; s.playbackRate.value = rate; g.gain.setValueAtTime(v, t); s.connect(g).connect(dest);
+    if (dur && dur + rel < full){ g.gain.setValueAtTime(v, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + rel); s.start(t, at + this.off, (dur + rel) * rate); }
+    else s.start(t, at + this.off, len);
+    s.onended = () => g.disconnect();
+    return g;
+  }
+};
 /* ================= the spoken coach =================
    The Quest browser can't be counted on to speak (its speech feature is missing or silent), so the lines are recorded:
    voice/coach.mp3 holds all of them and voice/coach.json says where each one starts (voice/make.ps1 builds both).
    say(line, prio): 0 instructions, 1 names and times, 2 cues, 3 urgent. A higher one cuts in; an equal or lower one is
    dropped, because a late cue is worse than none. Urgent ones always replace each other: the newest is the true one. seq() queues a few lines. "Short" mode keeps names, times and tallies. */
-const VOICE_V = 10;   // raise it (here and V in sw.js) whenever the recording changes, so an old file never meets a new list
+const VOICE_V = 11;   // raise it (here and V in sw.js) whenever the coach's recording or the instruments change, so an old file never meets a new list
 const COACH_LOUD = new Set(['drill', 'trial', 'draft', 'work', 'laurel']), COACH_FIXED = new Set(['lower', 'higher', 'lights']);
 const coach = {
   bytes:null, idx:null, buf:null, job:null, cur:null, q:[], last:{}, seen:{}, w:{}, off:0,
@@ -2200,30 +2239,44 @@ function stopLoop(L){
 }
 const sfx = {
   init(){ audio.init(); },
-  hit(sp, p){ const d = audio.at(p); tone(160 + sp * 40, 0.12, 'square', 0.14, 60, d); noiseHit(0.08, 0.16, 2500, 'lowpass', d); },
-  miss(){ tone(110, 0.25, 'sawtooth', 0.12, 70, audio.sfx); },
-  roar(p){ const d = audio.at(p); tone(62, 1.4, 'sawtooth', 0.2, 38, d); tone(93, 1.1, 'square', 0.07, 50, d); noiseHit(1.3, 0.22, 380, 'lowpass', d); },
+  // A blow is mixed from parts by how hard it was: a body, a crack, then debris, then a low boom. Every one is a different take, a little off in pitch.
+  hit(sp, p){
+    const d = audio.at(p), k = clamp((sp - 1.5) / 5.5, 0, 1), off = 0.94 + Math.random() * 0.12;
+    if (bank.buf && d){
+      bank.play('fist', d, 0.15 + 0.2 * k, (1.18 - 0.3 * k) * off); bank.play('crk', d, 0.08 + 0.18 * k, (1.1 - 0.2 * k) * off);
+      if (k > 0.2) bank.play('deb', d, 0.14 + 0.3 * k, 0.9 + Math.random() * 0.25, audio.ctx.currentTime + 0.02);
+      if (k > 0.6) bank.play('boom', d, 0.32 * (k - 0.35), 1.25 * off);
+      return;
+    }
+    tone(160 + sp * 40, 0.12, 'square', 0.14, 60, d); noiseHit(0.08, 0.16, 2500, 'lowpass', d);
+  },
+  miss(){ if (bank.buf) return void bank.play('flop', audio.sfx, 0.17, 0.95 + Math.random() * 0.1); tone(110, 0.25, 'sawtooth', 0.12, 70, audio.sfx); },
+  roar(p){ const d = audio.at(p); if (bank.buf) return void bank.play('gwl', d, 0.6, 0.93 + Math.random() * 0.14); tone(62, 1.4, 'sawtooth', 0.2, 38, d); tone(93, 1.1, 'square', 0.07, 50, d); noiseHit(1.3, 0.22, 380, 'lowpass', d); },
   hiss(p, v = 0.08, d = 0.5){ noiseHit(d, v, 6000, 'bandpass', audio.at(p), undefined, 2); },
-  rumble(p){ noiseHit(1.1, 0.3, 170, 'lowpass', audio.at(p)); },
-  thud(p){ tone(90, 0.22, 'sine', 0.22, 40, audio.at(p)); },
+  rumble(p){ if (bank.buf) return void bank.play('fall', audio.at(p), 0.55, 0.9 + Math.random() * 0.2); noiseHit(1.1, 0.3, 170, 'lowpass', audio.at(p)); },
+  thud(p){ if (bank.buf) return void bank.play('fist', audio.at(p), 0.2, 0.8 + Math.random() * 0.12); tone(90, 0.22, 'sine', 0.22, 40, audio.at(p)); },
   beep(hi){ tone(hi ? 1320 : 880, 0.12, 'sine', 0.18, 0, audio.sfx); },
-  good(){ tone(660, 0.09, 'triangle', 0.15, 0, audio.sfx); tone(990, 0.12, 'triangle', 0.15, 0, audio.sfx, (audio.ctx?.currentTime || 0) + 0.07); },
-  streak(x){ const t = audio.ctx?.currentTime || 0, n = x >= 2 ? 3 : x >= 1.5 ? 2 : 1; for (let i = 0; i <= n; i++) tone(660 * 1.26 ** i, 0.12, 'triangle', 0.12, 0, audio.sfx, t + i * 0.07); },
+  // the two-note "yes" and the streak chimes are in the key of the music that's playing
+  good(){ const f = midi(music.key(72)); tone(f, 0.09, 'triangle', 0.15, 0, audio.sfx); tone(f * 1.5, 0.12, 'triangle', 0.15, 0, audio.sfx, (audio.ctx?.currentTime || 0) + 0.07); },
+  streak(x){ const t = audio.ctx?.currentTime || 0, n = x >= 2 ? 3 : x >= 1.5 ? 2 : 1; for (let i = 0; i <= n; i++) tone(midi(music.key(72) + [0, 7, 12, 19][i]), 0.12, 'triangle', 0.12, 0, audio.sfx, t + i * 0.07); },
   suitDown(){ tone(420, 1.1, 'sawtooth', 0.14, 45, audio.sfx); tone(210, 1.3, 'square', 0.06, 30, audio.sfx); },
   suitUp(){ const t = audio.ctx?.currentTime || 0; tone(110, 0.8, 'sawtooth', 0.1, 440, audio.sfx); tone(880, 0.25, 'triangle', 0.14, 0, audio.sfx, t + 0.6); tone(1320, 0.35, 'triangle', 0.14, 0, audio.sfx, t + 0.72); },
-  horn(){ tone(220, 0.7, 'sawtooth', 0.13, 330, audio.sfx); },
+  horn(){
+    if (bank.buf && audio.ctx){ const m = music.key(45), t = audio.ctx.currentTime; for (const [d, w, l, v] of [[7, 0, 0.16, 0.11], [12, 0.17, 0.7, 0.15], [0, 0.17, 0.7, 0.12]]) bank.note('brs', m + d, audio.sfx, v, t + w, l, 0.35); return; }
+    tone(220, 0.7, 'sawtooth', 0.13, 330, audio.sfx);
+  },
   ore(p){ const d = audio.at(p); tone(1200, 0.3, 'triangle', 0.15, 1800, d); tone(1800, 0.45, 'sine', 0.06, 2400, d); },
-  clank(){ tone(260, 0.09, 'square', 0.1, 110, audio.sfx); noiseHit(0.05, 0.1, 4000, 'highpass', audio.sfx); },
+  clank(){ if (bank.buf) return void bank.play('cln', audio.sfx, 0.22, 0.92 + Math.random() * 0.16); tone(260, 0.09, 'square', 0.1, 110, audio.sfx); noiseHit(0.05, 0.1, 4000, 'highpass', audio.sfx); },
   // feet: 'grass', 'ash' or 'snow' underfoot, one step to each side
   step(kind, side){ const d = audio.at(WQ.set(head.local.x + side * 0.15, 0.05, head.local.z)), t = audio.ctx?.currentTime || 0;
     if (kind === 'snow'){ for (let i = 0; i < 3; i++) noiseHit(0.035, 0.1 - i * 0.02, 2600 + Math.random() * 1200, 'bandpass', d, t + i * 0.022, 0.9); }
     else { noiseHit(0.07, kind === 'ash' ? 0.09 : 0.12, kind === 'ash' ? 500 : 1100, 'lowpass', d); tone(80, 0.07, 'sine', 0.09, 50, d); } },
-  whoosh(p, v = 0.06, d = 0.2){ swell(d, 600, 1900, v, 0.4, audio.at(p), 0.9); },
+  whoosh(p, v = 0.06, d = 0.2){ if (bank.buf) return void bank.play('wsh', audio.at(p), v * 3, clamp(0.3 / d, 0.6, 1.5)); swell(d, 600, 1900, v, 0.4, audio.at(p), 0.9); },
   scrape(p, d){ swell(d, 1600, 5200, 0.1, 0.9, audio.at(p), 5); },
   snap(p){ const d = audio.at(p); noiseHit(0.025, 0.4, 2600, 'bandpass', d); tone(1100, 0.05, 'triangle', 0.2, 220, d); noiseHit(0.05, 0.12, 1200, 'bandpass', d, (audio.ctx?.currentTime || 0) + 0.04); },
   twang(p){ const d = audio.at(p); tone(196, 0.45, 'triangle', 0.22, 165, d); tone(392, 0.2, 'sawtooth', 0.05, 330, d); swell(0.3, 2600, 900, 0.1, 0.1, d); },
-  thunk(p){ const d = audio.at(p); tone(170, 0.12, 'triangle', 0.3, 70, d); noiseHit(0.04, 0.2, 900, 'lowpass', d); },
-  wood(p){ const d = audio.at(p); tone(210, 0.1, 'triangle', 0.28, 120, d); tone(340, 0.06, 'square', 0.06, 200, d); noiseHit(0.05, 0.16, 1400, 'lowpass', d); },
+  thunk(p){ const d = audio.at(p); if (bank.buf) return void bank.play('tim', d, 0.4, 0.8 + Math.random() * 0.08); tone(170, 0.12, 'triangle', 0.3, 70, d); noiseHit(0.04, 0.2, 900, 'lowpass', d); },
+  wood(p){ const d = audio.at(p); if (bank.buf) return void bank.play('tim', d, 0.38, 0.98 + Math.random() * 0.12); tone(210, 0.1, 'triangle', 0.28, 120, d); tone(340, 0.06, 'square', 0.06, 200, d); noiseHit(0.05, 0.16, 1400, 'lowpass', d); },
   breath(inward, f = 1){ if (inward) swell(4 * f, 420, 1300, 0.07, 0.85, audio.sfx, 0.8); else swell(6 * f, 1200, 320, 0.08, 0.2, audio.sfx, 0.8); },
   sigil(){ [0, 4, 7, 12].forEach((s, i) => tone(midi(74 + s), 0.6, 'triangle', 0.09, 0, audio.sfx, (audio.ctx?.currentTime || 0) + i * 0.09)); }
 };
@@ -2261,8 +2314,60 @@ const SONGS = {
   7:{ roots:[33, 33, 29, 31, 33, 33, 36, 28], pad:[0, 7, 12], arp:[0, 7, 12, 14], half:true, bells:[69, 72, 76, 81] },
   8:{ roots:[38, 38, 34, 41, 38, 38, 34, 36], pad:[0, 7, 12], arp:[0, 7, 12, 19], toms:true, bells:[74, 77, 81, 84] }
 };
+/* The written music, played on the instrument bank. ch: eight bars of chords. mel: the act's theme over them (note:beats).
+   Drums are one bar of 16 steps (x loud, o soft): low, mid, snr (snare), hi (blk = wood block, anv = anvil, high = small drum), shk.
+   bas: the bass on eighth notes (1 root, 5 fifth, 8 octave). ost: the short strings on sixteenths (digits: notes of the chord, upward).
+   Act 1's low drum is on every beat, because its hazards are graded on it. Acts without drums stay calm however well you do. */
+const SCORES = {
+  1:{ key:'D', ch:'Dm Dm Bb C Dm F Gm A', lead:'brs', lead2:'str', bas:'1.115.18', ost:'1.131.131.131.53',
+      low:'x...x...x...x...', mid:'......o...o..oo.', snr:'....x.......x..o', hi:'..o...o...o...o.', hiKit:'anv', shk:'..x...x...x...x.',
+      mel:'D4:2 A4:1.5 G4:.5 | F4:3 E4:1 | D4:2 F4:1.5 G4:.5 | E4:3 C4:1 | D4:2 A4:1.5 Bb4:.5 | C5:3 A4:1 | Bb4:1.5 A4:.5 G4:2 | A4:2 E4:2' },
+  2:{ key:'A', ch:'Am Am Bb G Am F Dm E', lead:'str', lead2:'cho', bas:'1..1..5.', ost:'1..3..5.3..1..3.',
+      low:'x..o....x..o....', mid:'..........o..o..', snr:'............x...', hi:'....x...........', hiKit:'anv', shk:'x.o.x.o.x.o.x.o.',
+      mel:'A4:3 B4:1 | C5:3 A4:1 | Bb4:2 D5:2 | B4:3 G4:1 | E5:3 D5:1 | C5:2 A4:2 | D5:2 F5:1 D5:1 | E5:2 G#4:2' },
+  3:{ key:'G', ch:'G C D G Em C Am D', lead:'brs', lead2:'str', bas:'1.5.1.58', ost:'1.3.5.3.1.3.5.35',
+      low:'x.......x.....o.', mid:'......o.....o...', snr:'..o.x.o...o.x.oo', hi:'....o.......o...', hiKit:'high', shk:'o...o...o...o...',
+      mel:'G4:1 D5:2 B4:1 | C5:2 E5:2 | D5:1.5 C5:.5 A4:2 | B4:3 D5:1 | E5:1.5 D5:.5 B4:2 | C5:2 G4:2 | A4:1 C5:1 E5:2 | D5:3 r:1' },
+  4:{ key:'G', ch:'G G F C G G Dm F', lead:'flt', lead2:'brs', bas:'1..1.15.', ost:'1..1..3.1..1.5..',
+      low:'x.....x.x.....o.', mid:'..o.o..o..o.oo..', snr:'....o.......x...', hi:'....x..x..x..x..', hiKit:'blk', shk:'x.oxx.oxx.oxx.ox',
+      mel:'D5:1 G5:1.5 F5:.5 D5:1 | C5:1 D5:3 | C5:1 F5:1.5 E5:.5 C5:1 | G4:4 | D5:1 G5:1.5 F5:.5 D5:1 | D5:1 F5:1 G5:2 | A5:1.5 G5:.5 F5:1 D5:1 | C5:2 A4:2' },
+  5:{ key:'C#', ch:'C#m C#m D C#m C#m C#m E D', lead:'brs', lead2:'cho', bas:'11.11.81', ost:'1.1.1.3.1.1.5.3.',
+      low:'x..x..x...x.....', mid:'......o...o..oxo', snr:'....x.......x...', hi:'..o...o...o...o.', hiKit:'high', shk:'..x...x...x...x.',
+      mel:'C#4:1.5 D4:.5 C#4:1 G#3:1 | C#4:3 E4:1 | F#4:1.5 E4:.5 D4:2 | C#4:4 | G#4:1.5 A4:.5 G#4:1 E4:1 | C#4:3 B3:1 | E4:2 G#4:2 | A4:2 F#4:1 D4:1' },
+  6:{ key:'F', ch:'F Dm Bb C F Am Bb C', lead:'flt', lead2:'hrp', harp:'1.3.5.8.5.3.5.3.',
+      mel:'C5:1 F5:2 E5:1 | D5:2 A4:2 | Bb4:1 D5:2 F5:1 | E5:1 D5:1 C5:2 | A5:2 G5:1 F5:1 | E5:2 C5:2 | D5:1 F5:1 D5:2 | C5:4' },
+  7:{ key:'A', ch:'Am Am F G Am Am C E', lead:'bel', lead2:'flt', bas:'1...5...', harp:'1...3...5...3...',
+      low:'x...............', mid:'........o.....o.', shk:'..o...o...o...o.', hi:'..........o.....', hiKit:'blk',
+      mel:'A4:2 E5:2 | D5:1 C5:1 B4:2 | C5:2 A4:2 | B4:3 G4:1 | A4:2 E5:2 | G5:1 F5:1 E5:2 | E5:1 D5:1 C5:2 | B4:2 G#4:2' },
+  8:{ key:'D', ch:'Dm Dm Bb F Dm Dm Bb C', lead:'brs', lead2:'cho', bas:'1.11.118', ost:'1.13.13.1.35.531',
+      low:'x..x..x.x..x..x.', mid:'..o..o.o..o..o.o', snr:'....x.......x..o', hi:'..o...o...o...oo', hiKit:'high', shk:'x.o.x.o.x.o.x.o.',
+      mel:'D5:1.5 E5:.5 F5:2 | E5:1 D5:1 A4:2 | Bb4:1.5 C5:.5 D5:2 | C5:3 A4:1 | D5:1.5 E5:.5 F5:1 G5:1 | A5:3 F5:1 | G5:1.5 F5:.5 D5:2 | E5:2 C5:2' }
+};
+// the bosses' own music: the Pit Queen, Pax and Jupiter
+const BOSS_SCORES = {
+  1:{ key:'D', ch:'Dm Eb Dm Cm Dm Eb Gm A', lead:'brs', lead2:'brs', bas:'11811185', ost:'1.311.311.31153.',
+      low:'x...x...x...x.x.', mid:'..oo..o...oo..oo', snr:'....x..o....x...', hi:'x.......x.....x.', hiKit:'anv', shk:'x.xox.xox.xox.xo',
+      mel:'D4:1 Eb4:1 D4:1 A3:1 | G4:1.5 F4:.5 Eb4:2 | D4:1 A4:1 G#4:1 G4:1 | Eb4:2 C4:2 | D4:1 Eb4:1 D4:1 A4:1 | Bb4:1.5 A4:.5 G4:2 | Bb4:1 A4:1 G4:1 D4:1 | C#4:2 E4:2' },
+  5:{ key:'C#', ch:'C#m A E B C#m A F#m G#', lead:'brs', lead2:'cho', bas:'11.18.11', ost:'1.11.31.1.11.53.',
+      low:'x..x..x.x..x.x..', mid:'..o..o....o..oxo', snr:'....x.......x..x', hi:'x..x..x.x..x..x.', hiKit:'high', shk:'x.x.x.x.x.x.x.x.',
+      mel:'C#4:1 G#4:2 F#4:.5 E4:.5 | E4:2 C#4:2 | G#4:3 E4:1 | F#4:2 D#4:2 | C#4:1 G#4:2 A4:.5 B4:.5 | C#5:3 A4:1 | A4:1.5 G#4:.5 F#4:2 | G#4:2 C5:2' },
+  8:{ key:'D', ch:'Dm Dm Bb Gm Dm F Gm A', lead:'brs', lead2:'cho', bas:'11811158', ost:'1351135113511531',
+      low:'x..x..x.x.x.x.x.', mid:'oo.oo.oo.oo.oooo', snr:'....x..o....x.oo', hi:'x...x...x...x.x.', hiKit:'high', shk:'x.xxx.xxx.xxx.xx',
+      mel:'D5:2 A4:2 | F5:1.5 E5:.5 D5:2 | Bb4:1 D5:1 G5:2 | D5:1.5 C5:.5 Bb4:2 | D5:1 F5:1 A5:2 | C6:2 A5:2 | Bb5:1.5 A5:.5 G5:2 | E5:2 C#5:2' }
+};
+const NOTE_PC = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 }, pcOf = (s) => (NOTE_PC[s[0]] + (s[1] === '#' ? 1 : s[1] === 'b' ? 11 : 0)) % 12;
+const above = (pc, lo) => lo + ((pc - lo) % 12 + 12) % 12;       // the lowest such note at or above lo
+for (const S of [...Object.values(SCORES), ...Object.values(BOSS_SCORES)]){
+  S.pc = pcOf(S.key);
+  S.bars = S.ch.split(' ').map(c => { const r = pcOf(c); return [r, (r + (c.endsWith('m') ? 3 : 4)) % 12, (r + 7) % 12]; });
+  S.tune = Array.from({ length:32 }, () => []);                  // the theme's notes, by the beat they start in: [part of the beat, note, beats]
+  S.mel.split('|').forEach((bar, i) => { let at = i * 4; for (const w of bar.trim().split(/\s+/)){ const [n, l] = w.split(':'); if (n !== 'r') S.tune[Math.floor(at)].push([at % 1, pcOf(n) + 12 * (+n.at(-1) + 1), +l]); at += +l; } if (at !== i * 4 + 4) throw new Error(`theme in ${S.key}, bar ${i + 1}: ${at - i * 4} beats`); });
+}
+// How big the music is, from 0 to 1, before your streak and the end of the round add to it
+const ENERGY = { calib:0.12, warm:0.36, table:0.36, rest:0.22, vent:0.24, work:0.55, drill:0.55, trial:0.55, draft:0.66, set:0.48, test:0.55, laurel:0.74, boss:0.76, chains:0.52, cool:0.18, sigil:0.26, unwrap:0.2 };
+const SCORE_VOL = 0.68;      // sits a little above where the old music was, and well under the coach
 const music = {
-  on:false, spb:60 / SHIFT_BPM, beat:0, origin:0, pad:null,
+  on:false, spb:60 / SHIFT_BPM, beat:0, origin:0, pad:null, out:null, E:0, dip:-1, hold:-1, was:null, S:null,
   start(bpm){
     this.stop();
     if (!audio.ctx || !audio.on) return;
@@ -2270,6 +2375,8 @@ const music = {
     const c = audio.ctx, g = c.createGain(), f = c.createBiquadFilter();
     g.gain.value = 0.0001; f.type = 'lowpass'; f.frequency.value = 400; f.connect(g).connect(audio.music);
     const S = this.song = SONGS[soundAct(game.act)] || SONGS[1];
+    this.out = c.createGain(); this.out.gain.value = SCORE_VOL; this.out.connect(audio.music); this.E = 0; this.dip = this.hold = -1; this.was = null; this.S = SCORES[soundAct(game.act)];
+    if (!this.S.low) this.out.gain.value *= 1.5;       // no drums in the way
     const oscs = S.pad.map((m, i) => { const o = c.createOscillator(); o.type = S.wave || 'sawtooth'; o.frequency.value = midi(S.roots[0] + m); o.detune.value = (i - 1) * 8; o.connect(f); o.start(); return o; });
     this.pad = { g, f, oscs };
   },
@@ -2277,6 +2384,7 @@ const music = {
     this.on = false;
     if (this.pad && audio.ctx){ const t = audio.ctx.currentTime; this.pad.g.gain.setTargetAtTime(0.0001, t, 0.3); this.pad.oscs.forEach(o => o.stop(t + 1.5)); }
     this.pad = null;
+    if (this.out && audio.ctx){ const g = this.out; g.gain.setTargetAtTime(0.0001, audio.ctx.currentTime, 0.4); setTimeout(() => g.disconnect(), 6000); this.out = null; }
   },
   tick(){
     if (!this.on || !game || !audio.ctx) return;
@@ -2284,7 +2392,7 @@ const music = {
     if (Math.abs(target - this.origin) > 0.25){ this.origin = target; this.beat = Math.ceil(game.clock / this.spb); }
     else this.origin += (target - this.origin) * 0.02;
     const A = LEVELS[soundAct(game.act)], L = A[game.phase.theme === 'boss' ? 'boss' : game.phase.kind] || A.done;
-    if (this.pad){ this.pad.g.gain.setTargetAtTime(L.pad, c.currentTime, 0.6); this.pad.f.frequency.setTargetAtTime(L.cut, c.currentTime, 0.6); }
+    if (this.pad){ this.pad.g.gain.setTargetAtTime(bank.buf ? 0.0001 : L.pad, c.currentTime, 0.6); this.pad.f.frequency.setTargetAtTime(L.cut, c.currentTime, 0.6); }
     while (this.beat * this.spb < game.clock + 0.2){
       const when = this.origin + this.beat * this.spb;
       if (when > c.currentTime - 0.01) this.play(this.beat, Math.max(when, c.currentTime), L);
@@ -2292,6 +2400,7 @@ const music = {
     }
   },
   play(b, t, L){
+    if (bank.buf) return this.score(b, t);
     const d = audio.music, half = this.spb / 2, bar = Math.floor(b / 4), inBar = b % 4;
     const S = this.song, root = S.roots[bar % S.roots.length];
     if (inBar === 0 && this.pad) this.pad.oscs.forEach((o, i) => o.frequency.setTargetAtTime(midi(root + S.pad[i]), t, 0.12));   // the pad follows the chords
@@ -2316,6 +2425,70 @@ const music = {
       }
     }
     if (L.arp){ S.arp.forEach((s, k) => tone(midi(root + 24 + s), half / 2 * 0.9, 'square', L.arp, 0, d, t + k * half / 2)); }
+  },
+  // the note this music is in, at or above lo, so chimes and horns fit it
+  key(lo){ return above((this.S || SCORES[1]).pc, lo); },
+  // How big it should be now. Your streak adds to it, and so do the last 30 seconds of a round (the last third of a short one).
+  want(g, ph, left){
+    if (g.over || g.reboot && g.reboot.out == null) return g.over ? 0 : 0.2;
+    let e = ph.easy ? 0.3 : ENERGY[ph.theme === 'boss' ? 'boss' : ph.kind] ?? 0.2;
+    if (e < 0.45) return e;
+    e += g.streak >= 20 ? 0.24 : g.streak >= 10 ? 0.17 : g.streak >= 5 ? 0.09 : 0;
+    if (ph.move && ph.target && g.rep) e += 0.28 * Math.min(1, g.rep.reps / ph.target);              // Act 2 builds with your reps
+    else if (ph.dur){ const w = Math.min(30, ph.dur / 3); if (left < w) e += 0.16 * (1 - left / w); }
+    return Math.min(1, e);
+  },
+  // A good streak just ended: everything but the pulse stops for a bar.
+  drop(){ this.dip = this.beat + 4; this.E = Math.min(this.E, 0.55); },
+  score(b, t){
+    const g = game, ph = g.phase, T = this.spb, d = this.out, s4 = T / 4, bar = Math.floor(b / 4), inBar = b % 4, left = ph.dur ? ph.dur - g.t - (b * T - g.clock) : 99;
+    const boss = ph.theme === 'boss' && BOSS_SCORES[soundAct(g.act)], S = this.S = boss || SCORES[soundAct(g.act)] || SCORES[1];
+    const want = this.want(g, ph, left), fresh = this.was !== ph; this.E += clamp(want - this.E, -0.3, fresh ? 1 : 0.07); this.was = ph;
+    const E = this.E; if (E < 0.05) return;
+    const held = b < this.hold, dip = b < this.dip, lay = (th) => held || dip ? 0 : clamp((E - th) / 0.1, 0, 1), hum = () => 0.88 + Math.random() * 0.24;
+    const C = S.bars[bar % 8], pass = Math.floor(bar / 8) % 3, loud = want >= 0.45 && !!S.low;
+    const steps = (pat, f) => { if (pat) for (let k = 0; k < 4; k++){ const c = pat[(inBar * 4 + k) % pat.length]; if (c !== '.') f(c, t + k * s4, k); } };
+    const drum = (pat, kit, v, rate = 1) => { if (v > 0) steps(pat, (c, w) => bank.play(kit, d, v * (c === 'x' ? 1 : 0.5) * hum(), rate * (0.98 + Math.random() * 0.04), w)); };
+    // held strings, low and middle, one chord a bar; the choir joins when it's big
+    if (inBar === 0 && !held){
+      const v = 0.2 + 0.2 * E, len = 4 * T;
+      bank.note('str', above(C[0], 36), d, v * 0.9, t, len, 0.5); for (const n of C) bank.note('str', above(n, 52), d, v * 0.62, t, len, 0.5);
+      const ch = S.low ? lay(0.66) : 0.55; if (ch) for (const n of C) bank.note('cho', above(n, 60), d, ch * (0.16 + 0.16 * E), t, len, 0.6);
+      const st = lay(0.78); if (st) for (const n of [above(C[0], 38), above(C[2], 43), above(C[0], 50)]) bank.note('stb', n, d, st * 0.4, t);
+      if (bar % 8 === 0 && lay(0.55)) bank.play('crs', d, 0.2 + 0.2 * E, 1, t);
+      if (bar % 8 === 0 && lay(0.75)) bank.play('boom', d, 0.45, 1, t);
+    }
+    // the way into a round: a cymbal rises in the last two seconds of a rest, then the first beat lands
+    if (loud && fresh){ bank.play('crs', d, 0.35, 1, t); bank.play('boom', d, 0.5, 1, t); }
+    if (!loud && S.low && ph.dur && left >= 1.9 && left < 1.9 + T && !/^(cool|calib|sigil|unwrap)$/.test(ph.kind)) bank.play('swl', d, 0.32, 1, t + left - 1.9);
+    if (S.harp && !held) steps(S.harp, (c, w, k) => { const n = c === '8' ? above(C[0], 60) : above(C[(c - 1) >> 1], 53 - 5); bank.note('hrp', n, d, (k ? 0.24 : 0.32) * hum(), w); });
+    // drums. The low one keeps going through a dip or an ending: Act 1 is graded on the beat
+    const pulse = clamp((E - 0.27) / 0.1, 0, 1); drum(S.low, 'low', pulse * (0.38 + 0.34 * E));
+    drum(S.shk, 'shk', lay(0.34) * (0.08 + 0.08 * E)); drum(S.mid, 'mid', lay(0.42) * 0.42); drum(S.snr, 'snr', lay(0.5) * 0.4); drum(S.hi, S.hiKit, lay(0.58) * (S.hiKit === 'anv' ? 0.16 : 0.26));
+    const last = left < 4 * T && left > 0, fill = loud && !held && (last || bar % 8 === 7 && inBar === 3 && lay(0.5));      // a roll into the next eight bars, and one to say the round is ending
+    if (fill) for (let k = 0; k < 4; k++){ const u = last ? clamp(1 - left / (4 * T), 0, 1) : k / 4; bank.play(last ? 'snr' : 'mid', d, (0.16 + 0.34 * u) * hum(), 1, t + k * s4); }
+    // bass and the short strings
+    if (S.bas) for (let k = 0; k < 2; k++){ const c = S.bas[inBar * 2 + k]; if (c !== '.' && lay(0.3)){ const r = above(C[0], 26), n = c === '5' ? r + 7 : c === '8' ? r + 12 : r; bank.note('bas', n, d, lay(0.3) * 0.42 * hum(), t + k * T / 2, T * 0.42, 0.06); } }
+    const os = lay(0.4); if (os && S.ost) steps(S.ost, (c, w, k) => { if (k % 2 && !lay(0.66)) return; const n = above(C[(c - 1) >> 1], 50); bank.note('spc', n, d, os * (0.26 + 0.14 * E) * (k ? 0.75 : 1) * hum(), w); if (E > 0.8 && !(k % 2)) bank.note('spc', n + 12, d, 0.2 * hum(), w); });
+    // the theme: once by its own instrument, once left out (unless it's big), once by another
+    const calm = !S.low || S === SCORES[7], mv = calm ? (held ? 0 : 1) : lay(0.5), kit = pass === 2 || (pass === 1 && E > 0.8) ? S.lead2 : pass === 0 ? S.lead : null;
+    if (mv && kit) for (const [at, n, l] of S.tune[b % 32]){
+      const V = { brs:0.42, str:0.5, cho:0.6, flt:0.42, hrp:0.6, bel:0.42 }[kit], w = t + at * T, len = l * T * 0.94;
+      bank.note(kit, n, d, mv * V * (calm ? 0.8 : 0.72 + 0.35 * E), w, kit === 'hrp' || kit === 'bel' ? 0 : len, 0.18);
+      if (E > 0.7 && kit === 'brs') bank.note('str', n < 72 ? n + 12 : n, d, mv * 0.3, w, len, 0.2);
+    }
+  },
+  // Endings: a rising three-chord cadence when you win (or finish an act), a falling one when a boss is still standing.
+  // Returns false if there's no music to end, so a horn can sound instead.
+  sting(win, big = true){
+    const c = audio.ctx; if (!c || !bank.buf || !audio.on || opt('volume') <= 0) return false;      // not `on`: an act's ending comes just after its music has stopped
+    const d = c.createGain(), t = c.currentTime + 0.03, r = this.key(38), T = Math.min(this.spb, 0.55);
+    d.gain.value = SCORE_VOL * 1.8; d.connect(audio.music); setTimeout(() => d.disconnect(), 9000);      // its own way out: the music may stop under it
+    this.hold = this.beat + Math.ceil((win ? 4.2 : 3) / this.spb);
+    const chord = (at, root, third, len, v) => { const w = t + at; bank.note('bas', root - 12 < 26 ? root : root - 12, d, v, w); for (const [n, k, a] of [[root, 'brs', 0.44], [root + 7, 'brs', 0.36], [root + 12, 'brs', 0.4], [root + 12 + third, 'brs', 0.34], [root + 12, 'str', 0.34], [root + 19, 'str', 0.34], [root + 24 + third, 'str', 0.32], [root + 24, 'cho', 0.34], [root + 24 + third, 'cho', 0.3], [root + 31, 'cho', 0.26]]) bank.note(k, n, d, a * v, w, len, 0.6); bank.play('low', d, 0.7 * v, 1, w); };
+    if (win){ chord(0, r - 4, 4, T * 1.4, 0.8); chord(T * 1.5, r - 2, 4, T * 1.4, 0.9); chord(T * 3, r, 4, 2.2, 1); bank.play('crs', d, 0.5, 1, t + T * 3); if (big) bank.play('boom', d, 0.7, 1, t + T * 3); for (let k = 0; k < 4; k++) bank.play('mid', d, 0.2 + 0.1 * k, 1, t + T * (2 + k / 4)); }
+    else { [[7, 0], [6, 1], [3, 2]].forEach(([n, k]) => { bank.note('brs', r + n, d, 0.42, t + k * T, T * 0.9, 0.25); bank.play('low', d, 0.4, 0.9, t + k * T); }); for (const n of [r, r + 7, r + 12, r + 15]) bank.note('str', n, d, 0.36, t + 3 * T, 1.4, 0.7); bank.note('brs', r, d, 0.4, t + 3 * T, 1.2, 0.6); bank.play('boom', d, 0.45, 0.85, t + 3 * T); }
+    return true;
   }
 };
 
@@ -4691,7 +4864,7 @@ const DRILL = {
         if (S.att === 'grab') return fail('HE HAS YOU · SHOVE HARDER');
       } else if (S.st === 'open'){
         const e = comboStep(g, dt, ph, S, KIT.pax); if (!e) return;
-        if (e === 'down'){ st.won = true; S.st = 'down'; S.t = 0; KIT.pax.position.z = S.oz; sfx.roar(KIT.pax.position); setMsg('PAX YIELDS', '#ffb84d', 4, 3); borrow(g, g.t - (ph.dur - 4)); g.t = ph.dur - 4; return; }
+        if (e === 'down'){ st.won = true; S.st = 'down'; S.t = 0; KIT.pax.position.z = S.oz; music.sting(true); sfx.roar(KIT.pax.position); setMsg('PAX YIELDS', '#ffb84d', 4, 3); borrow(g, g.t - (ph.dur - 4)); g.t = ph.dur - 4; return; }
         S.st = 'recover'; S.t = 0;
       } else if (S.st === 'recover'){
         if (S.t > 0.7){ S.st = 'idle'; S.t = 0; S.next = (0.9 + Math.random() * 0.8) * g.travelMult; }
@@ -5811,7 +5984,7 @@ Object.assign(DRILL, {
       }
     },
     fall(g, ph, S, st){
-      st.won = true; S.st = 'down'; S.t = 0; S.z = KIT.jup.position.z; S.y0 = KIT.jup.position.y; sfx.roar(KIT.jup.position); setMsg('JUPITER YIELDS', '#ffb84d', 4, 3); borrow(g, g.t - (ph.dur - 5)); g.t = ph.dur - 5;      // always the whole ending, early or late
+      st.won = true; S.st = 'down'; S.t = 0; S.z = KIT.jup.position.z; S.y0 = KIT.jup.position.y; music.sting(true); sfx.roar(KIT.jup.position); setMsg('JUPITER YIELDS', '#ffb84d', 4, 3); borrow(g, g.t - (ph.dur - 5)); g.t = ph.dur - 5;      // always the whole ending, early or late
       [0, 0.35, 0.8].forEach((d, i) => howl(spot([-5, 4, 0][i], 1, -7), 330 + i * 45, d));   // the Howlers answer
     },
     finish(){ KIT.jup.position.y = 0; bossFresh(KIT.jup, mat.jupArmor); mat.jupArmor.emissiveIntensity = 0; KIT.jup.visible = KIT.razor.visible = KIT.lane.visible = false; KIT.bolts.forEach(b => { b.visible = false; }); },
@@ -6729,7 +6902,7 @@ function streakUp(g){
   if (streakX(g) > x && g.act !== 2){ sfx.streak(streakX(g)); setMsg(`${g.streak} IN A ROW · ${streakX(g)}× POINTS`, '#ffcf5a', 1.1, 1); }
 }
 // hard: something hit you (gas, rocks, a boss), rather than a target that got away
-function streakEnd(g, hard = false){ g.misses++; g.streak = 0; fuzz.kick(g); suitHit(g, hard); }
+function streakEnd(g, hard = false){ if (g.streak >= 5) music.drop(); g.misses++; g.streak = 0; fuzz.kick(g); suitHit(g, hard); }
 // Act 1: a miss takes points off the quota (never below zero)
 const PENALTY = { bitten:10, burned:10, vein:16, gassed:20, crushed:20, queen:20 };
 function penalty(p, word, color, t = 0.9){
@@ -6797,6 +6970,7 @@ function nextPhase(){
     if (ACTS[g.act].calibrated) ACTS[g.act].calibrated(g); else if (g.src === 'xr' && g.world === 'ar') g.planeWait = 0;     // every act reads the room: its real ceiling, and anything in your way
   }
   if (g.chop) endChop();
+  if (g.phase.theme === 'boss' && !(g.dk ? dks(g, g.phase)?.won : g.stats.bossDefeated)) music.sting(false);      // still standing
   g.pi++;
   if (g.pi >= g.plan.length) return finish(true);
   startPhase();
@@ -7752,7 +7926,7 @@ function bossDie(b, clean){
   addPoints((clean ? 60 : 30) + Math.round(left * 2), 'QUEEN DOWN');
   setMsg('QUEEN DOWN', '#ffcf5a', 3, 3);
   burst(cp, 0xffd36b, 40); emit(sparks, cp, 0xff7a20, 20, 5, 3, 0.8); emit(smoke, cp, 0x6a3a20, 4, 1.2, 0.4, 1.4); oreShards(cp, 10);
-  sfx.horn(); sfx.roar(cp); buzz(0, 1, 300); buzz(1, 1, 300);
+  if (!music.sting(true)) sfx.horn(); sfx.roar(cp); buzz(0, 1, 300); buzz(1, 1, 300);
   for (const o of b.globs) playRoot.remove(o.m);
   b.sweep.visible = false;
   if (left > 8){ g.next = {}; for (const [k, o] of [['strike', 3.5], ['gas', 5], ['collapse', 6.5]]) scheduleFirst(k, o); }
@@ -8254,7 +8428,7 @@ function finish(completed){
   lastResult = { rec:g.result, saved:g.saved, tuning:g.tuning };
   g.phase = { kind:'done', name:'Done' };
   g.doneAt = g.clock;
-  if (completed && !left && !g.result.nothing){ sfx.horn(); const u = g.result && g.result.duel; coach.seq([!u ? 'done' : u.theirs == null ? 'passit' : u.total > u.theirs ? 'youwin' : u.total < u.theirs ? 'theywin' : 'draw']); } else coach.clear();
+  if (completed && !left && !g.result.nothing){ if (!music.sting(true, false)) sfx.horn(); const u = g.result && g.result.duel; coach.seq([!u ? 'done' : u.theirs == null ? 'passit' : u.total > u.theirs ? 'youwin' : u.total < u.theirs ? 'theywin' : 'draw']); } else coach.clear();
   drawHud();
   if (g.src !== 'xr') setTimeout(() => { if (game === g) exitPlay(); }, completed ? 1500 : 0);
 }
@@ -8970,13 +9144,13 @@ $('bmBook').addEventListener('change', saveBookmark);
 $('bmCh').addEventListener('change', saveBookmark);
 applyBookmark();
 renderSettings();
-(window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => coach.decode());   // ready before the first "stand tall"
+(window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => { bank.decode(); coach.decode(); });   // ready before the first "stand tall"
 renderAll();
 checkXR();
 // Offline support (installable app). Only over https, so the local preview never caches.
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // Test hooks (read-only use by the automated checks).
-window.__hd = { story, STORY, fuzz, SUIT, streakX, timeLeft, phaseLen, BUG, bugScore, a3Score, dkScore, loadDuel, saveDuel, makeDuel, duelWinner, coach, MIX, mixPick, loadSkill, lvShow, MIX_ACT, profiles, switchPlayer, tune, ACTS, dkPlan, mrFx, bed, sfx, audio, music, perf, thinScenery, setSpace, spawnCollapse, KIT, DACT, mat, 
+window.__hd = { story, STORY, fuzz, SUIT, streakX, timeLeft, phaseLen, BUG, bugScore, a3Score, dkScore, loadDuel, saveDuel, makeDuel, duelWinner, coach, MIX, mixPick, loadSkill, lvShow, MIX_ACT, profiles, switchPlayer, tune, ACTS, dkPlan, mrFx, bed, sfx, audio, bank, music, SCORES, BOSS_SCORES, perf, thinScenery, setSpace, spawnCollapse, KIT, DACT, mat, 
   get game(){ return game; }, hands, head, playRoot, breach, music, audio, SPB, sim, hud, loadHist, loadCarv, saveCarv, computeRank, toCSV, THREE, scene, camera, setWorld, renderer, avatar, shapeAvatar, A3, worlds:DK_WORLDS,
   setTimescale(v){ TIMESCALE = clamp(v, 1, 40); },
   // Test hook: run n frames of dt seconds each without waiting for the browser (a hidden preview pane draws no frames).
