@@ -105,7 +105,7 @@
   "how_bore": "Sit low, both hands on the grips, and lean it the way the lights go.",
   "name_bound": "Landfall.",
   "how_bound": "Step to the lit tile, and sink into the landing. No jumping.",
-  "whip": "Hold the trigger.",
+  "whip": "Hold the trigger.", "samehand": "Same hand, high to low.",
   "blade": "Let go of the trigger.",
   "toblade": "Blade to the light.",
   "answer": "Now, whip back!",

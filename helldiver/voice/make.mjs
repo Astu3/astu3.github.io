@@ -27,7 +27,7 @@ const session = await ort.InferenceSession.create(new Uint8Array(fs.readFileSync
 // Kokoro's British voices start with "b": they get British sounds, which misaki writes a little differently.
 const BRIT = voice[0] === 'b';
 // text -> the sound symbols Kokoro was trained on (espeak's spelling turned into misaki's, its training alphabet); punctuation shapes the melody, so it stays
-const SPELL = BRIT ? {} : { n3:'θɹˈiː.', n13:'θˈɜːtiːn.', n30:'θˈɜɹɾi.' };   // these came out as "four..." with the usual spelling
+const SPELL = BRIT ? { name_beans:'ʤˈɛli bˈiːnz fɔː sˈɒfəkliːz.' } : { n3:'θɹˈiː.', n13:'θˈɜːtiːn.', n30:'θˈɜɹɾi.' };   // the usual spelling gives Sophocles three syllables, and these three numbers came out as "four..."
 const ALPHABET = [['aɪ', 'I'], ['aʊ', 'W'], ['eɪ', 'A'], ['oʊ', 'O'], ['ɔɪ', 'Y'], ['dʒ', 'ʤ'], ['tʃ', 'ʧ'], ['ʲ', ''], ['ɚ', 'əɹ'], ['r', 'ɹ'], ['x', 'k'], ['ɐ', 'ə'], ['ɬ', 'l'],
   ...(BRIT ? [['eə', 'ɛː'], ['iə', 'ɪə'], ['əʊ', 'Q']] : [['ɜːɹ', 'ɜɹ'], ['ɜː', 'ɜɹ'], ['ɪə', 'iə'], ['ː', '']]), ['o', 'ɔ'], ['ɾ', 'T'], ['ʔ', 't']];
 async function sounds(text){

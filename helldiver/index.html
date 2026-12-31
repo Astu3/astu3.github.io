@@ -2072,7 +2072,7 @@ const bank = {
    voice/coach.mp3 holds all of them and voice/coach.json says where each one starts (voice/make.ps1 builds both).
    say(line, prio): 0 instructions, 1 names and times, 2 cues, 3 urgent. A higher one cuts in; an equal or lower one is
    dropped, because a late cue is worse than none. Urgent ones always replace each other: the newest is the true one. seq() queues a few lines. "Short" mode keeps names, times and tallies. */
-const VOICE_V = 12;   // raise it (here and V in sw.js) whenever the coach's recording or the instruments change, so an old file never meets a new list
+const VOICE_V = 13;   // raise it (here and V in sw.js) whenever the coach's recording or the instruments change, so an old file never meets a new list
 const COACH_LOUD = new Set(['drill', 'trial', 'draft', 'work', 'laurel']), COACH_FIXED = new Set(['lower', 'higher', 'lights']);
 const coach = {
   bytes:null, idx:null, buf:null, job:null, cur:null, q:[], last:{}, seen:{}, w:{}, off:0,
@@ -2357,7 +2357,7 @@ const COACH_MSG = {
   'STAND ON YOUR LEFT FOOT':['leftfoot', 2, 0], 'STAND ON YOUR RIGHT FOOT':['rightfoot', 2, 0], 'DOWN IN THE SNOW · STAY STILL':['snow', 2, 0], 'SHIELDS UP · SIT LOW':['shields', 2, 0], 'BRACE · SHIELDS UP, SIT LOW':['shields', 2, 9],
   'SHUFFLE RIGHT ▶':['right', 3, 0], '◀ SHUFFLE LEFT':['left', 3, 0], 'DUCK!':['duck', 3, 0], 'PUNCH THE VENOM':['venom', 2, 8], 'PUNCH THE CREST':['crest', 3, 0], 'FINISH HER · HANDS HIGH':['finishher', 3, 0], 'NOW SMASH DOWN':['smash', 3, 0], 'QUEEN DOWN':['queendown', 3, 0],
   "EASE OFF · YOU'LL TEAR THE CARVING":['easeoff', 3, 0], 'EASE OFF · OVER THE EASY-DAY CAP':['easeoff', 3, 0], 'SLOWER · 3 SECONDS DOWN':['threedown', 2, 8], 'YOUR TURN':['yourturn', 2, 4], 'RED · HANDS OFF':['handsoff', 2, 8], 'SLIPPED · KICK HIS SHIN · STEP IN':['stepin', 3, 0],
-  'HOLD THE TRIGGER · WHIP':['whip', 2, 7], 'KEEP THE TRIGGER HELD':['whip', 2, 7], 'LET GO · BLADE':['blade', 2, 7], 'BLADE TO THE LIGHT':['toblade', 2, 7], 'ANSWER · WHIP':['answer', 3, 0],
+  'HOLD THE TRIGGER · WHIP':['whip', 2, 7], 'KEEP THE TRIGGER HELD':['whip', 2, 7], 'SAME HAND · HIGH TO LOW':['samehand', 2, 7], 'LET GO · BLADE':['blade', 2, 7], 'BLADE TO THE LIGHT':['toblade', 2, 7], 'ANSWER · WHIP':['answer', 3, 0],
   'PARRY LEFT':['parryleft', 3, 0], 'PARRY RIGHT':['parryright', 3, 0], 'THRUST · STEP ASIDE':['aside', 3, 0], 'THE DUEL IS YOURS':['cassdown', 3, 0], 'SHE BREAKS OFF · INTO THE SEA':['ajaoff', 3, 0],
   'FLAK · DROP LOW':['droplow', 2, 6], 'FLAK · STEP TO THE GAP':['gap', 2, 6], 'AIM YOUR FIST AT IT':['aimfist', 2, 8], 'TARGET LEFT':['tleft', 2, 0], 'TARGET RIGHT':['tright', 2, 0], 'TARGET AHEAD':['tahead', 2, 0],
   'BEND YOUR KNEES · REACH LOW':['reachlow', 2, 5], 'REACH OUT WIDE':['reachwide', 2, 5], 'REACH FORWARD':['reachfwd', 2, 5], 'SLOWER · STRETCH INTO IT':['slower', 2, 8],
@@ -2507,6 +2507,7 @@ const SCORES = {
       mel:'G4:1 D5:2 C5:.5 Bb4:.5 | D5:4 | Eb5:1.5 D5:.5 Bb4:2 | C5:3 A4:1 | G4:1 D5:1 G5:2 | F5:1.5 D5:.5 Bb4:2 | Eb5:1 G5:1 C5:2 | D5:2 F#5:2' }
 };
 // the bosses' own music: the Pit Queen, Pax, Jupiter, Cassius and Aja
+const BOSS_ACT = { pax:5, jupiter:8, cassius:9, aja:12 };      // in the daily mix and in duels a boss brings their own music along
 const BOSS_SCORES = {
   1:{ key:'D', ch:'Dm Eb Dm Cm Dm Eb Gm A', lead:'brs', lead2:'brs', bas:'11811185', ost:'1.311.311.31153.',
       low:'x...x...x...x.x.', mid:'..oo..o...oo..oo', snr:'....x..o....x...', hi:'x.......x.....x.', hiKit:'anv', shk:'x.xox.xox.xox.xo',
@@ -2611,7 +2612,7 @@ const music = {
   drop(){ this.dip = this.beat + 4; this.E = Math.min(this.E, 0.55); },
   score(b, t){
     const g = game, ph = g.phase, T = this.spb, d = this.out, s4 = T / 4, bar = Math.floor(b / 4), inBar = b % 4, left = ph.dur ? ph.dur - g.t - (b * T - g.clock) : 99;
-    const boss = ph.theme === 'boss' && BOSS_SCORES[soundAct(g.act)], S = this.S = boss || SCORES[soundAct(g.act)] || SCORES[1];
+    const boss = ph.theme === 'boss' && BOSS_SCORES[BOSS_ACT[ph.drill] || soundAct(g.act)], S = this.S = boss || SCORES[soundAct(g.act)] || SCORES[1];
     const want = this.want(g, ph, left), fresh = this.was !== ph; this.E += clamp(want - this.E, -0.3, fresh ? 1 : 0.07); this.was = ph;
     const E = this.E; if (E < 0.05) return;
     const held = b < this.hold, dip = b < this.dip, lay = (th) => held || dip ? 0 : clamp((E - th) / 0.1, 0, 1), hum = () => 0.88 + Math.random() * 0.24;
@@ -4636,7 +4637,9 @@ const kName = (i) => { const t = KIT.tiles[i]; return [t.iz < 0 ? 'FRONT' : t.iz
 const handsOK = () => hands.every(h => h.valid);
 const midHands = (out) => out.copy(hands[0].local).add(hands[1].local).multiplyScalar(0.5);
 const both = (fn) => { buzz(0, ...fn); buzz(1, ...fn); };
-function orbAt(i, x, y, z, hex = 0xffc040, op = 1){ const o = KIT.orbs[i]; o.o.position.set(x, y, z); o.o.visible = true; o.on = true; o.ring.visible = false; o.near[0] = o.near[1] = false; orbSet(o, hex, op); return o; }
+// Nothing you reach for comes within 20 cm of the ceiling: your fist and the controller end up above it. (The scanned ceiling, or 2.45 m when there's none.)
+const reachTop = () => mrFx.ceilY() - 0.2;
+function orbAt(i, x, y, z, hex = 0xffc040, op = 1){ const o = KIT.orbs[i]; o.o.position.set(x, Math.min(y, reachTop()), z); o.o.visible = true; o.on = true; o.ring.visible = false; o.near[0] = o.near[1] = false; orbSet(o, hex, op); return o; }
 // a hand is "at" a light when it is within r (no touch event needed: holds and stretches)
 const handAt = (p, r) => hands.some(h => h.valid && h.local.distanceTo(p) < r);
 // Two lights need two hands: one hand held between them doesn't count for both.
@@ -4719,7 +4722,7 @@ function comboStep(g, dt, ph, S, P){
   for (let i = S.i; i < Math.min(n, S.i + 2); i++){
     const o = KIT.orbs[i], now = i === S.i;
     if (!o.on) orbAt(i, 0, -5, 0, now ? 0xffc040 : 0x45d3cb, now ? 1 : 0.3);
-    o.o.position.fromArray(SPOT[S.combo[i]]).applyMatrix4(P.matrix);
+    o.o.position.fromArray(SPOT[S.combo[i]]).applyMatrix4(P.matrix); o.o.position.y = Math.min(o.o.position.y, reachTop());
     if (now){ o.ring.visible = true; o.ring.scale.setScalar(1 + 0.8 * clamp(S.left / S.T, 0, 1)); o.ring.lookAt(head.world); }
   }
   P.rotation.x = rx; P.updateMatrix();
@@ -4742,7 +4745,7 @@ function comboStep(g, dt, ph, S, P){
     if (S.hp <= 0) return end();
     if (last) return end(`FULL COMBO · ${n} HITS`);
     setMsg(soft ? 'HARDER' : big ? 'BIG HIT' : `${S.i} OF ${n}`, soft ? '#ff9a3a' : '#ffb84d', 0.6, soft ? 1 : 0);
-    const nx = KIT.orbs[S.i]; orbSet(nx, 0xffc040, 1); hands.forEach((h, j) => { nx.near[j] = h.valid && h.local.distanceTo(nx.o.position) < HIT_R; if (cut) (nx.nearB ??= [false, false])[j] = h.valid && bladeDist(j, nx.o.position) < HIT_R * 0.8; });   // a hand already there has to come back for it
+    const nx = KIT.orbs[S.i]; orbSet(nx, 0xffc040, 1); hands.forEach((h, j) => { nx.near[j] = h.valid && h.local.distanceTo(nx.o.position) < HIT_R; if (cut) (nx.nearB ??= [false, false])[j] = h.valid && razorDist(j, nx.o.position) < HIT_R * 0.8; });   // a hand already there has to come back for it
     S.left = S.T = Math.max(0.8, 1.05 * g.travelMult * lvl(g, -0.05));
   } else if (S.left <= 0) return end(S.i ? `${S.i} OF ${n} · FINISH THE COMBO` : 'COUNTER FASTER');
   return null;
@@ -4999,13 +5002,13 @@ const DRILL = {
       if (S.freeze > 0){ S.freeze -= dt; return; }
       S.t += dt;
       if (S.st !== 'down'){ const P = KIT.pax.position, open = S.st === 'open', u = Math.min(1, dt * 8); P.z += ((open ? S.oz : S.z0) - P.z) * u; P.y += ((open ? -OPEN_SAG * sc : 0) - P.y) * u; }
-      const fail = (txt) => { dkPts(g, ph, 0, 3); emit(sparks, head.local, 0xff3020, 14, 2, 1, 0.4); sfx.thud(head.local); both([0.8, 150]); setMsg(txt, '#ff3b2f', 1.1, 2); S.st = 'recover'; S.t = 0; KIT.sweep.visible = false; KIT.grab.forEach(m => { m.visible = false; }); };
-      const save = (txt) => { st.def++; S.st = 'open'; S.t = 0; S.oz = stumbleZ(g, sc, S.z0); sfx.good(); setMsg(txt + ' · HIT HIS CHEST', '#45d3cb', 1.2, 2); KIT.sweep.visible = false; KIT.grab.forEach(m => { m.visible = false; }); comboOpen(g, S, S.hp <= S.max / 3); };
+      const fail = (txt) => { st.att++; dkPts(g, ph, 0, 3); emit(sparks, head.local, 0xff3020, 14, 2, 1, 0.4); sfx.thud(head.local); both([0.8, 150]); setMsg(txt, '#ff3b2f', 1.1, 2); S.st = 'recover'; S.t = 0; KIT.sweep.visible = false; KIT.grab.forEach(m => { m.visible = false; }); };
+      const save = (txt) => { st.att++; st.def++; S.st = 'open'; S.t = 0; S.oz = stumbleZ(g, sc, S.z0); sfx.good(); setMsg(txt + ' · HIT HIS CHEST', '#45d3cb', 1.2, 2); KIT.sweep.visible = false; KIT.grab.forEach(m => { m.visible = false; }); comboOpen(g, S, S.hp <= S.max / 3); };
       if (S.st === 'idle' || S.st === 'recover' || S.st === 'open') paxAxeRest();
       paxPose(g, S, dt);
       if (S.st === 'tell' || S.st === 'strike') cueTag({ sweep:'DUCK', chop:'SLIP', grab:'SHOVE' }[S.att], '#ff7a3a', 0, 1.27 * sc, KIT.pax.position.z + 0.42);
       if (S.st === 'idle'){
-        if (S.t > S.next){ S.att = ['sweep', 'chop', 'grab'][Math.floor(Math.random() * 3)]; S.st = 'tell'; S.t = 0; st.att++; S.W = 0.9 * g.travelMult * lvl(g, -0.06); if (S.att === 'grab') S.W = Math.max(S.W, 0.8);   // time to see it and shove
+        if (S.t > S.next){ S.att = ['sweep', 'chop', 'grab'][Math.floor(Math.random() * 3)]; S.st = 'tell'; S.t = 0; S.W = 0.9 * g.travelMult * lvl(g, -0.06); if (S.att === 'grab') S.W = Math.max(S.W, 0.8);   // time to see it and shove
          
           if (S.att === 'sweep'){ KIT.sweep.visible = true; KIT.sweep.position.set(0, 0.93 * H, KIT.pax.position.z + 0.3); setMsg('AXE · DUCK', '#ff5a2a', S.W, 2); }
           if (S.att === 'chop') setMsg('OVERHEAD · SLIP', '#ff5a2a', S.W, 2);
@@ -6088,9 +6091,9 @@ Object.assign(DRILL, {
       if (S.freeze > 0){ S.freeze -= dt; return; }
       S.t += dt;
       const hide = () => { KIT.sweep.visible = KIT.lane.visible = false; KIT.bolts.forEach(b => { b.visible = false; }); KIT.orbs.forEach(orbOff); };
-      const fail = (txt) => { dkPts(g, ph, 0, 3); hide(); emit(sparks, head.local, 0x6ab8ff, 14, 2, 1, 0.4); sfx.thud(head.local); both([0.8, 150]); setMsg(txt, '#ff3b2f', 1.1, 2); S.st = 'recover'; S.t = 0; S.chain = 0; };
+      const fail = (txt) => { st.att++; dkPts(g, ph, 0, 3); hide(); emit(sparks, head.local, 0x6ab8ff, 14, 2, 1, 0.4); sfx.thud(head.local); both([0.8, 150]); setMsg(txt, '#ff3b2f', 1.1, 2); S.st = 'recover'; S.t = 0; S.chain = 0; };
       const save = (txt) => {
-        st.def++; hide(); sfx.good();
+        st.att++; st.def++; hide(); sfx.good();
         if (S.stage === 3 && S.chain < 1){ S.chain++; dkPts(g, ph, 3, 3); setMsg(`${txt} · AGAIN`, '#45d3cb', 0.7, 2); S.st = 'idle'; S.t = 0; S.next = 0.45; return; }   // the last stage: two in a row
         S.chain = 0; S.st = 'open'; S.t = 0; comboOpen(g, S, S.stage === 3);
         setMsg(txt + ' · HIT HIS CHEST', '#45d3cb', 1.2, 2);
@@ -6109,7 +6112,7 @@ Object.assign(DRILL, {
         if (S.t > S.next){
           const list = S.stage === 1 ? ['razor', 'bolts'] : ['razor', 'bolts', 'dive'];
           let a; do a = list[Math.floor(Math.random() * list.length)]; while (a === S.att && Math.random() < 0.6);
-          S.att = a; S.st = 'tell'; S.t = 0; st.att++; S.W = (a === 'bolts' ? 1.25 : 0.95) * g.travelMult * lvl(g, -0.06); if (a !== 'razor') S.W = Math.max(S.W, 1.05);      // time to hear the call and still move
+          S.att = a; S.st = 'tell'; S.t = 0; S.W = (a === 'bolts' ? 1.25 : 0.95) * g.travelMult * lvl(g, -0.06); if (a !== 'razor') S.W = Math.max(S.W, 1.05);      // time to hear the call and still move
           const at = audio.at(J.position);
           if (a === 'razor'){ KIT.sweep.visible = true; KIT.sweep.position.set(0, 0.93 * H, J.position.z + 0.3); setMsg('RAZOR · DUCK', '#9ad0ff', S.W, 2); sfx.scrape(J.position, S.W); }
           if (a === 'bolts'){
@@ -6405,7 +6408,7 @@ function bladeTick(g, dt){
     if (whip !== B.was || B.fresh){ if (!B.fresh){ sfx.whoosh(h.local, 0.07, 0.18); buzz(i, 0.25, 25); } B.p.forEach((p, j) => { p.copy(h.local).addScaledVector(B.dir, j * seg * 0.55); B.v[j].set(0, 0, 0); }); B.was = whip; B.fresh = false; }
     B.g.visible = !whip; B.w.visible = whip;
     if (!whip){ B.g.position.copy(h.local); B.g.scale.setScalar(L / BLADE_L); B.g.quaternion.setFromUnitVectors(_bv.set(0, 0, -1), B.dir); return; }
-    const d = Math.min(dt, 0.03), P = B.w.geometry.attributes.position; B.p[0].copy(h.local);
+    const d = B.d = Math.min(dt, 0.03), P = B.w.geometry.attributes.position; B.v[0].subVectors(h.local, B.p[0]).divideScalar(d).clampLength(0, 22); B.p[0].copy(h.local);
     for (let j = 1; j < n; j++){
       const p = B.p[j], q = B.p[j - 1], v = B.v[j]; _bs.copy(p); v.y -= 5 * d; v.multiplyScalar(1 - 1.6 * d); p.addScaledVector(v, d);
       _bv.subVectors(p, q); const l = _bv.length() || 1e-4; if (l > seg) p.copy(q).addScaledVector(_bv, seg / l); if (p.y < 0.03) p.y = 0.03;
@@ -6423,32 +6426,64 @@ function bladeDist(i, p){
   const h = hands[i], B = KIT.blades[i], L = bladeLen(); _bv.subVectors(p, h.local); const u = clamp(_bv.dot(B.dir), 0, L);
   return Math.hypot(_bv.x - B.dir.x * u, _bv.y - B.dir.y * u, _bv.z - B.dir.z * u);
 }
-// a touch by hand, or a real swing of the blade through it (a blade that just pokes into a light doesn't count)
+// The whip instead: how near any part of it came during the last frame (its tip can move 30 cm in one).
+const _wa = new THREE.Vector3(), _wb = new THREE.Vector3(), _wc = new THREE.Vector3();
+function whipDist(i, p){
+  const B = KIT.blades[i]; let m = 9;
+  for (let s = 0; s < 3; s++) for (let j = 0; j < B.p.length; j++){
+    _wb.copy(B.p[j]).addScaledVector(B.v[j], -B.d * s / 3);
+    if (j){ _wc.subVectors(_wb, _wa); const l = _wc.lengthSq(), u = l > 1e-10 ? clamp((_wc.x * (p.x - _wa.x) + _wc.y * (p.y - _wa.y) + _wc.z * (p.z - _wa.z)) / l, 0, 1) : 0; m = Math.min(m, _wa.addScaledVector(_wc, u).distanceTo(p)); }
+    _wa.copy(_wb);
+  }
+  return m;
+}
+const razorDist = (i, p) => hands[i].trig ? whipDist(i, p) : bladeDist(i, p);      // whichever of the two you're holding
+// a touch by hand, or a real swing of the razor through it (a blade that just pokes into a light doesn't count)
 function cutBy(g, o, p, r){
   const hi = touched(o, p, r); if (hi >= 0) return hi;
   let hit = -1; o.nearB ??= [false, false];
-  hands.forEach((h, i) => { const n = h.valid && bladeDist(i, p) < r * 0.8; if (n && !o.nearB[i] && h.speed > SOFT * a3k(g)) hit = i; o.nearB[i] = n; });
+  hands.forEach((h, i) => { const n = h.valid && razorDist(i, p) < r * 0.8; if (n && !o.nearB[i] && h.speed > SOFT * a3k(g)) hit = i; o.nearB[i] = n; });
   return hit;
 }
 const bladeAt = (p, r) => hands.findIndex((h, i) => h.valid && !h.trig && (h.local.distanceTo(p) < r || bladeDist(i, p) < r * 0.6));
+// Where the next cut to parry lands: never where a blade already is, so a guard held still doesn't do the work. The usual spots come
+// first, on the side it wants; if your blades cover those (one straight up covers every height), then nearer the middle, or wide.
+const _cs = new THREE.Vector3();
+function cutSpot(g, S, side, rows){
+  const k = a3k(g); let top = -9, out = null;
+  for (const x of [0.42, 0.14, 0.64]) for (const s of [side, -side]) for (const y of rows){
+    _cs.set(S.ax + s * x * k, y * g.H, S.az - 0.5 * k); let free = 9;
+    hands.forEach((h, i) => { if (h.valid) free = Math.min(free, h.local.distanceTo(_cs) - 0.2, bladeDist(i, _cs) - 0.12); });      // the same reach as bladeAt
+    if (free > top){ top = free; out = { side:s, x:s * x * k, y }; }
+    if (free > 0.08) return out;
+  }
+  return out;
+}
+const mixed = (a) => a.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
 const punchArms = (g, f) => { for (let i = 0; i < 2; i++) sim.handT[i].set(sim.head.x + (i ? 0.2 : -0.2), sim.head.y - 0.3, sim.head.z - (f ? 0.75 : 0.15)); };
 
 Object.assign(DRILL, {
   // ---- the whip: trigger held, a long cut from high on one side to low on the other ----
   lash:{
     init:() => ({ e:0, p:0, n:0, ok:0 }),
-    start:(g) => ({ st:'set', side:1, t:0, wait:0, ax:head.local.x, az:head.local.z }),
+    start:(g) => ({ st:'set', side:1, t:0, wait:0, up:[false, false], ax:head.local.x, az:head.local.z }),
     step(g, dt, ph, S){
-      const st = dks(g, ph), k = a3k(g), H = g.H, [hiO, loO] = KIT.orbs;
+      const st = dks(g, ph), k = a3k(g), H = g.H, [hiO, loO] = KIT.orbs, at = hands.map(h => h.valid && h.local.distanceTo(hiO.o.position) < 0.2), held = at.map((n, i) => n && hands[i].trig);
       S.t += dt;
       if (S.st === 'set'){
         S.side = -S.side; S.st = 'high'; S.t = S.wait = 0;
         orbAt(0, S.ax + S.side * 0.42 * k, H + 0.06 * k, S.az - 0.44 * k, 0xffc040); orbAt(1, S.ax - S.side * 0.38 * k, 0.58 * H, S.az - 0.5 * k, 0x45d3cb, 0.35);      // both within a turn of the eyes
       } else if (S.st === 'high'){
-        const i = hands.findIndex(h => h.valid && h.local.distanceTo(hiO.o.position) < 0.2);
-        if (i >= 0 && hands[i].trig){ S.st = 'cut'; S.t = 0; S.hand = i; loO.near[i] = false; orbSet(hiO, 0xffc040, 0.3); orbSet(loO, 0xffc040, 1); tone(660, 0.08, 'triangle', 0.08, 0, audio.sfx); }
-        else { S.wait = i >= 0 ? S.wait + dt : 0; if (S.wait > 0.5) setMsg('HOLD THE TRIGGER · WHIP', '#ff9a3a', 1, 1); if (S.t > 5){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); S.st = 'set'; } }
+        if (held.includes(true)){ S.st = 'cut'; S.t = 0; S.up = held; orbSet(hiO, 0xffc040, 0.3); orbSet(loO, 0xffc040, 1); tone(660, 0.08, 'triangle', 0.08, 0, audio.sfx); }
+        else { S.wait = at.includes(true) ? S.wait + dt : 0; if (S.wait > 0.5) setMsg('HOLD THE TRIGGER · WHIP', '#ff9a3a', 1, 1); if (S.t > 5){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); S.st = 'set'; } }
       } else {
+        // only a hand that was up at the gold light can make the cut; the other one may rest anywhere
+        hands.forEach((h, i) => {
+          if (held[i]) S.up[i] = true;
+          if (S.up[i] || !hands[1 - i].valid) return;
+          if (h.trig && !loO.near[i] && handDist(h, loO.o.position) < 0.19 && h.speed > 1.2 * k) setMsg('SAME HAND · HIGH TO LOW', '#ff9a3a', 0.9, 1);
+          loO.near[i] = true;
+        });
         const hi = touched(loO, loO.o.position, 0.19);
         if (hi >= 0){
           const h = hands[hi], whip = h.trig, fast = h.speed > 2.1 * k * lvl(g, 0.06), good = whip && fast; tune.note('lash', h.speed, 2.1 * k * lvl(g, 0.06), { ok:good });
@@ -6468,7 +6503,7 @@ Object.assign(DRILL, {
     init:() => ({ e:0, p:0, n:0, ok:0, answers:0 }),
     start(g){
       const c = mrOn() ? mrFx.ceilY() - 0.05 : 99, P = KIT.foes.lorn; P.scale.setScalar(Math.min(clamp(g.H / 1.6, 0.7, 1.15) * P.userData.w, (c - 0.05) / 1.85)); P.position.set(0, 0, far8(-2.5, -1.75)); P.rotation.set(0, 0, 0); P.visible = true;
-      return { st:'gap', t:0, gap:1.4, last:-1, run:0, spin:0, ax:head.local.x, az:head.local.z, from:new THREE.Vector3() };
+      return { st:'gap', t:0, gap:1.4, side:Math.random() < 0.5 ? -1 : 1, run:0, spin:0, ax:head.local.x, az:head.local.z, from:new THREE.Vector3() };
     },
     step(g, dt, ph, S){
       const st = dks(g, ph), k = a3k(g), H = g.H, o = KIT.orbs[0], B = KIT.slash, P = KIT.foes.lorn, R = KIT.razor, sc = P.scale.x; S.t += dt;
@@ -6480,9 +6515,9 @@ Object.assign(DRILL, {
         if (S.t < S.gap) return;
         S.ax = head.local.x; S.az = head.local.z; S.t = 0;
         if (S.run >= 3){ S.st = 'answer'; orbAt(0, S.ax, 0.86 * H, S.az - Math.max(0.46, 0.56 * k), 0xffc040); o.ring.visible = true; setMsg('ANSWER · WHIP', '#ffc040', 1.4, 2); return; }
-        let n; do n = Math.floor(Math.random() * 6); while (n === S.last || (S.last >= 0 && n % 2 === S.last % 2 && Math.random() < 0.6)); S.last = n;
-        S.side = n % 2 ? 1 : -1; S.W = Math.max(0.95, 1.4 * g.travelMult * lvl(g, -0.05)); S.st = 'in'; S.spin = S.side * [-0.7, 0.15, 0.8][n >> 1];
-        orbAt(0, S.ax + S.side * 0.42 * k, [0.99, 0.82, 0.68][n >> 1] * H, S.az - 0.5 * k, 0x6ab8ff); o.ring.visible = true; S.from.set(-S.side * 0.5, 1.1 * H, far8(-2.6, -1.7)); B.visible = true;
+        const c = cutSpot(g, S, Math.random() < 0.25 ? S.side : -S.side, mixed([0.99, 0.82, 0.68]));
+        S.side = c.side; S.W = Math.max(0.95, 1.4 * g.travelMult * lvl(g, -0.05)); S.st = 'in'; S.spin = S.side * (c.y > 0.9 ? -0.7 : c.y > 0.75 ? 0.15 : 0.8);
+        orbAt(0, S.ax + c.x, c.y * H, S.az - 0.5 * k, 0x6ab8ff); o.ring.visible = true; S.from.set(-S.side * 0.5, 1.1 * H, far8(-2.6, -1.7)); B.visible = true;
         setMsg(S.side < 0 ? 'PARRY LEFT' : 'PARRY RIGHT', '#9ad0ff', 0.9, 1);
       } else if (S.st === 'in'){
         const u = clamp(S.t / S.W, 0, 1), i = bladeAt(o.o.position, 0.2);
@@ -6523,8 +6558,8 @@ Object.assign(DRILL, {
           if (step){ const to = [-1, 0, 1].filter(l => l !== was && Math.abs(l - was) <= (lv >= 2 ? 2 : 1)); S.lane = to[Math.floor(Math.random() * to.length)]; }
           S.bar = bar;
           Object.assign(F, { on:true, t:0, T, said:false, barOn:bar, free:S.lane, block:step ? [-1, 0, 1].filter(l => l !== S.lane && (l === was || Math.random() < 0.8)) : [] });
-          F.pil.forEach((m, i) => { m.visible = F.block.includes(i - 1); m.scale.set(L * 0.86, 1.25 * H, 1); m.position.set((i - 1) * L, 0.625 * H, 0); });
-          F.bar.visible = bar; F.bar.scale.set(3.1 * L, 1, 1); F.bar.position.set(0, 0.95 * H, 0); F.g.visible = true; S.q.push(F);
+          F.pil.forEach((m, i) => { const l = i - 1, a = l ? 0.53 * L : -0.47 * L, w = (l ? spaceK() : 0.47 * L) - a; m.visible = F.block.includes(l); m.scale.set(w, 1.25 * H, 1); m.position.set(l * (a + w / 2), 0.625 * H, 0); });      // the outer two reach past the edge of your square: there's no walking around a wall
+          F.bar.visible = bar; F.bar.scale.set(2.06 * spaceK(), 1, 1); F.bar.position.set(0, 0.95 * H, 0); F.g.visible = true; S.q.push(F);
         }
         S.next = Math.max(1.15, 2 * g.travelMult * lvl(g, -0.05));
       }
@@ -6532,7 +6567,7 @@ Object.assign(DRILL, {
         F.t += dt; const u = F.t / F.T; F.g.position.set(0, 0, lerp(z0, head.local.z, u));
         if (F.barOn && !F.said && F.T - F.t < 1.3){ F.said = true; coach.say('duck', 3, 0); }      // when to drop is hard to judge by eye
         if (u >= 1){
-          const side = F.block.some(l => Math.abs(head.local.x - l * L) < 0.45 * L), high = F.barOn && head.local.y > 0.86 * H, ok = !side && !high; if (F.barOn) tune.note('flakDuck', 1 - head.local.y / H, 0.14);
+          const x = head.local.x / L, side = F.block.includes(x > 0.5 ? 1 : x < -0.5 ? -1 : 0), high = F.barOn && head.local.y > 0.86 * H, ok = !side && !high; if (F.barOn) tune.note('flakDuck', 1 - head.local.y / H, 0.14);
           st.n++;
           if (ok){ st.ok++; S.run++; st.streak = Math.max(st.streak, S.run); dkPts(g, ph, 1, 1); sfx.whoosh(PV.set(F.block.length ? F.block[0] * L : 0, H, head.local.z), 0.14, 0.3); both([0.25, 30]); if (S.run % 5 === 0) setMsg(`${S.run} CLEAR`, '#ffb84d', 0.8, 0); }
           else { S.run = 0; dkPts(g, ph, 0, 1); emit(sparks, head.local, 0xff5a2a, 18, 2.5, 1, 0.4); sfx.thud(head.local); both([0.8, 130]); setMsg(high ? 'FLAK · DROP LOW' : 'FLAK · STEP TO THE GAP', '#ff9a3a', 0.9, 1); }
@@ -6555,11 +6590,11 @@ Object.assign(DRILL, {
       const st = dks(g, ph), k = a3k(g), H = g.H, W = KIT.wings[0], far = far8(7.5, 2.1);
       if (S.fly != null){                                       // the shot is on its way
         S.fly += dt / 0.13; KIT.shot.position.lerpVectors(S.from, S.to, Math.min(1, S.fly));
-        if (S.fly >= 1){ KIT.shot.visible = false; S.fly = null; if (S.good){ st.ok++; dkPts(g, ph, 1, 1); burst(S.to, 0xffa040, 30); shock(S.to, 0xffd36b, far8(3, 1.2)); sfx.rumble(S.to); W.g.visible = W.r.visible = false; S.cur = null; S.gap = 0.35 + Math.random() * 0.3; return; } }
+        if (S.fly >= 1){ KIT.shot.visible = false; S.fly = null; if (S.good){ st.n++; st.ok++; dkPts(g, ph, 1, 1); burst(S.to, 0xffa040, 30); shock(S.to, 0xffd36b, far8(3, 1.2)); sfx.rumble(S.to); W.g.visible = W.r.visible = false; S.cur = null; S.gap = 0.35 + Math.random() * 0.3; return; } }
       }
       if (!S.cur){
         S.gap -= dt; if (S.gap > 0) return;
-        let n; do n = Math.floor(Math.random() * 5) - 2; while (n === S.last); S.last = n; st.n++;
+        let n; do n = Math.floor(Math.random() * 5) - 2; while (n === S.last); S.last = n;
         S.cur = { ang:n * 0.25, y:(0.82 + Math.random() * 0.3) * H, t:0, W:Math.max(1.5, 2.5 * g.travelMult * lvl(g, -0.05)) }; W.g.visible = W.r.visible = true;
         if (!S.n++ || Math.abs(n) === 2) setMsg(n < 0 ? 'TARGET LEFT' : n > 0 ? 'TARGET RIGHT' : 'TARGET AHEAD', '#9ad0ff', 0.8, 1); return;      // called for the first one, then only when it's out to the side
       }
@@ -6574,7 +6609,7 @@ Object.assign(DRILL, {
         S.fly = 0; S.from.copy(h.local); if (S.good) S.to.copy(W.g.position); else S.to.set(h.local.x + h.vel.x, h.local.y + h.vel.y, h.local.z + Math.min(-0.5, h.vel.z)).sub(h.local).setLength(far).add(h.local);
         KIT.shot.position.copy(S.from); KIT.shot.visible = true; shock(h.local, 0x9ad0ff, 0.9); tone(300, 0.16, 'sawtooth', 0.12, 90, audio.at(h.local)); sfx.hit(clamp(h.push, 2, 6), h.local); buzz(i, 0.8, 70); if (!S.good) setMsg('AIM YOUR FIST AT IT', '#ff9a3a', 0.8, 1);
       });
-      if (u >= 1 && S.fly == null){ dkPts(g, ph, 0, 1); sfx.miss(); W.g.visible = W.r.visible = false; S.cur = null; S.gap = 0.5; }
+      if (u >= 1 && S.fly == null){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); W.g.visible = W.r.visible = false; S.cur = null; S.gap = 0.5; }
     },
     hud(g, ph, S){ const s = dks(g, ph), a = S.cur ? S.cur.ang : 0; return [S.cur ? `PUNCH ${a < 0 ? 'LEFT' : a > 0 ? 'RIGHT' : 'STRAIGHT AHEAD'}` : 'NEXT TARGET', `Targets down ${s.ok}/${s.n}`]; },
     auto(g, ph, S){ if (S.cur && S.fly == null && S.cur.t > 0.35){ const i = S.cur.ang < 0 ? 0 : 1, f = Math.floor(S.cur.t * 3) % 2; const p = KIT.wings[0].g.position; SV.set(p.x - sim.head.x, 0, p.z - sim.head.z).normalize(); sim.handT[i].copy(sim.head).addScaledVector(SV, f ? 0.12 : 0.75); sim.handT[i].y -= 0.25; } },
@@ -6591,7 +6626,7 @@ Object.assign(DRILL, {
       S.t += dt; const F = KIT.fox, b = KIT.bean;
       F.position.set(0.68 * spaceK(), 0, far8(-1.85, -1.15)); F.rotation.y = Math.PI + 0.45 + 0.08 * Math.sin(g.clock * 0.7); F.userData.tail.rotation.y = 0.35 * Math.sin(g.clock * (S.st === 'eat' ? 9 : 2)); F.scale.setScalar(1.15 + (S.st === 'eat' ? 0.04 * Math.abs(Math.sin(S.t * 14)) : 0));
       if (S.st === 'next' && S.t > 0.5){
-        let n; do n = Math.floor(Math.random() * SPOTS.length); while (n === S.last); S.last = n; const [x, y, z] = SPOTS[n]; S.pos.set(x * k, y * H, z * k); S.ax = head.local.x * 0.5; S.az = head.local.z * 0.5; S.hold = S.fast = 0; S.st = 'reach'; S.t = 0;
+        let n; do n = Math.floor(Math.random() * SPOTS.length); while (n === S.last); S.last = n; const [x, y, z] = SPOTS[n]; S.pos.set(x * k, Math.min(y * H, reachTop()), z * k); S.ax = head.local.x * 0.5; S.az = head.local.z * 0.5; S.hold = S.fast = 0; S.st = 'reach'; S.t = 0;
         KIT.beanM.color.setHSL(st.n * 0.618 % 1, 0.85, 0.58); KIT.beanM.emissive.copy(KIT.beanM.color); b.visible = true; setMsg(y < 0.5 ? 'BEND YOUR KNEES · REACH LOW' : y > 1.1 ? 'REACH UP TALL' : Math.abs(x) > 0.6 ? 'REACH OUT WIDE' : 'REACH FORWARD', '#ffcf5a', 1.4, 1);
       } else if (S.st === 'reach'){
         b.position.set(S.ax + S.pos.x, S.pos.y + 0.012 * Math.sin(g.clock * 2), S.az + S.pos.z); b.rotation.y += dt;
@@ -6636,15 +6671,15 @@ Object.assign(DRILL, {
   // ---- doors: both hands, one hard shove after another until it gives ----
   door:{
     init:() => ({ e:0, p:0, n:0, ok:0, doors:0 }),
-    start:() => ({ st:'rise', t:0, left:3, z:0, v:0, ready:true }),
+    start:() => ({ st:'rise', t:0, left:3, z:0, v:0, ready:true, hx:head.local.x, hz:head.local.z }),
     step(g, dt, ph, S){
-      const st = dks(g, ph), k = a3k(g), H = g.H, D = KIT.door, s = Math.min(clamp(H / 1.7, 0.7, 1.1), mrOn() ? (mrFx.ceilY() - 0.03) / 2.13 : 9), z0 = -Math.max(0.72, 0.86 * k), need = 3 + ((g.dk.lv || 0) >= 2 ? 1 : 0); S.t += dt;
-      if (S.st === 'rise'){ if (S.t < dt * 1.5){ S.left = need; S.z = S.z0 = head.local.z + z0; D.rotation.set(0, 0, 0); D.scale.setScalar(s); D.visible = true; } D.position.set(0, 1.08 * s - 2.2 * (1 - sstep(S.t, 0, 0.45)), S.z); if (S.t > 0.5){ S.st = 'shove'; S.t = 0; S.ready = false; setMsg('SHOVE THE DOOR', '#ffb84d', 1.2, 1); } }
+      const st = dks(g, ph), k = a3k(g), H = g.H, D = KIT.door, s = Math.min(clamp(H / 1.7, 0.7, 1.1), mrOn() ? (mrFx.ceilY() - 0.03) / 2.13 : 9), need = 3 + ((g.dk.lv || 0) >= 2 ? 1 : 0); S.t += dt;
+      if (S.st === 'rise'){ if (S.t < dt * 1.5){ S.left = need; S.hx = head.local.x; S.hz = head.local.z; S.z = S.hz - doorGap(g); D.rotation.set(0, 0, 0); D.scale.setScalar(s); D.visible = true; } D.position.set(S.hx, 1.08 * s - 2.2 * (1 - sstep(S.t, 0, 0.45)), S.z); if (S.t > 0.5){ S.st = 'shove'; S.t = 0; S.ready = false; setMsg('SHOVE THE DOOR', '#ffb84d', 1.2, 1); } }
       else if (S.st === 'shove'){
         const v = hands.filter(h => h.valid); D.position.z += (S.z - D.position.z) * Math.min(1, dt * 14);
         if (!S.ready && v.every(h => h.local.z > head.local.z - 0.42 * k)){ S.ready = true; freshPush(); }           // hands back first
         if (S.ready && v.length && hands.filter(h => pushing(h, 1.6 * k * lvl(g, 0.05))).length >= (handsOK() ? 2 : 1)){
-          st.n++; st.ok++; dkPts(g, ph, 1, 1); tune.note('door', Math.max(...v.map(h => h.push)), 1.6 * k); S.left--; S.ready = false; S.z -= 0.16; S.t = 0; sfx.rumble(D.position); sfx.clank(); both([1, 120]); shock(PV.set(0, 0.8 * H, D.position.z + 0.1), 0xc06a20, 0.6); emit(sparks, PV, 0xffc070, 20, 3, 1.5, 0.5);
+          st.n++; st.ok++; dkPts(g, ph, 1, 1); tune.note('door', Math.max(...v.map(h => h.push)), 1.6 * k); S.left--; S.ready = false; S.z -= 0.16; S.t = 0; sfx.rumble(D.position); sfx.clank(); both([1, 120]); shock(PV.set(S.hx, 0.8 * H, D.position.z + 0.1), 0xc06a20, 0.6); emit(sparks, PV, 0xffc070, 20, 3, 1.5, 0.5);
           if (S.left <= 0){ st.doors++; S.st = 'fall'; S.v = 0; setMsg('DOOR DOWN', '#45d3cb', 0.9, 1); } else setMsg(`${S.left} MORE`, '#ffb84d', 0.6, 0);
         } else if (S.t > 2.6 * g.travelMult * lvl(g, -0.05)){ st.n++; dkPts(g, ph, 0, 1); sfx.miss(); S.t = 0; setMsg('BOTH HANDS · SHOVE', '#ff9a3a', 0.9, 1); }
       } else { S.v += 9 * dt; D.position.z -= S.v * dt; D.rotation.x = -Math.min(1.5, S.t * 2.6); D.position.y = Math.max(0.06, 1.08 * s * Math.cos(Math.min(1.5, S.t * 2.6))); if (S.t > 0.85){ D.visible = false; S.st = 'rise'; S.t = 0; } }
@@ -6742,9 +6777,9 @@ function foeDrill(key){
       if (S.freeze > 0){ S.freeze -= dt; return; }
       S.t += dt; R.visible = true; R.scale.setScalar(sc);
       const hide = () => { KIT.sweep.visible = KIT.lane.visible = KIT.slash.visible = false; KIT.orbs.forEach(orbOff); };
-      const fail = (txt) => { dkPts(g, ph, 0, 3); hide(); emit(sparks, head.local, C.col, 14, 2, 1, 0.4); sfx.thud(head.local); both([0.8, 150]); setMsg(txt, '#ff3b2f', 1.1, 2); S.st = 'recover'; S.t = 0; S.chain = 0; };
+      const fail = (txt) => { st.att++; dkPts(g, ph, 0, 3); hide(); emit(sparks, head.local, C.col, 14, 2, 1, 0.4); sfx.thud(head.local); both([0.8, 150]); setMsg(txt, '#ff3b2f', 1.1, 2); S.st = 'recover'; S.t = 0; S.chain = 0; };
       const save = (txt) => {
-        st.def++; hide(); sfx.good();
+        st.att++; st.def++; hide(); sfx.good();
         if (S.stage >= C.chain && S.chain < 1){ S.chain++; dkPts(g, ph, 3, 3); setMsg(`${txt} · AGAIN`, '#45d3cb', 0.7, 2); S.st = 'idle'; S.t = 0; S.next = 0.45; return; }
         S.chain = 0; S.st = 'open'; S.t = 0; comboOpen(g, S, S.stage === 3); setMsg(txt + ' · STRIKE NOW', '#45d3cb', 1.2, 2); S.to.set(P.position.x, -OPEN_SAG * sc, stumbleZ(g, sc, S.z));
       };
@@ -6753,12 +6788,12 @@ function foeDrill(key){
       if (S.st !== 'down' && !busy){ R.position.set(0.44 * sc, 0.75 * sc, 0.24 * sc).add(P.position); R.rotation.set(0.5, 0, -0.5 + 0.06 * Math.sin(g.clock * 3)); }
       if (S.st === 'idle' || S.st === 'recover') S.to.set(0.22 * Math.sin(g.clock * 0.8), 0, S.z);
       if (S.st !== 'down') P.position.lerp(S.to, Math.min(1, dt * (S.st === 'strike' && S.att === 'thrust' ? 14 : 5)));
-      const guardAt = () => { S.ax = head.local.x; S.az = head.local.z; S.side = Math.random() < 0.5 ? -1 : 1; if (S.side === S.was && Math.random() < 0.5) S.side = -S.side; S.was = S.side; const o = orbAt(0, S.ax + S.side * 0.42 * k, (S.y = [0.98, 0.76][Math.floor(Math.random() * 2)]) * H, S.az - 0.5 * k, 0x6ab8ff); o.ring.visible = true; KIT.slash.visible = true; };
+      const guardAt = () => { S.ax = head.local.x; S.az = head.local.z; const c = cutSpot(g, S, S.was ? Math.random() < 0.25 ? S.was : -S.was : Math.random() < 0.5 ? -1 : 1, mixed([0.98, 0.76])); S.was = S.side = c.side; S.y = c.y; const o = orbAt(0, S.ax + c.x, c.y * H, S.az - 0.5 * k, 0x6ab8ff); o.ring.visible = true; KIT.slash.visible = true; };
       const call = () => setMsg(S.att === 'cut' ? 'RAZOR · DUCK' : S.att === 'thrust' ? 'THRUST · STEP ASIDE' : S.side < 0 ? 'PARRY LEFT' : 'PARRY RIGHT', C.hex, S.W, 2);
       foePose(g, P, S, dt, C.arm());
       if (S.st === 'idle'){
         if (S.t > S.next){
-          const L = C.pat[S.stage - 1]; S.att = L[S.step++ % L.length]; S.st = 'tell'; S.t = 0; st.att++; S.W = Math.max(S.att === 'cut' ? 0.8 : 1.05, 1.1 * g.travelMult * lvl(g, -0.06)); S.feint = S.att === 'cross' && S.stage >= 2 && lv >= 0 && Math.random() < C.feint;
+          const L = C.pat[S.stage - 1]; S.att = L[S.step++ % L.length]; S.st = 'tell'; S.t = 0; S.W = Math.max(S.att === 'cut' ? 0.8 : 1.05, 1.1 * g.travelMult * lvl(g, -0.06)); S.feint = S.att === 'cross' && S.stage >= 2 && lv >= 0 && Math.random() < C.feint;
           if (S.feint){ S.att = 'cut'; S.W += 0.45; }
           if (S.att === 'cut'){ KIT.sweep.visible = true; KIT.sweep.position.set(0, 0.93 * H, P.position.z + 0.3); }
           if (S.att === 'thrust'){ KIT.lane.visible = true; S.aim.copy(head.local); S.to.set(P.position.x, 0, S.z - 0.2); }
@@ -7534,11 +7569,12 @@ function sideAt(){
   boardFit(head0(H), p, k, SIDE.ry, (f) => { k *= f; });         // a wall close ahead
   return { x:p.x, y:p.y, z:p.z, ry:SIDE.ry, k };
 }
+const doorGap = (g) => Math.max(0.72, 0.86 * a3k(g));      // how far ahead of you a door stands
 function boardAt(g, dt, up, side = false){
   const high = up > 1.2;   // behind and above a giant
   const b = besideBug() && !high;
   let x = b ? BOARD.x : 0, y = clamp(g.H + up, 1, high ? 3.3 : 2.6), z = high ? -2.3 : -1.6, ry = b ? BOARD.ry : 0, k = b ? BOARD.k : 1;
-  if (!side && game && game.src !== 'xr' && up > 0.5 && up < 1){ x = 0.62; ry = -0.25; }      // on a screen the scorebug sits up there on the left
+  if (!side && game && game.src !== 'xr' && up > 0.5 && up < 1){ x = 0.62 + Math.max(0, head.local.x); ry = -0.25; k = 0.8; y = Math.min(y, g.H + 0.6); }      // on a screen the scorebug sits up there on the left (even a step to the right), and the picture ends sooner
   if (side) ({ x, y, z, ry, k } = sideAt());   // beside a giant who fills the view ahead
   else if (mrOn()){
     const c = mrFx.ceilY();
@@ -7550,7 +7586,11 @@ function boardAt(g, dt, up, side = false){
       if (up > 0.3 && y - 0.425 * k < lo){ const t = y + 0.425 * k; k = Math.max(0.2, (t - lo) / 0.85); y = t - 0.425 * k; }
     }
   }
-  if (g.phase.drill === 'door'){ const d = g.dk.S && g.dk.S.z0 || -Math.max(0.72, 0.86 * a3k(g)), f = Math.max(0.3, -d - 0.15) / 1.6; x *= f; y = g.H + (y - g.H) * f; z *= f; k *= f; }      // a door fills the view ahead: the board hangs on the front of it
+  // a door fills the view ahead: the board hangs on the front of it, already on its way as the rest before it ends
+  if (g.phase.drill === 'door' || (g.phase.nextKey === 'door' && g.phase.dur - g.t < 1.2)){
+    const S = g.phase.drill && g.dk.S || {}, f = (doorGap(g) - 0.15) / 1.6;
+    x = (S.hx ?? head.local.x) + x * f; y = g.H + (y - g.H) * f; z = (S.hz ?? head.local.z) + z * f; k *= f;
+  }
   const u = Math.min(1, dt * 3);
   hud.mesh.position.lerp(PV.set(x, y, z), u); hud.mesh.rotation.set(0, lerp(hud.mesh.rotation.y, ry, u), 0); hud.mesh.scale.setScalar(lerp(hud.mesh.scale.x, k, u));
 }
@@ -8109,6 +8149,7 @@ function recenter(){
   const S = g.dk && g.phase.kind === 'drill' ? g.dk.S : null;
   if (S){
     if (S.ax != null) bring(S, KIT.orbs); else if (S.o){ S.o.o.position.x = 0; S.o.o.position.z = -0.7; }      // the breathing light
+    if (g.phase.drill === 'door'){ S.z -= S.hz; KIT.door.position.z -= S.hz; KIT.door.position.x = S.hx = S.hz = 0; }      // the door too
     back(S.aim); if ((S.att === 'dive' || S.att === 'thrust') && S.st === 'strike') diveAt(S); if (S.prev && S.prev.isVector3) S.prev.copy(head.local);
   }
   if (g.src === 'xr' && g.world === 'ar' && g.planeWait == null){ g.planeWait = 0; g.planeN = -1; g.rescan = 'recenter'; }
@@ -8584,7 +8625,7 @@ function oreCluster(m){
 
 function startChop(){
   const g = game, H = g.H, sd = g.chopSide = -g.chopSide;
-  const hi = new THREE.Vector3(clamp(head.local.x + sd * 0.42, -0.75, 0.75), H + 0.05, head.local.z - 0.42);
+  const hi = new THREE.Vector3(clamp(head.local.x + sd * 0.42, -0.75, 0.75), Math.min(H + 0.05, reachTop()), head.local.z - 0.42);
   const lo = new THREE.Vector3(clamp(head.local.x - sd * 0.34, -0.75, 0.75), (g.seated ? 0.6 : 0.4) * H, head.local.z - 0.38);   // seated: above your knees
   const group = new THREE.Group();
   const nHi = oreCluster(mat.ore); nHi.position.copy(hi); group.add(nHi);
@@ -8926,7 +8967,7 @@ function bossFloor(){
 function bossFinish(b){
   const g = game;
   bossGo(b, 'finish', 99, _a.set(0, 0.62 * g.H, head.local.z - 0.5));
-  const hi = new THREE.Vector3(head.local.x, g.H + 0.12, head.local.z - 0.4);
+  const hi = new THREE.Vector3(head.local.x, Math.min(g.H + 0.12, reachTop()), head.local.z - 0.4);
   const node = oreCluster(mat.ore); node.position.copy(hi); playRoot.add(node);
   b.finish = { stage:0, t:0, hi, node };
   setMsg('FINISH HER · HANDS HIGH', '#ffcf5a', 3, 3);
